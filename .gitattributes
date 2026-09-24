@@ -1,2 +1,21 @@
-# Auto detect text files and perform LF normalization
-* text=auto
+# Normaliza para LF no repositório; o checkout usa o padrão do sistema.
+* text=auto eol=lf
+
+# Estes PRECISAM de LF mesmo no Windows: rodam dentro de containers Linux.
+*.sh          text eol=lf
+Dockerfile    text eol=lf
+*.Dockerfile  text eol=lf
+
+# Gerado: não conta como diferença sua na revisão.
+pnpm-lock.yaml linguist-generated=true -diff
+
+# Binários: nunca converter.
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+*.gif  binary
+*.ico  binary
+*.woff binary
+*.woff2 binary
+*.pdf  binary
+*.ofx  binary
