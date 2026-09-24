@@ -12,7 +12,29 @@ concurrency:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
+
+    # Os testes de integração usam Postgres de VERDADE (§14). As coisas que eles
+    # provam — unique parcial, rollback de transação, isolamento entre
+    # workspaces — são justamente as que um mock não teria como errar.
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: fina
+          POSTGRES_PASSWORD: fina
+          POSTGRES_DB: fina_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U fina"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
+    env:
+      DATABASE_URL: postgresql://fina:fina@localhost:5432/fina_test
+      TEST_DATABASE_URL: postgresql://fina:fina@localhost:5432/fina_test
 
     steps:
       - uses: actions/checkout@v4
@@ -30,6 +52,9 @@ jobs:
 
       # Gera o client do Prisma antes de qualquer typecheck: @fina/db depende dele
       - run: pnpm db:generate
+
+      # Aplica o schema no banco de testes
+      - run: pnpm --filter @fina/db exec prisma migrate deploy
 
       # A regra de dependência da §4.3 é verificada aqui. Front importando back,
       # Prisma fora do core ou I/O no domain quebram o build, não a revisão.

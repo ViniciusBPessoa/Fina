@@ -19,7 +19,8 @@
     "@fina/db": "workspace:*",
     "@fina/domain": "workspace:*",
     "@fina/events": "workspace:*",
-    "@fina/utils": "workspace:*"
+    "@fina/utils": "workspace:*",
+    "argon2": "^0.44.0"
   },
   "devDependencies": {
     "@fina/tsconfig": "workspace:*",

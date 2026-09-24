@@ -6,6 +6,7 @@ import { PrismaService } from '../../common/prisma.service';
 import { zodBody } from '../../common/zod-validation.pipe';
 import { OutboxRelayService } from '../../events/outbox-relay.service';
 import { RequestId } from '../../common/request-id.decorator';
+import { Public } from '../../common/auth.guard';
 
 const pingSchema = z.object({
   message: z.string().min(1).max(200).default('ping'),
@@ -22,6 +23,10 @@ type PingInput = z.infer<typeof pingSchema>;
  * Repare no que o controller NÃO faz: não abre transação, não fala com o banco,
  * não monta subject. Ele autoriza, valida e chama o caso de uso (§4.5).
  */
+// As rotas de ping são de diagnóstico da etapa 1 e continuam abertas: elas
+// não leem nem escrevem nada do usuário, e servem justamente para verificar a
+// infraestrutura antes de haver conta.
+@Public()
 @ApiTags('system')
 @Controller('system')
 export class SystemController {

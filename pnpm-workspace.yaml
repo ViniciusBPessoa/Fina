@@ -1,9 +1,9 @@
 packages:
-  - "frontend/*"
-  - "backend/apps/*"
-  - "backend/packages/*"
-  - "shared/*"
-  - "tooling/*"
+  - 'frontend/*'
+  - 'backend/apps/*'
+  - 'backend/packages/*'
+  - 'shared/*'
+  - 'tooling/*'
 
 # Scripts de instalação liberados explicitamente (pnpm 11 bloqueia por padrão).
 # O Prisma precisa dos seus para baixar os engines e gerar o client; o esbuild,
@@ -13,4 +13,7 @@ allowBuilds:
   '@prisma/engines': true
   prisma: true
   esbuild: true
+  # argon2 tem binding nativo: precisa compilar na instalação
+  argon2: true
+  '@phc/format': true
   '@scarf/scarf': false

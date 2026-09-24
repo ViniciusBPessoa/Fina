@@ -53,6 +53,22 @@ export class ConflictError extends CoreError {
   }
 }
 
+/** O ator existe e foi identificado, mas não tem direito a esta operação. */
+export class ForbiddenError extends CoreError {
+  constructor(message: string, code = 'FORBIDDEN') {
+    super(message, code, 403);
+    this.name = 'ForbiddenError';
+  }
+}
+
+/** Credencial ausente, inválida ou expirada. */
+export class UnauthorizedError extends CoreError {
+  constructor(message = 'Credenciais inválidas', code = 'UNAUTHORIZED') {
+    super(message, code, 401);
+    this.name = 'UnauthorizedError';
+  }
+}
+
 export class ValidationError extends CoreError {
   constructor(message: string, code = 'VALIDATION') {
     super(message, code, 422);

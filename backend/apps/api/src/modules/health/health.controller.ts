@@ -5,6 +5,7 @@ import type { HealthResponse } from '@fina/contracts';
 import { PrismaService } from '../../common/prisma.service';
 import { NatsService } from '../../events/nats.service';
 import { APP_VERSION, SERVICE_NAME } from '../../config/env';
+import { Public } from '../../common/auth.guard';
 
 /**
  * `/api/v1/health` — o que o Docker, o CI e você usam para saber se a API está
@@ -13,6 +14,7 @@ import { APP_VERSION, SERVICE_NAME } from '../../config/env';
  * Checa as duas dependências que importam (banco e NATS) e reporta a fila da
  * outbox: fila crescendo é o primeiro sintoma de relay parado.
  */
+@Public()
 @ApiTags('health')
 @Controller('health')
 export class HealthController {

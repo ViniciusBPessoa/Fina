@@ -13,6 +13,21 @@ const envSchema = z.object({
   NATS_URL: z.string().min(1),
   NATS_TOKEN: z.string().optional(),
   API_PORT: z.coerce.number().int().positive().default(3001),
+
+  /**
+   * Segredo do access token. Sem valor padrão de propósito: subir em produção
+   * com "troque-isto" seria pior do que não subir.
+   */
+  JWT_SECRET: z.string().min(16, 'JWT_SECRET precisa ter pelo menos 16 caracteres'),
+  /** Curto porque é irrevogável até expirar; quem dá longevidade é o refresh. */
+  JWT_ACCESS_TTL: z.string().default('15m'),
+  REFRESH_TTL_DAYS: z.coerce.number().int().positive().default(30),
+
+  /** Valor inicial; o admin liga e desliga em runtime (UC-130). */
+  ALLOW_REGISTRATION: z
+    .enum(['true', 'false'])
+    .default('true')
+    .transform((v) => v === 'true'),
   LOG_LEVEL: z.enum(['trace', 'debug', 'info', 'warn', 'error', 'fatal']).default('info'),
   TZ: z.string().default('America/Sao_Paulo'),
 });

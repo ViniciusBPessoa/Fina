@@ -37,7 +37,7 @@ O `schema.prisma` entra **completo na etapa 1**, com todas as tabelas da §8 e u
 ### Acompanhamento
 
 - [x] 1 · Fundação — **concluída**
-- [ ] 2 · Identidade + Workspaces
+- [x] 2 · Identidade + Workspaces — **concluída**
 - [ ] 3 · Contas + Transações
 - [ ] 4 · Planejamento
 - [ ] 5 · Previsão + Poupança + Metas
@@ -157,14 +157,14 @@ O documento de arquitetura foi corrigido em três pontos que a implementação c
 
 ### Critério de aceite
 
-- [ ] Primeiro usuário registrado vira `ADMIN`; o segundo, `USER` (UC-002)
-- [ ] `ALLOW_REGISTRATION=false` bloqueia registro **mas não bloqueia aceite de convite** (UC-022)
-- [ ] Refresh reutilizado derruba a `familyId` inteira (UC-005) — teste de integração
-- [ ] Usuário A recebe **404** ao acessar `/workspaces/<id-do-B>/...` (UC-028) — teste de integração
-- [ ] `VIEWER` recebe 403 em escrita e vê o botão desabilitado com tooltip (UC-029)
-- [ ] Não é possível rebaixar nem remover o último `OWNER` (UC-023, UC-024)
-- [ ] `forgot-password` responde igual para e-mail existente e inexistente
-- [ ] `GET /workspaces/:id/export` devolve um zip abrível com o JSON das entidades
+- [x] Primeiro usuário registrado vira `ADMIN`; o segundo, `USER` (UC-002)
+- [x] `ALLOW_REGISTRATION=false` bloqueia registro **mas não bloqueia aceite de convite** (UC-022)
+- [x] Refresh reutilizado derruba a `familyId` inteira (UC-005) — teste de integração
+- [x] Usuário A recebe **404** ao acessar `/workspaces/<id-do-B>/...` (UC-028) — teste de integração
+- [x] `VIEWER` recebe 403 em escrita e vê o botão desabilitado com tooltip (UC-029)
+- [x] Não é possível rebaixar nem remover o último `OWNER` (UC-023, UC-024)
+- [x] `forgot-password` responde igual para e-mail existente e inexistente
+- [x] `GET /workspaces/:id/export` devolve um zip abrível com o JSON das entidades
 
 ### Pendências assumidas
 

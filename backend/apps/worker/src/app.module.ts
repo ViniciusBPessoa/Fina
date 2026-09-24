@@ -4,6 +4,7 @@ import { PrismaService } from './common/prisma.service';
 import { NatsService } from './common/nats.service';
 import { PingConsumer } from './consumers/ping.consumer';
 import { OutboxFallbackJob } from './jobs/outbox-fallback.job';
+import { CleanupJob } from './jobs/cleanup.job';
 import { HealthController } from './health/health.controller';
 
 /**
@@ -15,6 +16,6 @@ import { HealthController } from './health/health.controller';
 @Module({
   imports: [ScheduleModule.forRoot()],
   controllers: [HealthController],
-  providers: [PrismaService, NatsService, PingConsumer, OutboxFallbackJob],
+  providers: [PrismaService, NatsService, PingConsumer, OutboxFallbackJob, CleanupJob],
 })
 export class AppModule {}

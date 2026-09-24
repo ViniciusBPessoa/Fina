@@ -3,4 +3,18 @@ export * from './audit';
 export * from './outbox';
 export * from './transaction';
 export * from './runtime';
+export * from './idempotency';
 export * from './system/emit-ping';
+
+// identidade e sessão (UC-001 a UC-013)
+export * from './auth/crypto';
+export * from './auth/register';
+export * from './auth/sessions';
+export * from './auth/password-reset';
+export * from './auth/profile';
+
+// workspaces, membros e convites (UC-014 a UC-029)
+export * from './workspaces/seed-categories';
+export * from './workspaces/workspaces';
+export * from './workspaces/invitations';
+export * from './workspaces/export';

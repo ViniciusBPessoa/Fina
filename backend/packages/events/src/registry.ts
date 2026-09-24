@@ -51,12 +51,68 @@ export const SysPing = defineEvent(
   }),
 );
 
+// ---------------------------------------------- etapa 2: identidade e acesso
+//
+// Os três são publicados pela API e consumidos pelo worker de notificações, que
+// chega na ETAPA 6. Até lá eles atravessam o barramento sem ninguém escutando —
+// e isso é o comportamento correto do outbox, não uma pendência: o evento fica
+// gravado e o consumer, quando existir, passa a reagir sem mudar quem publica.
+
+export const UserRegistered = defineEvent(
+  'user.registered',
+  'user',
+  z.object({
+    userId: z.string().uuid(),
+    email: z.string(),
+    name: z.string(),
+    /** O workspace pessoal criado junto com a conta (UC-001). */
+    workspaceId: z.string().uuid(),
+    isFirstUser: z.boolean(),
+  }),
+);
+
+export const PasswordResetRequested = defineEvent(
+  'user.password_reset_requested',
+  'user',
+  z.object({
+    userId: z.string().uuid(),
+    email: z.string(),
+    name: z.string(),
+    /**
+     * O token EM CLARO, que só existe aqui e no e-mail. O banco guarda apenas
+     * o hash (§13). É por isso que o evento não pode ser re-lido depois: a
+     * retenção do stream é de 7 dias e o token expira em 1 hora.
+     */
+    token: z.string(),
+    expiresAt: z.string(),
+  }),
+);
+
+export const InvitationCreated = defineEvent(
+  'workspace.invitation_created',
+  'ws',
+  z.object({
+    invitationId: z.string().uuid(),
+    workspaceId: z.string().uuid(),
+    workspaceName: z.string(),
+    email: z.string(),
+    role: z.string(),
+    invitedByName: z.string(),
+    /** Em claro, como no reset: o banco só tem o hash. */
+    token: z.string(),
+    expiresAt: z.string(),
+  }),
+);
+
 /**
  * Todos os eventos conhecidos. O worker usa para validar, o admin para listar.
  * Cada etapa registra os seus aqui.
  */
 export const EVENTS = {
   SysPing,
+  UserRegistered,
+  PasswordResetRequested,
+  InvitationCreated,
 } as const;
 
 export type KnownEvent = (typeof EVENTS)[keyof typeof EVENTS];
