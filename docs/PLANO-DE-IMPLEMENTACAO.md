@@ -8,7 +8,7 @@
 
 1. **Uma etapa por vez.** Nenhuma etapa começa antes da anterior estar fechada.
 2. **Toda etapa termina com o sistema de pé.** `pnpm dev` sobe os três processos, `pnpm lint`, `pnpm typecheck`, `pnpm test` e `pnpm build` passam. Se algo quebrar, é bug da etapa corrente, não dívida para a seguinte.
-3. **Nada de código morto antecipado.** Só se escreve o que a etapa entrega. Onde uma etapa depende de algo que ainda não existe, isso está declarado em *Pendências assumidas* — e a etapa dona daquilo é nomeada.
+3. **Nada de código morto antecipado.** Só se escreve o que a etapa entrega. Onde uma etapa depende de algo que ainda não existe, isso está declarado em _Pendências assumidas_ — e a etapa dona daquilo é nomeada.
 4. **A regra de fronteira (§4.3) vale desde a etapa 1.** Front não importa back, `PrismaClient` só dentro de `core`, `domain` sem I/O. O lint quebra o build.
 5. **Todo caso de uso crítico entregue ganha um teste nomeado com o ID** (`UC-069 pagamento parcial carrega saldo`).
 6. **Documento e código andam juntos.** Divergiu, corrige o doc na mesma etapa.
@@ -19,18 +19,18 @@ O `schema.prisma` entra **completo na etapa 1**, com todas as tabelas da §8 e u
 
 ## Mapa das 10 etapas
 
-| # | Etapa | O que a aplicação passa a fazer | Casos de uso |
-|---|---|---|---|
-| 1 | Fundação | Nada de negócio: sobe, responde `/health` e um evento atravessa api → NATS → worker | — |
-| 2 | Identidade + Workspaces | Criar conta, entrar, convidar alguém, trocar de espaço | UC-001 a UC-029 |
-| 3 | Contas + Transações | Registrar o que entrou e saiu, ver saldo | UC-030 a UC-043, UC-046 a UC-055, UC-058, UC-059 |
-| 4 | Planejamento | Dizer o que **vai** entrar e sair, e confirmar mês a mês | UC-074 a UC-088 |
-| 5 | Previsão + Poupança + Metas | Ver os próximos 24 meses e quanto precisa guardar | UC-089 a UC-095, UC-100 a UC-105 |
-| 6 | Notificações + SSE | Ser avisado, e a tela se atualizar sozinha | UC-123 a UC-127 |
-| 7 | Orçamentos + Dashboard + Relatórios | Limites por categoria e a visão consolidada | UC-096 a UC-099, UC-117 a UC-122 |
-| 8 | Cartão | Faturas, parcelamento, estorno e pagamento parcial | UC-060 a UC-073 |
-| 9 | Importação | Trazer o extrato do banco em vez de digitar | UC-106 a UC-116, UC-044, UC-045 |
-| 10 | Anexos, operação e fechamento | Comprovantes, backup, admin, `--profile full`, polimento | UC-056, UC-057, UC-128 a UC-136 |
+| #   | Etapa                               | O que a aplicação passa a fazer                                                     | Casos de uso                                     |
+| --- | ----------------------------------- | ----------------------------------------------------------------------------------- | ------------------------------------------------ |
+| 1   | Fundação                            | Nada de negócio: sobe, responde `/health` e um evento atravessa api → NATS → worker | —                                                |
+| 2   | Identidade + Workspaces             | Criar conta, entrar, convidar alguém, trocar de espaço                              | UC-001 a UC-029                                  |
+| 3   | Contas + Transações                 | Registrar o que entrou e saiu, ver saldo                                            | UC-030 a UC-043, UC-046 a UC-055, UC-058, UC-059 |
+| 4   | Planejamento                        | Dizer o que **vai** entrar e sair, e confirmar mês a mês                            | UC-074 a UC-088                                  |
+| 5   | Previsão + Poupança + Metas         | Ver os próximos 24 meses e quanto precisa guardar                                   | UC-089 a UC-095, UC-100 a UC-105                 |
+| 6   | Notificações + SSE                  | Ser avisado, e a tela se atualizar sozinha                                          | UC-123 a UC-127                                  |
+| 7   | Orçamentos + Dashboard + Relatórios | Limites por categoria e a visão consolidada                                         | UC-096 a UC-099, UC-117 a UC-122                 |
+| 8   | Cartão                              | Faturas, parcelamento, estorno e pagamento parcial                                  | UC-060 a UC-073                                  |
+| 9   | Importação                          | Trazer o extrato do banco em vez de digitar                                         | UC-106 a UC-116, UC-044, UC-045                  |
+| 10  | Anexos, operação e fechamento       | Comprovantes, backup, admin, `--profile full`, polimento                            | UC-056, UC-057, UC-128 a UC-136                  |
 
 **Etapas 1 a 7 = MVP utilizável.** 8, 9 e 10 completam a aplicação.
 
@@ -58,6 +58,7 @@ O `schema.prisma` entra **completo na etapa 1**, com todas as tabelas da §8 e u
 ### Entregáveis
 
 **Raiz e tooling**
+
 - `pnpm-workspace.yaml` com `frontend/*`, `backend/apps/*`, `backend/packages/*`, `shared/*`, `tooling/*`
 - `turbo.json`, `package.json` raiz com os scripts (`dev`, `build`, `lint`, `typecheck`, `test`, `db:migrate`, `db:seed`)
 - `tooling/tsconfig` e `tooling/eslint-config` — este último já com a regra de fronteira da §4.3 (`no-restricted-imports` por bloco)
@@ -65,11 +66,13 @@ O `schema.prisma` entra **completo na etapa 1**, com todas as tabelas da §8 e u
 - `.env.example` e `.gitignore` (`data/`, `.env`)
 
 **shared/**
+
 - `@fina/contracts`: enums do domínio (`TransactionType`, `AccountType`, `PlannedCertainty`, …), envelope de erro, schema de paginação
 - `@fina/utils`: `money.ts` (centavos, formatação pt-BR), `dates.ts` (mês financeiro, clamp de dia 31)
 - `@fina/parsers`: pacote criado com a assinatura das funções e teste marcando o comportamento esperado (implementação real na etapa 9)
 
 **backend/**
+
 - `@fina/db`: **`schema.prisma` completo** (todas as tabelas da §8), migration inicial, `seed.ts` com as ~30 categorias padrão, client exportado
 - `@fina/events`: envelope, tabela de subjects, `publish`/`subscribe` tipados, subject `fina.sys.ping`
 - `@fina/domain`: pacote criado, com `money`/`dates` já usados e um teste de exemplo rodando
@@ -78,9 +81,11 @@ O `schema.prisma` entra **completo na etapa 1**, com todas as tabelas da §8 e u
 - `@fina/worker`: Nest híbrido, `GET /health` em `:3002`, consumer durável do ping com `ProcessedEvent`, helper de `pg_advisory_lock`
 
 **frontend/**
+
 - `@fina/web`: Next 15 App Router, Tailwind, shadcn/ui inicializado, tema claro/escuro, `next.config.ts` com o rewrite `/api/*`, `lib/api-client.ts`, `providers/` (QueryClient, tema), layout base com sidebar e bottom-nav vazios, `middleware.ts`
 
 **Infra**
+
 - `docker-compose.yml` com `db`, `nats`, `mailpit` (os três serviços de aplicação entram na etapa 10)
 - GitHub Actions: install → lint → typecheck → test → build
 
@@ -94,6 +99,7 @@ O `schema.prisma` entra **completo na etapa 1**, com todas as tabelas da §8 e u
 - [x] `pnpm build` gera os três `dist`
 
 ### Fora do escopo
+
 Login, telas de negócio, qualquer entidade financeira em uso. Dockerfiles dos serviços (etapa 10).
 
 ### Resultado (concluída)
@@ -102,12 +108,23 @@ Tudo verde: `pnpm lint` (17 tarefas), `pnpm typecheck` (17), `pnpm test` (96 tes
 
 **Quatro decisões que a implementação forçou, e que valem para as próximas etapas:**
 
-| O que apareceu | Decisão |
-|---|---|
-| O `tsx` compila com esbuild, que **não emite `emitDecoratorMetadata`** — sem ela o Nest não resolve injeção por construtor e todo serviço injetado chega `undefined` | A API e o worker rodam com `nest start --watch` (tsc). Não é preferência de ferramenta, é requisito do Nest. |
-| O Nest executa os `onModuleInit` de um módulo **em paralelo**, então um consumer podia assinar antes de o NATS conectar | `EventBus.connect()` virou idempotente e reentrante, e quem usa o barramento espera por ele; consumers assinam em `onApplicationBootstrap`. Ordem de registro de provider deixou de importar. |
-| `include`, `rootDir` e `outDir` num `tsconfig` estendido resolvem relativo ao arquivo **base**, não a quem estende | Os configs de `tooling/tsconfig` não carregam caminho; cada pacote declara os seus. |
-| Coluna `Json?` no Prisma exige `Prisma.DbNull`, não `null` | `jsonOrDbNull()` em `core/audit.ts`. A distinção é real: criação não tem `before`; campo apagado tem `after: null`. |
+| O que apareceu                                                                                                                                                       | Decisão                                                                                                                                                                                       |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| O `tsx` compila com esbuild, que **não emite `emitDecoratorMetadata`** — sem ela o Nest não resolve injeção por construtor e todo serviço injetado chega `undefined` | A API e o worker rodam com `nest start --watch` (tsc). Não é preferência de ferramenta, é requisito do Nest.                                                                                  |
+| O Nest executa os `onModuleInit` de um módulo **em paralelo**, então um consumer podia assinar antes de o NATS conectar                                              | `EventBus.connect()` virou idempotente e reentrante, e quem usa o barramento espera por ele; consumers assinam em `onApplicationBootstrap`. Ordem de registro de provider deixou de importar. |
+| `include`, `rootDir` e `outDir` num `tsconfig` estendido resolvem relativo ao arquivo **base**, não a quem estende                                                   | Os configs de `tooling/tsconfig` não carregam caminho; cada pacote declara os seus.                                                                                                           |
+| Coluna `Json?` no Prisma exige `Prisma.DbNull`, não `null`                                                                                                           | `jsonOrDbNull()` em `core/audit.ts`. A distinção é real: criação não tem `before`; campo apagado tem `after: null`.                                                                           |
+
+**Auditoria antes de fechar.** A primeira declaração de "concluída" foi cedo demais: uma conferência item a item contra a lista de entregáveis encontrou quatro coisas dadas como prontas que não estavam, todas corrigidas antes de fechar de verdade.
+
+| Furo                           | O que estava errado                                                                                                                                                                  |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **pino não estava ligado**     | Estava no `package.json` mas não era importado em lugar nenhum; os dois serviços usavam o logger padrão do Nest, sem JSON e sem `requestId`.                                         |
+| **husky sem hook**             | Instalado e com `lint-staged` configurado, mas nenhum arquivo em `.husky/` — nada disparava. Agora há `pre-commit` e `pre-push`.                                                     |
+| **shadcn/ui não inicializado** | Os componentes tinham sido escritos à mão, sem `components.json`; `npx shadcn add` não funcionaria.                                                                                  |
+| **sem a casca de navegação**   | O layout tinha só um cabeçalho. `AppShell` com sidebar (desktop) e bottom-nav (celular) entrou nesta etapa, vazia, porque é a decisão de layout que define onde cada tela vai caber. |
+
+Lição para as etapas seguintes: **declarar pronto é conferir a lista, não lembrar dela.** O critério de aceite existe para ser percorrido um a um.
 
 O documento de arquitetura foi corrigido em três pontos que a implementação contradizia: o healthcheck do compose apontava para `/health` em vez de `/api/v1/health`, e a regra de fronteira foi implementada com `no-restricted-imports` por bloco em vez do `eslint-plugin-boundaries` — a checagem é pelo especificador do import, que é exata porque todo cruzamento entre pacotes acontece por nome.
 
@@ -124,12 +141,14 @@ O documento de arquitetura foi corrigido em três pontos que a implementação c
 **shared/** — schemas de registro, login, reset, perfil, workspace, convite e membro.
 
 **backend/**
+
 - `core`: `registerUser` (cria usuário + workspace pessoal + categorias na mesma transação), `login`, `rotateRefresh`, `revokeSessionFamily`, `requestPasswordReset`, `resetPassword`, `updateProfile`, `changePassword`, `createWorkspace`, `updateWorkspace`, `softDeleteWorkspace`, `inviteMember`, `acceptInvitation`, `changeMemberRole`, `removeMember`, `leaveWorkspace`, `exportWorkspace`
 - `api`: módulos `auth`, `users`, `workspaces`, `invitations`, `export`; `JwtAuthGuard`, `WorkspaceMemberGuard` com `@RequireRole` e cache de 30 s; `IdempotencyInterceptor`; Throttler (5/min no login por IP **e** por e-mail, 600/min autenticado); argon2id; cookies com os `Path` da §10.2
 - `events`: `user.registered`, `user.password_reset_requested`, `workspace.invitation_created` publicados (consumo na etapa 6)
 - `worker`: cron `cleanup` na parte de sessões expiradas e purga de workspace soft-deleted > 30 dias
 
 **frontend/**
+
 - `(auth)`: login, registro, esqueci a senha, redefinir senha, `invite/[token]`
 - `(app)/w/[wsId]` com layout autenticado e seletor de workspace no header
 - `(app)/configuracoes`: perfil, senha, sessões
@@ -148,9 +167,11 @@ O documento de arquitetura foi corrigido em três pontos que a implementação c
 - [ ] `GET /workspaces/:id/export` devolve um zip abrível com o JSON das entidades
 
 ### Pendências assumidas
+
 E-mail de convite e de reset só são **publicados** como evento; a entrega por e-mail/sino chega na **etapa 6**. Até lá, o link de convite é copiado da tela e o de reset sai pelo Mailpit ou pelo admin.
 
 ### Fora do escopo
+
 Telas de admin (etapa 10) — nesta etapa só o campo `role=ADMIN` existe.
 
 ---
@@ -183,6 +204,7 @@ Telas de admin (etapa 10) — nesta etapa só o campo `role=ADMIN` existe.
 - [ ] Toda escrita gera `AuditLog` e `Outbox` **na mesma transação** — teste de integração
 
 ### Pendências assumidas
+
 Conta do tipo `CREDIT_CARD` pode ser criada, mas **lançar nela fica bloqueado com mensagem clara até a etapa 8**, porque a resolução de fatura mora lá. Isso evita transação de cartão sem `invoiceId`.
 
 ---
@@ -216,6 +238,7 @@ Conta do tipo `CREDIT_CARD` pode ser criada, mas **lançar nela fica bloqueado c
 - [ ] Confirmar com valor diferente do previsto grava o valor **real** e a diferença aparece no relatório (UC-088)
 
 ### Pendências assumidas
+
 Os eventos `planned.occurrence_due/overdue` são publicados, mas ninguém consome — o aviso chega na **etapa 6**. Itens com `goalId` só aparecem quando metas existirem (**etapa 5**); até lá o campo fica oculto na tela.
 
 ---
@@ -248,6 +271,7 @@ Os eventos `planned.occurrence_due/overdue` são publicados, mas ninguém consom
 - [ ] Previsto vinculado a meta cria o aporte junto com a transação ao ser confirmado (UC-104)
 
 ### Pendências assumidas
+
 `computeForecast` já recebe **parâmetros para parcelas de cartão e faturas em aberto**, mas na etapa 5 eles chegam vazios; a **etapa 8** os preenche. Orçamento de categoria variável como despesa prevista entra na **etapa 7**. Os alertas publicados aqui só viram aviso na etapa 6.
 
 ---
