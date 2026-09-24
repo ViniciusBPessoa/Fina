@@ -1,0 +1,27 @@
+{
+  "name": "@fina/events",
+  "version": "0.0.0",
+  "private": true,
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "dev": "tsc -p tsconfig.json --watch --preserveWatchOutput",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "@fina/contracts": "workspace:*",
+    "@fina/utils": "workspace:*",
+    "nats": "^2.29.3",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@fina/tsconfig": "workspace:*",
+    "@types/node": "^24.7.0",
+    "typescript": "^5.9.2",
+    "vitest": "^3.2.4"
+  }
+}

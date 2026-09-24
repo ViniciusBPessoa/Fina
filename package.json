@@ -1,0 +1,51 @@
+{
+  "name": "fina",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@11.9.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "test:watch": "turbo run test:watch",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write \"**/*.{ts,tsx,js,mjs,json,md,yml,yaml}\"",
+    "format:check": "prettier --check \"**/*.{ts,tsx,js,mjs,json,md,yml,yaml}\"",
+    "db:generate": "pnpm --filter @fina/db run generate",
+    "db:migrate": "pnpm --filter @fina/db run migrate",
+    "db:migrate:deploy": "pnpm --filter @fina/db run migrate:deploy",
+    "db:seed": "pnpm --filter @fina/db run seed",
+    "db:studio": "pnpm --filter @fina/db run studio",
+    "db:reset": "pnpm --filter @fina/db run reset",
+    "infra:up": "docker compose up -d db nats mailpit",
+    "infra:down": "docker compose down",
+    "prepare": "husky"
+  },
+  "devDependencies": {
+    "@fina/eslint-config": "workspace:*",
+    "@fina/tsconfig": "workspace:*",
+    "@types/node": "^24.7.0",
+    "eslint": "^9.37.0",
+    "husky": "^9.1.7",
+    "lint-staged": "^16.1.2",
+    "prettier": "^3.6.2",
+    "tsx": "^4.20.3",
+    "turbo": "^2.5.8",
+    "typescript": "^5.9.2",
+    "vitest": "^3.2.4"
+  },
+  "lint-staged": {
+    "*.{ts,tsx}": [
+      "eslint --fix",
+      "prettier --write"
+    ],
+    "*.{json,md,yml,yaml}": [
+      "prettier --write"
+    ]
+  }
+}

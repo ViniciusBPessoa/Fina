@@ -1,0 +1,45 @@
+# Etapa 1: apenas a infraestrutura local.
+# Os serviços api, worker e web entram aqui na etapa 10, sob --profile full.
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: fina-db
+    environment:
+      POSTGRES_USER: fina
+      POSTGRES_PASSWORD: fina
+      POSTGRES_DB: fina
+    ports:
+      - "5432:5432"
+    volumes:
+      - fina_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fina"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  nats:
+    image: nats:2.10-alpine
+    container_name: fina-nats
+    command: ["-js", "-sd", "/data", "-m", "8222"]
+    ports:
+      - "4222:4222"
+      - "8222:8222"
+    volumes:
+      - fina_nats:/data
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8222/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  mailpit:
+    image: axllent/mailpit
+    container_name: fina-mailpit
+    ports:
+      - "8025:8025"
+      - "1025:1025"
+
+volumes:
+  fina_pgdata:
+  fina_nats:

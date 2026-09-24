@@ -1,0 +1,807 @@
+// Fina — schema do banco.
+//
+// Corresponde à §8 do docs/ARQUITETURA.md, inteira, já na etapa 1: o modelo
+// está fechado e fatiá-lo em dez migrations só criaria conflito.
+//
+// Convenções que valem para o arquivo todo:
+//
+//  · Dinheiro é SEMPRE `Int` em centavos. Nunca `Float`, nunca `Decimal`.
+//  · Data de negócio é `@db.Date` (sem hora, sem fuso). Data de sistema é
+//    `DateTime` (`timestamptz`).
+//  · Ids são UUID v7 gerados na aplicação (uuidv7() em @fina/utils), por isso
+//    nenhum campo usa `@default(uuid())`.
+//  · Soft delete por `deletedAt`. Os UNIQUES que envolvem dado do usuário são
+//    PARCIAIS (`WHERE "deletedAt" IS NULL`) e, como o Prisma ainda não os
+//    declara, vivem no SQL extra da migration inicial.
+//  · Campos de ator (`createdById`, `updatedById`, `invitedById`...) são
+//    `String` sem FK de propósito: são carimbo de auditoria, precisam
+//    sobreviver a qualquer mudança de vínculo e nunca são usados para join.
+
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["postgresqlExtensions"]
+}
+
+datasource db {
+  provider   = "postgresql"
+  url        = env("DATABASE_URL")
+  extensions = [citext]
+}
+
+// =============================================================== enums
+// Espelham shared/contracts/src/enums.ts. O teste de paridade em
+// src/enums.parity.test.ts falha se os dois conjuntos divergirem.
+
+enum UserRole {
+  ADMIN
+  USER
+}
+
+enum WorkspaceRole {
+  OWNER
+  EDITOR
+  VIEWER
+}
+
+enum AccountType {
+  CHECKING
+  SAVINGS
+  CASH
+  INVESTMENT
+  CREDIT_CARD
+}
+
+enum CategoryType {
+  INCOME
+  EXPENSE
+}
+
+enum CategoryNature {
+  FIXED
+  VARIABLE
+  OCCASIONAL
+}
+
+enum TransactionType {
+  INCOME
+  EXPENSE
+  TRANSFER
+}
+
+enum TransactionStatus {
+  PENDING
+  CLEARED
+}
+
+/// Só o ciclo de datas. "Paga" é derivado dos pagamentos (§8.4).
+enum InvoiceStatus {
+  OPEN
+  CLOSED
+}
+
+enum PlannedFrequency {
+  ONCE
+  WEEKLY
+  MONTHLY
+  YEARLY
+}
+
+enum PlannedAmountMode {
+  FIXED
+  VARIABLE
+  RANGE
+}
+
+enum PlannedCertainty {
+  CONFIRMED
+  PROBABLE
+  UNCERTAIN
+}
+
+enum PlannedOverrideStatus {
+  ADJUSTED
+  POSTPONED
+  SKIPPED
+}
+
+enum SavingsPlanMode {
+  FIXED
+  PERCENT_OF_INCOME
+}
+
+enum ImportSource {
+  OFX
+  CSV
+}
+
+enum ImportStatus {
+  QUEUED
+  PARSING
+  REVIEW
+  COMMITTED
+  FAILED
+}
+
+enum AuditAction {
+  CREATE
+  UPDATE
+  DELETE
+  RESTORE
+  BULK
+}
+
+// ================================================= identidade e acesso (§8.3)
+
+model User {
+  id           String    @id
+  email        String    @unique @db.Citext
+  passwordHash String
+  name         String
+  role         UserRole  @default(USER)
+  isActive     Boolean   @default(true)
+  settings     Json      @default("{}")
+  lastLoginAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  sessions            Session[]
+  passwordResetTokens PasswordResetToken[]
+  memberships         WorkspaceMember[]
+  ownedWorkspaces     Workspace[]              @relation("WorkspaceOwner")
+  notifications       Notification[]
+  notificationPrefs   NotificationPreference[]
+
+  @@index([isActive])
+}
+
+/// `familyId` permite revogar a linhagem inteira ao detectar reuso (UC-005).
+model Session {
+  id        String    @id
+  userId    String
+  tokenHash String    @unique
+  familyId  String
+  userAgent String?
+  ip        String?
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+  lastUsedAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, revokedAt])
+  @@index([familyId])
+  @@index([expiresAt])
+}
+
+model PasswordResetToken {
+  id        String    @id
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+/// A URL usa o `id`; sem slug, para não colidir entre usuários (§17).
+/// Invariante: `ownerId` sempre tem um WorkspaceMember correspondente com
+/// role=OWNER. As duas escritas acontecem na mesma transação.
+model Workspace {
+  id        String    @id
+  name      String
+  currency  String    @default("BRL")
+  ownerId   String
+  settings  Json      @default("{}")
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  owner        User              @relation("WorkspaceOwner", fields: [ownerId], references: [id])
+  members      WorkspaceMember[]
+  invitations  Invitation[]
+  accounts     Account[]
+  categories   Category[]
+  tags         Tag[]
+  transactions Transaction[]
+  invoices     Invoice[]
+  installments InstallmentGroup[]
+  attachments  Attachment[]
+  plannedItems PlannedItem[]
+  savingsPlan  SavingsPlan?
+  budgets      Budget[]
+  goals        Goal[]
+  categoryRules CategoryRule[]
+  importBatches ImportBatch[]
+  auditLogs    AuditLog[]
+  notifications Notification[]
+
+  @@index([ownerId])
+  @@index([deletedAt])
+}
+
+model WorkspaceMember {
+  workspaceId String
+  userId      String
+  role        WorkspaceRole
+  joinedAt    DateTime      @default(now())
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([workspaceId, userId])
+  @@index([userId])
+}
+
+model Invitation {
+  id          String        @id
+  workspaceId String
+  email       String        @db.Citext
+  role        WorkspaceRole
+  tokenHash   String        @unique
+  invitedById String
+  expiresAt   DateTime
+  acceptedAt  DateTime?
+  createdAt   DateTime      @default(now())
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  // UNIQUE PARCIAL (workspaceId, email) WHERE "acceptedAt" IS NULL → migration
+  @@index([workspaceId])
+  @@index([email])
+}
+
+model Notification {
+  id          String    @id
+  userId      String
+  workspaceId String?
+  type        String
+  title       String
+  body        String
+  data        Json      @default("{}")
+  readAt      DateTime?
+  createdAt   DateTime  @default(now())
+
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workspace Workspace? @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt, createdAt(sort: Desc)])
+}
+
+model NotificationPreference {
+  userId String
+  type   String
+  inApp  Boolean @default(true)
+  email  Boolean @default(false)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, type])
+}
+
+// ====================================================== financeiro (§8.4)
+
+model Account {
+  id                  String      @id
+  workspaceId         String
+  name                String
+  type                AccountType
+  initialBalanceCents Int         @default(0)
+  initialBalanceDate  DateTime    @db.Date
+  currency            String      @default("BRL")
+  color               String?
+  icon                String?
+  includeInTotal      Boolean     @default(true)
+  archivedAt          DateTime?
+  createdById         String
+  createdAt           DateTime    @default(now())
+  updatedAt           DateTime    @updatedAt
+  deletedAt           DateTime?
+
+  workspace      Workspace        @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  creditCardInfo CreditCardInfo?
+  invoices       Invoice[]
+  transactions   Transaction[]    @relation("TransactionAccount")
+  transfersIn    Transaction[]    @relation("TransactionToAccount")
+  plannedItems   PlannedItem[]
+  goals          Goal[]
+  importBatches  ImportBatch[]
+  paymentForCards CreditCardInfo[] @relation("CardPaymentAccount")
+
+  @@index([workspaceId, deletedAt])
+  @@index([workspaceId, type])
+}
+
+model CreditCardInfo {
+  accountId        String  @id
+  closingDay       Int
+  dueDay           Int
+  limitCents       Int     @default(0)
+  paymentAccountId String?
+
+  account        Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  paymentAccount Account? @relation("CardPaymentAccount", fields: [paymentAccountId], references: [id])
+
+  @@index([paymentAccountId])
+}
+
+model Invoice {
+  id             String        @id
+  workspaceId    String
+  accountId      String
+  /// Sempre dia 1 do mês de referência.
+  referenceMonth DateTime      @db.Date
+  /// Congeladas na criação: mudar o closingDay do cartão só afeta faturas futuras.
+  closingDate    DateTime      @db.Date
+  dueDate        DateTime      @db.Date
+  status         InvoiceStatus @default(OPEN)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  workspace    Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  account      Account       @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  transactions Transaction[] @relation("TransactionInvoice")
+  payments     Transaction[] @relation("TransactionPaysInvoice")
+
+  @@unique([accountId, referenceMonth])
+  @@index([workspaceId, status])
+  @@index([dueDate])
+  @@index([closingDate, status])
+}
+
+model Category {
+  id          String          @id
+  workspaceId String
+  parentId    String?
+  name        String
+  type        CategoryType
+  /// Só faz sentido em despesa. Alimenta o relatório fixas × variáveis (UC-120).
+  nature      CategoryNature?
+  essential   Boolean         @default(false)
+  color       String?
+  icon        String?
+  /// Categorias de sistema (Ajuste de saldo, Sem categoria) não são editáveis.
+  isSystem    Boolean         @default(false)
+  sortOrder   Int             @default(0)
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+  deletedAt   DateTime?
+
+  workspace    Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  parent       Category?     @relation("CategoryTree", fields: [parentId], references: [id])
+  children     Category[]    @relation("CategoryTree")
+  transactions Transaction[]
+  plannedItems PlannedItem[]
+  budgets      Budget[]
+  rules        CategoryRule[]
+  importRows   ImportRow[]
+
+  @@index([workspaceId, type, deletedAt])
+  @@index([parentId])
+}
+
+model Tag {
+  id          String    @id
+  workspaceId String
+  name        String
+  color       String?
+  createdAt   DateTime  @default(now())
+  deletedAt   DateTime?
+
+  workspace    Workspace        @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  transactions TransactionTag[]
+
+  // UNIQUE PARCIAL (workspaceId, name) WHERE "deletedAt" IS NULL → migration
+  @@index([workspaceId, deletedAt])
+}
+
+model Transaction {
+  id          String            @id
+  workspaceId String
+  type        TransactionType
+  status      TransactionStatus @default(CLEARED)
+  date        DateTime          @db.Date
+  /// Sempre positivo. A direção vem do `type` (§8.1).
+  amountCents Int
+  description String
+  notes       String?
+
+  /// Conta de origem.
+  accountId   String
+  /// Só em TRANSFER, mesma moeda, diferente de accountId.
+  toAccountId String?
+  /// Null em TRANSFER.
+  categoryId  String?
+
+  /// INCOME/EXPENSE em conta cartão: em qual fatura a compra caiu.
+  invoiceId     String?
+  /// TRANSFER cuja conta destino é cartão: qual fatura está sendo paga.
+  paysInvoiceId String?
+
+  installmentGroupId String?
+  installmentNumber  Int?
+
+  /// Ocorrência prevista que esta transação realizou. `plannedDate` é SEMPRE a
+  /// data original da ocorrência, mesmo se ela foi adiada — é o que sustenta a
+  /// idempotência da confirmação (UC-082, UC-084).
+  plannedItemId String?
+  plannedDate   DateTime? @db.Date
+
+  importBatchId String?
+  /// Índice, NÃO unique: serve para detectar duplicata, não para impedi-la (UC-110).
+  importHash    String?
+  /// Identificador do próprio banco. Este sim tem unique parcial (§8.4).
+  externalId    String?
+
+  /// Criada pela reconciliação de saldo (UC-037).
+  isAdjustment Boolean @default(false)
+
+  createdById String
+  updatedById String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
+
+  workspace        Workspace         @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  account          Account           @relation("TransactionAccount", fields: [accountId], references: [id])
+  toAccount        Account?          @relation("TransactionToAccount", fields: [toAccountId], references: [id])
+  category         Category?         @relation(fields: [categoryId], references: [id])
+  invoice          Invoice?          @relation("TransactionInvoice", fields: [invoiceId], references: [id])
+  paysInvoice      Invoice?          @relation("TransactionPaysInvoice", fields: [paysInvoiceId], references: [id])
+  installmentGroup InstallmentGroup? @relation(fields: [installmentGroupId], references: [id])
+  plannedItem      PlannedItem?      @relation(fields: [plannedItemId], references: [id])
+  importBatch      ImportBatch?      @relation(fields: [importBatchId], references: [id])
+  tags             TransactionTag[]
+  attachments      Attachment[]
+  goalContributions GoalContribution[]
+  importRow        ImportRow?
+
+  // UNIQUE PARCIAL (plannedItemId, plannedDate)              WHERE "deletedAt" IS NULL
+  // UNIQUE PARCIAL (workspaceId, accountId, externalId)      WHERE "deletedAt" IS NULL
+  @@index([workspaceId, date(sort: Desc)])
+  @@index([accountId, date])
+  @@index([toAccountId, date])
+  @@index([categoryId, date])
+  @@index([invoiceId])
+  @@index([paysInvoiceId])
+  @@index([installmentGroupId])
+  @@index([plannedItemId, plannedDate])
+  @@index([workspaceId, importHash])
+  @@index([importBatchId])
+}
+
+model InstallmentGroup {
+  id               String   @id
+  workspaceId      String
+  totalCents       Int
+  installmentCount Int
+  firstDate        DateTime @db.Date
+  description      String
+  createdAt        DateTime @default(now())
+
+  workspace    Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  transactions Transaction[]
+
+  @@index([workspaceId])
+}
+
+model TransactionTag {
+  transactionId String
+  tagId         String
+
+  transaction Transaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+  tag         Tag         @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([transactionId, tagId])
+  @@index([tagId])
+}
+
+model Attachment {
+  id            String   @id
+  workspaceId   String
+  transactionId String
+  fileName      String
+  mimeType      String
+  sizeBytes     Int
+  storagePath   String
+  uploadedById  String
+  createdAt     DateTime @default(now())
+
+  workspace   Workspace   @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  transaction Transaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+
+  @@index([transactionId])
+  @@index([workspaceId])
+}
+
+/// Lançamento previsto: o que DEVE entrar ou sair no futuro (§8.4).
+/// As ocorrências não são gravadas — são calculadas na leitura por
+/// expandOccurrences. Só as exceções viram linha, em PlannedOverride.
+model PlannedItem {
+  id          String  @id
+  workspaceId String
+  name        String
+  type        CategoryType
+  accountId   String
+  categoryId  String
+  /// Quando presente, confirmar a ocorrência também cria o aporte na meta.
+  goalId      String?
+
+  frequency  PlannedFrequency
+  /// A cada N períodos.
+  interval   Int              @default(1)
+  dayOfMonth Int?
+  dayOfWeek  Int?
+  startDate  DateTime         @db.Date
+  endDate    DateTime?        @db.Date
+
+  amountMode  PlannedAmountMode @default(FIXED)
+  /// FIXED: o valor. VARIABLE: o padrão. RANGE: o esperado.
+  amountCents Int?
+  minCents    Int?
+  maxCents    Int?
+  /// VARIABLE sem valor no mês: média das últimas N realizações.
+  estimateFromLastN Int?
+
+  certainty   PlannedCertainty @default(CONFIRMED)
+  /// Débito automático e salário: o worker confirma sozinho na data (UC-086).
+  autoConfirm Boolean          @default(false)
+  active      Boolean          @default(true)
+
+  createdById String
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
+
+  workspace    Workspace         @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  account      Account           @relation(fields: [accountId], references: [id])
+  category     Category          @relation(fields: [categoryId], references: [id])
+  goal         Goal?             @relation(fields: [goalId], references: [id])
+  overrides    PlannedOverride[]
+  transactions Transaction[]
+  importRows   ImportRow[]
+
+  @@index([workspaceId, active, deletedAt])
+  @@index([accountId])
+  @@index([goalId])
+}
+
+/// Só as EXCEÇÕES de uma ocorrência: valor diferente num mês, adiamento ou
+/// "não vai acontecer". `occurrenceDate` é sempre a data ORIGINAL (UC-084).
+model PlannedOverride {
+  id             String                @id
+  plannedItemId  String
+  occurrenceDate DateTime              @db.Date
+  amountCents    Int?
+  status         PlannedOverrideStatus
+  newDate        DateTime?             @db.Date
+  note           String?
+  createdById    String
+  createdAt      DateTime              @default(now())
+  updatedAt      DateTime              @updatedAt
+
+  plannedItem PlannedItem @relation(fields: [plannedItemId], references: [id], onDelete: Cascade)
+
+  @@unique([plannedItemId, occurrenceDate])
+}
+
+/// Quanto o workspace quer guardar por mês (UC-092). Um por workspace.
+model SavingsPlan {
+  workspaceId String          @id
+  mode        SavingsPlanMode
+  amountCents Int?
+  percent     Int?
+  startMonth  DateTime        @db.Date
+  active      Boolean         @default(true)
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+}
+
+model Budget {
+  id          String   @id
+  workspaceId String
+  categoryId  String
+  /// Dia 1 do mês do orçamento.
+  month       DateTime @db.Date
+  limitCents  Int
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  workspace Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  category  Category      @relation(fields: [categoryId], references: [id])
+  alerts    BudgetAlert[]
+
+  @@unique([workspaceId, categoryId, month])
+  @@index([workspaceId, month])
+}
+
+/// Evita alertar duas vezes no mesmo mês pelo mesmo limiar (UC-099).
+model BudgetAlert {
+  budgetId  String
+  threshold Int
+  sentAt    DateTime @default(now())
+
+  budget Budget @relation(fields: [budgetId], references: [id], onDelete: Cascade)
+
+  @@id([budgetId, threshold])
+}
+
+model Goal {
+  id          String    @id
+  workspaceId String
+  name        String
+  targetCents Int
+  deadline    DateTime? @db.Date
+  /// Define quem recebe primeiro quando a sobra não cobre todas as metas (UC-105).
+  priority    Int       @default(0)
+  accountId   String?
+  color       String?
+  icon        String?
+  completedAt DateTime?
+  createdById String
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
+
+  workspace     Workspace          @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  account       Account?           @relation(fields: [accountId], references: [id])
+  contributions GoalContribution[]
+  plannedItems  PlannedItem[]
+
+  @@index([workspaceId, deletedAt])
+}
+
+model GoalContribution {
+  id            String   @id
+  goalId        String
+  /// Quando o aporte corresponde a uma transferência real, o dinheiro não é
+  /// contado duas vezes (UC-101).
+  transactionId String?
+  amountCents   Int
+  date          DateTime @db.Date
+  note          String?
+  createdAt     DateTime @default(now())
+
+  goal        Goal         @relation(fields: [goalId], references: [id], onDelete: Cascade)
+  transaction Transaction? @relation(fields: [transactionId], references: [id])
+
+  @@index([goalId, date])
+  @@index([transactionId])
+}
+
+model CategoryRule {
+  id          String   @id
+  workspaceId String
+  pattern     String
+  categoryId  String
+  priority    Int      @default(0)
+  hits        Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  category  Category  @relation(fields: [categoryId], references: [id])
+
+  @@index([workspaceId, priority])
+}
+
+model ImportBatch {
+  id            String       @id
+  workspaceId   String
+  accountId     String
+  source        ImportSource
+  fileName      String
+  storagePath   String
+  status        ImportStatus @default(QUEUED)
+  columnMapping Json?
+  rowsTotal     Int          @default(0)
+  rowsNew       Int          @default(0)
+  rowsDuplicated Int         @default(0)
+  error         String?
+  requestedById String
+  createdAt     DateTime     @default(now())
+  finishedAt    DateTime?
+
+  workspace    Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  account      Account       @relation(fields: [accountId], references: [id])
+  rows         ImportRow[]
+  transactions Transaction[]
+
+  @@index([workspaceId, status])
+  @@index([createdAt])
+}
+
+model ImportRow {
+  id            String   @id
+  importBatchId String
+  date          DateTime @db.Date
+  amountCents   Int
+  type          TransactionType
+  description   String
+  externalId    String?
+  importHash    String
+  suggestedCategoryId String?
+  /// Sugestão de casar a linha com uma ocorrência prevista (UC-112).
+  suggestedPlannedItemId String?
+  suggestedPlannedDate   DateTime? @db.Date
+  /// Transação existente parecida: vira aviso na revisão, não bloqueio (UC-110).
+  duplicateOf   String?
+  /// O hash bate com uma transação APAGADA: avisa e deixa importar (UC-111).
+  wasDeletedBefore Boolean @default(false)
+  selected      Boolean  @default(true)
+  /// Preenchido no commit.
+  transactionId String?  @unique
+
+  importBatch        ImportBatch  @relation(fields: [importBatchId], references: [id], onDelete: Cascade)
+  suggestedCategory  Category?    @relation(fields: [suggestedCategoryId], references: [id])
+  suggestedPlannedItem PlannedItem? @relation(fields: [suggestedPlannedItemId], references: [id])
+  transaction        Transaction? @relation(fields: [transactionId], references: [id])
+
+  @@index([importBatchId])
+  @@index([importHash])
+}
+
+model AuditLog {
+  id          String      @id
+  workspaceId String?
+  userId      String
+  entity      String
+  entityId    String
+  action      AuditAction
+  before      Json?
+  after       Json?
+  requestId   String?
+  at          DateTime    @default(now())
+
+  workspace Workspace? @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([entity, entityId, at(sort: Desc)])
+  @@index([workspaceId, at(sort: Desc)])
+  @@index([userId, at(sort: Desc)])
+}
+
+// ========================================================= sistema (§8.5)
+
+/// Outbox transacional: gravado na MESMA transação da escrita. O relay publica
+/// depois do commit, então nenhum evento sai de um dado que não existe (§9.3).
+model Outbox {
+  /// É o próprio eventId do envelope.
+  id          String    @id
+  subject     String
+  payload     Json
+  createdAt   DateTime  @default(now())
+  publishedAt DateTime?
+  attempts    Int       @default(0)
+  lastError   String?
+
+  @@index([publishedAt, createdAt])
+}
+
+/// Idempotência dos consumers: inserido na mesma transação do efeito (§9.3).
+model ProcessedEvent {
+  consumer    String
+  eventId     String
+  processedAt DateTime @default(now())
+
+  @@id([consumer, eventId])
+  @@index([processedAt])
+}
+
+/// Retry de rede num POST não pode criar transação duplicada (UC-059).
+model IdempotencyKey {
+  userId         String
+  key            String
+  requestHash    String
+  responseStatus Int
+  responseBody   Json
+  createdAt      DateTime @default(now())
+
+  @@id([userId, key])
+  @@index([createdAt])
+}

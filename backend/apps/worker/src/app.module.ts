@@ -1,0 +1,20 @@
+import { Module } from '@nestjs/common';
+import { ScheduleModule } from '@nestjs/schedule';
+import { PrismaService } from './common/prisma.service';
+import { NatsService } from './common/nats.service';
+import { PingConsumer } from './consumers/ping.consumer';
+import { OutboxFallbackJob } from './jobs/outbox-fallback.job';
+import { HealthController } from './health/health.controller';
+
+/**
+ * O worker é um app Nest normal, com duas diferenças: os "controllers" de
+ * verdade são os consumers do NATS, e a única rota HTTP é /health.
+ *
+ * consumers/ reage a evento · jobs/ roda no relógio (§5).
+ */
+@Module({
+  imports: [ScheduleModule.forRoot()],
+  controllers: [HealthController],
+  providers: [PrismaService, NatsService, PingConsumer, OutboxFallbackJob],
+})
+export class AppModule {}

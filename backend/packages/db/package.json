@@ -1,0 +1,36 @@
+{
+  "name": "@fina/db",
+  "version": "0.0.0",
+  "private": true,
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": ["dist", "prisma"],
+  "scripts": {
+    "generate": "prisma generate",
+    "build": "prisma generate && tsc -p tsconfig.json",
+    "dev": "tsc -p tsconfig.json --watch --preserveWatchOutput",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "migrate": "dotenv -e ../../../.env -- prisma migrate dev",
+    "migrate:create": "dotenv -e ../../../.env -- prisma migrate dev --create-only",
+    "migrate:deploy": "dotenv -e ../../../.env -- prisma migrate deploy",
+    "reset": "dotenv -e ../../../.env -- prisma migrate reset",
+    "studio": "dotenv -e ../../../.env -- prisma studio",
+    "seed": "dotenv -e ../../../.env -- tsx prisma/seed.ts"
+  },
+  "dependencies": {
+    "@fina/contracts": "workspace:*",
+    "@fina/utils": "workspace:*",
+    "@prisma/client": "^6.16.2"
+  },
+  "devDependencies": {
+    "@fina/tsconfig": "workspace:*",
+    "@types/node": "^24.7.0",
+    "dotenv-cli": "^8.0.0",
+    "prisma": "^6.16.2",
+    "tsx": "^4.20.3",
+    "typescript": "^5.9.2",
+    "vitest": "^3.2.4"
+  }
+}

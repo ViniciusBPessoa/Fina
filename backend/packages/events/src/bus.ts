@@ -1,0 +1,231 @@
+/**
+ * O barramento NATS: uma fachada fina sobre o cliente, para que ninguém fora
+ * deste pacote precise conhecer JetStream.
+ *
+ * Duas formas de consumir, e a diferença importa (§9.1 e §9.4):
+ *
+ *  · `subscribeDurable` — JetStream, consumer durável com queue group. É o que
+ *    o worker usa: a mensagem sobrevive a restart e é entregue a UMA réplica.
+ *  · `subscribeCore` — NATS core, sem persistência. É o que o SSE da API usa:
+ *    TODA réplica recebe, e perder evento com o browser desconectado é o
+ *    comportamento correto, porque o front refaz as queries ao reconectar.
+ */
+
+import {
+  AckPolicy,
+  DeliverPolicy,
+  RetentionPolicy,
+  StorageType,
+  connect,
+  type ConsumerConfig,
+  type JetStreamClient,
+  type JetStreamManager,
+  type NatsConnection,
+  type Subscription,
+} from 'nats';
+import {
+  decodeEnvelope,
+  encodeEnvelope,
+  type EventEnvelope,
+} from './envelope';
+import { STREAM_NAME, STREAM_WILDCARD, dlqSubject } from './subjects';
+
+export interface BusOptions {
+  servers: string;
+  name: string;
+  token?: string;
+}
+
+export interface DurableOptions {
+  /** Nome do consumer durável: `worker-imports`, `worker-notifications`... */
+  durable: string;
+  /** Subjects que este consumer escuta. */
+  filterSubjects: string[];
+  /** Tentativas antes de mandar para a DLQ. Default 5 (§9.3). */
+  maxDeliver?: number;
+}
+
+export type EnvelopeHandler = (envelope: EventEnvelope) => Promise<void>;
+
+const SEVEN_DAYS_NS = 7 * 24 * 60 * 60 * 1_000_000_000;
+const ONE_GB = 1024 * 1024 * 1024;
+
+export class EventBus {
+  private connection?: NatsConnection;
+  private js?: JetStreamClient;
+  private jsm?: JetStreamManager;
+  private connecting?: Promise<void>;
+  private readonly subscriptions: Subscription[] = [];
+  private readonly consumeLoops: AbortController[] = [];
+
+  constructor(private readonly options: BusOptions) {}
+
+  /**
+   * Conectar é idempotente e reentrante: chamadas simultâneas compartilham a
+   * mesma promessa e nenhuma abre uma segunda conexão.
+   *
+   * Isso não é zelo: o Nest executa os `onModuleInit` do módulo em PARALELO,
+   * então o consumer pode começar a assinar antes de o serviço de conexão ter
+   * terminado. Em vez de depender da ordem de registro dos providers — que
+   * muda quando alguém reordena um array —, quem precisa do barramento espera
+   * por ele.
+   */
+  async connect(): Promise<void> {
+    if (this.connection) return;
+    this.connecting ??= this.doConnect().finally(() => {
+      this.connecting = undefined;
+    });
+    return this.connecting;
+  }
+
+  private async doConnect(): Promise<void> {
+    this.connection = await connect({
+      servers: this.options.servers,
+      name: this.options.name,
+      token: this.options.token,
+      reconnect: true,
+      maxReconnectAttempts: -1,
+      reconnectTimeWait: 1000,
+    });
+
+    this.js = this.connection.jetstream();
+    this.jsm = await this.connection.jetstreamManager();
+    await this.ensureStream();
+  }
+
+  /**
+   * Stream `FINA` com política **Limits** (§9.1): vários consumers leem a mesma
+   * mensagem. Com WorkQueue, o primeiro consumer a ler apagaria a mensagem e
+   * os outros ficariam mudos — foi um dos erros corrigidos na revisão da v1.
+   */
+  private async ensureStream(): Promise<void> {
+    if (!this.jsm) throw new Error('jetstream manager indisponível');
+
+    const config = {
+      name: STREAM_NAME,
+      subjects: [STREAM_WILDCARD],
+      retention: RetentionPolicy.Limits,
+      storage: StorageType.File,
+      max_age: SEVEN_DAYS_NS,
+      max_bytes: ONE_GB,
+    };
+
+    try {
+      await this.jsm.streams.add(config);
+    } catch {
+      // já existe: garante que a configuração é a esperada
+      await this.jsm.streams.update(STREAM_NAME, config);
+    }
+  }
+
+  /** Publica no stream. Só o OutboxRelay chama isto (§9.3). */
+  async publish(envelope: EventEnvelope): Promise<void> {
+    await this.connect();
+    if (!this.js) throw new Error('barramento não conectado');
+    await this.js.publish(envelope.subject, encodeEnvelope(envelope), {
+      // deduplicação do próprio JetStream, além da nossa em ProcessedEvent
+      msgID: envelope.id,
+    });
+  }
+
+  /**
+   * Consumer durável com queue group: com N réplicas do worker, cada mensagem
+   * é entregue a uma só.
+   *
+   * Esgotadas as tentativas, a mensagem vai para `fina.dlq.{durable}` e recebe
+   * `term()`, para não ficar girando para sempre. O admin reprocessa depois
+   * (UC-133) — e reprocessar é seguro porque o efeito é idempotente.
+   */
+  async subscribeDurable(options: DurableOptions, handler: EnvelopeHandler): Promise<void> {
+    await this.connect();
+    if (!this.js || !this.jsm) throw new Error('barramento não conectado');
+
+    const maxDeliver = options.maxDeliver ?? 5;
+    const config: Partial<ConsumerConfig> = {
+      durable_name: options.durable,
+      ack_policy: AckPolicy.Explicit,
+      deliver_policy: DeliverPolicy.All,
+      filter_subjects: options.filterSubjects,
+      max_deliver: maxDeliver,
+      ack_wait: 30 * 1_000_000_000,
+      backoff: [1, 5, 15, 30].map((s) => s * 1_000_000_000),
+    };
+
+    try {
+      await this.jsm.consumers.add(STREAM_NAME, config);
+    } catch {
+      await this.jsm.consumers.update(STREAM_NAME, options.durable, config);
+    }
+
+    const consumer = await this.js.consumers.get(STREAM_NAME, options.durable);
+    const messages = await consumer.consume();
+    const controller = new AbortController();
+    this.consumeLoops.push(controller);
+
+    void (async () => {
+      for await (const message of messages) {
+        if (controller.signal.aborted) break;
+        try {
+          await handler(decodeEnvelope(message.data));
+          message.ack();
+        } catch (error) {
+          const attempts = message.info.redeliveryCount;
+          if (attempts >= maxDeliver) {
+            await this.sendToDlq(options.durable, message.data, error);
+            message.term();
+          } else {
+            message.nak();
+          }
+        }
+      }
+    })();
+  }
+
+  private async sendToDlq(consumer: string, data: Uint8Array, error: unknown): Promise<void> {
+    if (!this.js) return;
+    const reason = error instanceof Error ? error.message : String(error);
+    try {
+      const envelope = decodeEnvelope(data);
+      await this.js.publish(
+        dlqSubject(consumer),
+        encodeEnvelope({ ...envelope, data: { reason, original: envelope.data } }),
+      );
+    } catch {
+      // envelope ilegível: manda cru, para o admin conseguir ver o que chegou
+      await this.js.publish(dlqSubject(consumer), data);
+    }
+  }
+
+  /** NATS core: sem persistência, toda réplica recebe. É o caminho do SSE (§9.4). */
+  subscribeCore(subject: string, handler: (envelope: EventEnvelope) => void): () => void {
+    if (!this.connection) throw new Error('barramento não conectado');
+
+    const subscription = this.connection.subscribe(subject);
+    this.subscriptions.push(subscription);
+
+    void (async () => {
+      for await (const message of subscription) {
+        try {
+          handler(decodeEnvelope(message.data));
+        } catch {
+          // um evento ilegível não pode derrubar o stream do usuário
+        }
+      }
+    })();
+
+    return () => subscription.unsubscribe();
+  }
+
+  isConnected(): boolean {
+    return this.connection !== undefined && !this.connection.isClosed();
+  }
+
+  async close(): Promise<void> {
+    for (const controller of this.consumeLoops) controller.abort();
+    for (const subscription of this.subscriptions) subscription.unsubscribe();
+    await this.connection?.drain();
+    this.connection = undefined;
+    this.js = undefined;
+    this.jsm = undefined;
+  }
+}

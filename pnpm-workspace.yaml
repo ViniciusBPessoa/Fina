@@ -1,0 +1,16 @@
+packages:
+  - "frontend/*"
+  - "backend/apps/*"
+  - "backend/packages/*"
+  - "shared/*"
+  - "tooling/*"
+
+# Scripts de instalação liberados explicitamente (pnpm 11 bloqueia por padrão).
+# O Prisma precisa dos seus para baixar os engines e gerar o client; o esbuild,
+# para o binário. @scarf/scarf é só telemetria de pacote e fica desligado.
+allowBuilds:
+  '@prisma/client': true
+  '@prisma/engines': true
+  prisma: true
+  esbuild: true
+  '@scarf/scarf': false

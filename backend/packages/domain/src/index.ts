@@ -1,0 +1,21 @@
+/**
+ * @fina/domain — a camada de domínio (§4.2).
+ *
+ * Funções PURAS: recebem tudo por parâmetro, não abrem conexão, não conhecem
+ * Prisma, NATS nem Nest. O ESLint quebra o build se alguém tentar (§4.3).
+ *
+ * O critério para um código morar aqui, e não em `core`: se a função precisa
+ * saber o que está no banco, é `core`; se consegue receber tudo por parâmetro,
+ * é `domain`. Na dúvida, escreva aqui e deixe o `core` buscar os dados.
+ *
+ * O que chega em cada etapa (§9.6):
+ *
+ *   etapa 3  computeBalance
+ *   etapa 4  expandOccurrences · estimateVariable
+ *   etapa 5  computeForecast · savingsPlan · projectGoal
+ *   etapa 8  resolveInvoice · splitInstallments · computeInvoice
+ *   etapa 9  importHash · normalizeDescription · matchPlannedOccurrence
+ */
+
+export * from './errors';
+export * from './assert';

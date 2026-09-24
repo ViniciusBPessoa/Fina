@@ -1,0 +1,31 @@
+# dependências
+node_modules/
+.pnpm-store/
+
+# build
+dist/
+build/
+.next/
+out/
+*.tsbuildinfo
+
+# cache
+.turbo/
+.eslintcache
+coverage/
+
+# ambiente
+.env
+.env.local
+.env.*.local
+
+# dados locais (uploads e backups nunca vão para o git)
+data/
+
+# prisma
+backend/packages/db/src/generated/
+
+# editor / SO
+.DS_Store
+Thumbs.db
+*.log

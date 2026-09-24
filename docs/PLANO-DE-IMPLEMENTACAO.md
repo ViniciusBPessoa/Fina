@@ -1,0 +1,406 @@
+# Fina — Plano de implementação
+
+> As **10 etapas** que levam o projeto de pasta vazia até a aplicação concluída. Cada etapa é pedida separadamente e entregue por inteiro antes da seguinte. A aplicação só está completa ao fim da etapa 10.
+>
+> Referência de escopo: [ARQUITETURA.md](./ARQUITETURA.md) — §7 tem os casos de uso, §15 tem esta mesma sequência em resumo.
+
+## Regras do jogo
+
+1. **Uma etapa por vez.** Nenhuma etapa começa antes da anterior estar fechada.
+2. **Toda etapa termina com o sistema de pé.** `pnpm dev` sobe os três processos, `pnpm lint`, `pnpm typecheck`, `pnpm test` e `pnpm build` passam. Se algo quebrar, é bug da etapa corrente, não dívida para a seguinte.
+3. **Nada de código morto antecipado.** Só se escreve o que a etapa entrega. Onde uma etapa depende de algo que ainda não existe, isso está declarado em *Pendências assumidas* — e a etapa dona daquilo é nomeada.
+4. **A regra de fronteira (§4.3) vale desde a etapa 1.** Front não importa back, `PrismaClient` só dentro de `core`, `domain` sem I/O. O lint quebra o build.
+5. **Todo caso de uso crítico entregue ganha um teste nomeado com o ID** (`UC-069 pagamento parcial carrega saldo`).
+6. **Documento e código andam juntos.** Divergiu, corrige o doc na mesma etapa.
+
+### Decisão tomada sobre o banco
+
+O `schema.prisma` entra **completo na etapa 1**, com todas as tabelas da §8 e uma migration inicial única. O modelo já está fechado no documento; fatiá-lo em 10 migrations criaria conflito e retrabalho sem ganho. As etapas seguintes só criam migration se descobrirem um ajuste real. **Aplicado na etapa 1:** migration `init` única, com as 31 tabelas mais o SQL que o Prisma não declara (4 uniques parciais e 17 CHECKs).
+
+## Mapa das 10 etapas
+
+| # | Etapa | O que a aplicação passa a fazer | Casos de uso |
+|---|---|---|---|
+| 1 | Fundação | Nada de negócio: sobe, responde `/health` e um evento atravessa api → NATS → worker | — |
+| 2 | Identidade + Workspaces | Criar conta, entrar, convidar alguém, trocar de espaço | UC-001 a UC-029 |
+| 3 | Contas + Transações | Registrar o que entrou e saiu, ver saldo | UC-030 a UC-043, UC-046 a UC-055, UC-058, UC-059 |
+| 4 | Planejamento | Dizer o que **vai** entrar e sair, e confirmar mês a mês | UC-074 a UC-088 |
+| 5 | Previsão + Poupança + Metas | Ver os próximos 24 meses e quanto precisa guardar | UC-089 a UC-095, UC-100 a UC-105 |
+| 6 | Notificações + SSE | Ser avisado, e a tela se atualizar sozinha | UC-123 a UC-127 |
+| 7 | Orçamentos + Dashboard + Relatórios | Limites por categoria e a visão consolidada | UC-096 a UC-099, UC-117 a UC-122 |
+| 8 | Cartão | Faturas, parcelamento, estorno e pagamento parcial | UC-060 a UC-073 |
+| 9 | Importação | Trazer o extrato do banco em vez de digitar | UC-106 a UC-116, UC-044, UC-045 |
+| 10 | Anexos, operação e fechamento | Comprovantes, backup, admin, `--profile full`, polimento | UC-056, UC-057, UC-128 a UC-136 |
+
+**Etapas 1 a 7 = MVP utilizável.** 8, 9 e 10 completam a aplicação.
+
+### Acompanhamento
+
+- [x] 1 · Fundação — **concluída**
+- [ ] 2 · Identidade + Workspaces
+- [ ] 3 · Contas + Transações
+- [ ] 4 · Planejamento
+- [ ] 5 · Previsão + Poupança + Metas
+- [ ] 6 · Notificações + SSE
+- [ ] 7 · Orçamentos + Dashboard + Relatórios
+- [ ] 8 · Cartão
+- [ ] 9 · Importação
+- [ ] 10 · Anexos, operação e fechamento
+
+---
+
+## Etapa 1 · Fundação
+
+**Objetivo:** o esqueleto das três camadas de pé, com um evento atravessando o sistema de ponta a ponta. Nenhuma funcionalidade de negócio.
+
+**Depende de:** nada. Pré-requisitos na máquina: Node 24, pnpm, Docker.
+
+### Entregáveis
+
+**Raiz e tooling**
+- `pnpm-workspace.yaml` com `frontend/*`, `backend/apps/*`, `backend/packages/*`, `shared/*`, `tooling/*`
+- `turbo.json`, `package.json` raiz com os scripts (`dev`, `build`, `lint`, `typecheck`, `test`, `db:migrate`, `db:seed`)
+- `tooling/tsconfig` e `tooling/eslint-config` — este último já com a regra de fronteira da §4.3 (`no-restricted-imports` por bloco)
+- Prettier + Husky + lint-staged
+- `.env.example` e `.gitignore` (`data/`, `.env`)
+
+**shared/**
+- `@fina/contracts`: enums do domínio (`TransactionType`, `AccountType`, `PlannedCertainty`, …), envelope de erro, schema de paginação
+- `@fina/utils`: `money.ts` (centavos, formatação pt-BR), `dates.ts` (mês financeiro, clamp de dia 31)
+- `@fina/parsers`: pacote criado com a assinatura das funções e teste marcando o comportamento esperado (implementação real na etapa 9)
+
+**backend/**
+- `@fina/db`: **`schema.prisma` completo** (todas as tabelas da §8), migration inicial, `seed.ts` com as ~30 categorias padrão, client exportado
+- `@fina/events`: envelope, tabela de subjects, `publish`/`subscribe` tipados, subject `fina.sys.ping`
+- `@fina/domain`: pacote criado, com `money`/`dates` já usados e um teste de exemplo rodando
+- `@fina/core`: `Ctx`, `audit()`, `outbox()` e o helper de `$transaction` que todo caso de uso vai usar
+- `@fina/api`: bootstrap Nest, prefixo `/api/v1`, `GET /health`, `RequestIdInterceptor`, pino, `HttpExceptionFilter`, `ZodValidationPipe`, `OutboxRelay` (500 ms, `FOR UPDATE SKIP LOCKED`), Swagger em `/api/docs`, rota de ping que grava no `Outbox`
+- `@fina/worker`: Nest híbrido, `GET /health` em `:3002`, consumer durável do ping com `ProcessedEvent`, helper de `pg_advisory_lock`
+
+**frontend/**
+- `@fina/web`: Next 15 App Router, Tailwind, shadcn/ui inicializado, tema claro/escuro, `next.config.ts` com o rewrite `/api/*`, `lib/api-client.ts`, `providers/` (QueryClient, tema), layout base com sidebar e bottom-nav vazios, `middleware.ts`
+
+**Infra**
+- `docker-compose.yml` com `db`, `nats`, `mailpit` (os três serviços de aplicação entram na etapa 10)
+- GitHub Actions: install → lint → typecheck → test → build
+
+### Critério de aceite
+
+- [x] `docker compose up -d db nats mailpit` + `pnpm install` + `pnpm db:migrate && pnpm db:seed` + `pnpm dev` sobem sem erro
+- [x] `GET http://localhost:3000/api/v1/health` responde **pelo proxy** (porta 3001 não é acessada pelo browser)
+- [x] `GET http://localhost:3002/health` responde no worker
+- [x] Chamar a rota de ping grava uma linha em `Outbox`, o relay publica, o worker consome e loga o **mesmo `eventId`**; chamar de novo com o mesmo evento não reprocessa (`ProcessedEvent`)
+- [x] Um `import` de `backend/**` dentro de `frontend/**` faz `pnpm lint` **falhar** — verificado na prática e revertido
+- [x] `pnpm build` gera os três `dist`
+
+### Fora do escopo
+Login, telas de negócio, qualquer entidade financeira em uso. Dockerfiles dos serviços (etapa 10).
+
+### Resultado (concluída)
+
+Tudo verde: `pnpm lint` (17 tarefas), `pnpm typecheck` (17), `pnpm test` (96 testes passando + 11 `todo` que são a especificação dos parsers da etapa 9), `pnpm build` (10 pacotes). Banco com 32 tabelas, 17 CHECKs e 4 uniques parciais. Caminho ponta a ponta verificado: `POST /api/v1/system/ping` pelo proxy → `Outbox` → relay → JetStream → consumer durável → `ProcessedEvent`, com o **mesmo `eventId` e `requestId`** aparecendo no log do worker. As três fronteiras da §4.3 foram testadas quebrando o lint de propósito e revertendo.
+
+**Quatro decisões que a implementação forçou, e que valem para as próximas etapas:**
+
+| O que apareceu | Decisão |
+|---|---|
+| O `tsx` compila com esbuild, que **não emite `emitDecoratorMetadata`** — sem ela o Nest não resolve injeção por construtor e todo serviço injetado chega `undefined` | A API e o worker rodam com `nest start --watch` (tsc). Não é preferência de ferramenta, é requisito do Nest. |
+| O Nest executa os `onModuleInit` de um módulo **em paralelo**, então um consumer podia assinar antes de o NATS conectar | `EventBus.connect()` virou idempotente e reentrante, e quem usa o barramento espera por ele; consumers assinam em `onApplicationBootstrap`. Ordem de registro de provider deixou de importar. |
+| `include`, `rootDir` e `outDir` num `tsconfig` estendido resolvem relativo ao arquivo **base**, não a quem estende | Os configs de `tooling/tsconfig` não carregam caminho; cada pacote declara os seus. |
+| Coluna `Json?` no Prisma exige `Prisma.DbNull`, não `null` | `jsonOrDbNull()` em `core/audit.ts`. A distinção é real: criação não tem `before`; campo apagado tem `after: null`. |
+
+O documento de arquitetura foi corrigido em três pontos que a implementação contradizia: o healthcheck do compose apontava para `/health` em vez de `/api/v1/health`, e a regra de fronteira foi implementada com `no-restricted-imports` por bloco em vez do `eslint-plugin-boundaries` — a checagem é pelo especificador do import, que é exata porque todo cruzamento entre pacotes acontece por nome.
+
+---
+
+## Etapa 2 · Identidade + Workspaces
+
+**Objetivo:** o sistema passa a ter gente dentro. Criar conta, entrar, sair, convidar, trocar de espaço — com o isolamento por workspace funcionando de verdade.
+
+**Depende de:** etapa 1. **Casos de uso:** UC-001 a UC-029.
+
+### Entregáveis
+
+**shared/** — schemas de registro, login, reset, perfil, workspace, convite e membro.
+
+**backend/**
+- `core`: `registerUser` (cria usuário + workspace pessoal + categorias na mesma transação), `login`, `rotateRefresh`, `revokeSessionFamily`, `requestPasswordReset`, `resetPassword`, `updateProfile`, `changePassword`, `createWorkspace`, `updateWorkspace`, `softDeleteWorkspace`, `inviteMember`, `acceptInvitation`, `changeMemberRole`, `removeMember`, `leaveWorkspace`, `exportWorkspace`
+- `api`: módulos `auth`, `users`, `workspaces`, `invitations`, `export`; `JwtAuthGuard`, `WorkspaceMemberGuard` com `@RequireRole` e cache de 30 s; `IdempotencyInterceptor`; Throttler (5/min no login por IP **e** por e-mail, 600/min autenticado); argon2id; cookies com os `Path` da §10.2
+- `events`: `user.registered`, `user.password_reset_requested`, `workspace.invitation_created` publicados (consumo na etapa 6)
+- `worker`: cron `cleanup` na parte de sessões expiradas e purga de workspace soft-deleted > 30 dias
+
+**frontend/**
+- `(auth)`: login, registro, esqueci a senha, redefinir senha, `invite/[token]`
+- `(app)/w/[wsId]` com layout autenticado e seletor de workspace no header
+- `(app)/configuracoes`: perfil, senha, sessões
+- `(app)/w/[wsId]/workspace`: membros, convites, exportar
+- `api-client` com o fluxo 401 → refresh → `/login`; `middleware.ts` ativo
+
+### Critério de aceite
+
+- [ ] Primeiro usuário registrado vira `ADMIN`; o segundo, `USER` (UC-002)
+- [ ] `ALLOW_REGISTRATION=false` bloqueia registro **mas não bloqueia aceite de convite** (UC-022)
+- [ ] Refresh reutilizado derruba a `familyId` inteira (UC-005) — teste de integração
+- [ ] Usuário A recebe **404** ao acessar `/workspaces/<id-do-B>/...` (UC-028) — teste de integração
+- [ ] `VIEWER` recebe 403 em escrita e vê o botão desabilitado com tooltip (UC-029)
+- [ ] Não é possível rebaixar nem remover o último `OWNER` (UC-023, UC-024)
+- [ ] `forgot-password` responde igual para e-mail existente e inexistente
+- [ ] `GET /workspaces/:id/export` devolve um zip abrível com o JSON das entidades
+
+### Pendências assumidas
+E-mail de convite e de reset só são **publicados** como evento; a entrega por e-mail/sino chega na **etapa 6**. Até lá, o link de convite é copiado da tela e o de reset sai pelo Mailpit ou pelo admin.
+
+### Fora do escopo
+Telas de admin (etapa 10) — nesta etapa só o campo `role=ADMIN` existe.
+
+---
+
+## Etapa 3 · Contas + Transações
+
+**Objetivo:** o núcleo financeiro. Registrar o que entrou e saiu e ver o saldo correto.
+
+**Depende de:** etapa 2. **Casos de uso:** UC-030 a UC-043, UC-046 a UC-055, UC-058, UC-059.
+
+### Entregáveis
+
+**backend/domain** — `computeBalance` (com o corte da `initialBalanceDate`), regras de validação de transferência, normalização de descrição.
+
+**backend/core** — `createTransaction`, `updateTransaction`, `createTransfer`, `deleteTransaction`, `restoreTransaction`, `duplicateTransaction`, `bulkTransactions` (um `AuditLog` `BULK` por lote), `createAccount`, `updateAccount`, `archiveAccount`, `deleteAccount` (409 se houver transação, inclusive como `toAccountId`), `reconcileAccount`, `createCategory`, `updateCategory`, `deleteCategory` (com `moveTo` na mesma transação), CRUD de tags; `queries/`: saldo por conta, patrimônio, histórico de saldo, listagem com filtros.
+
+**backend/api** — módulos `accounts`, `categories`, `tags`, `transactions`, `audit`; todos sob `/workspaces/:wsId/`.
+
+**frontend/** — `contas/`, `categorias/`, `transacoes/` com tabela virtualizada, filtros na URL (`nuqs`), Sheet de lançamento com atalho `N`, edição inline, seleção em lote, histórico de auditoria da transação.
+
+### Critério de aceite
+
+- [ ] Transferência é **um** registro com duas pernas; não aparece como receita nem despesa em nenhum relatório (UC-048)
+- [ ] Saldo ignora transação anterior à `initialBalanceDate` (UC-030) — teste de integração
+- [ ] Saldo só conta `CLEARED`; `PENDING` aparece apenas no projetado (UC-050)
+- [ ] Conta com transação não pode ser apagada, só arquivada (UC-034)
+- [ ] Reconciliar cria **uma** transação de ajuste com a diferença exata; diferença zero não cria nada (UC-037)
+- [ ] Apagar categoria em uso sem `moveTo` → 409 informando quantos registros dependem (UC-042)
+- [ ] Repetir o `POST` com o mesmo `Idempotency-Key` e mesmo corpo devolve a resposta original; corpo diferente → 409 (UC-059)
+- [ ] Toda escrita gera `AuditLog` e `Outbox` **na mesma transação** — teste de integração
+
+### Pendências assumidas
+Conta do tipo `CREDIT_CARD` pode ser criada, mas **lançar nela fica bloqueado com mensagem clara até a etapa 8**, porque a resolução de fatura mora lá. Isso evita transação de cartão sem `invoiceId`.
+
+---
+
+## Etapa 4 · Planejamento
+
+**Objetivo:** dizer o que **vai** acontecer e acertar as contas com a realidade mês a mês. É o coração do produto.
+
+**Depende de:** etapa 3. **Casos de uso:** UC-074 a UC-088.
+
+### Entregáveis
+
+**backend/domain** — `expandOccurrences` (clamp de dia 31, `ONCE` ignorando `interval`, overrides aplicados, realizadas ocultas, identidade sempre na data original) e `estimateVariable`. É a parte com mais casos de borda do projeto: os testes unitários vêm antes da implementação.
+
+**backend/core** — `createPlannedItem`, `updatePlannedItem`, `pausePlannedItem`, `deletePlannedItem`, `upsertOverrides`, `confirmOccurrence` (cria a transação com `plannedDate` = data original e o `GoalContribution` quando houver `goalId`); `queries/`: ocorrências do período, previsto × realizado.
+
+**backend/api** — módulo `planned-items` com as rotas da §10, incluindo `PUT …/overrides` e `POST …/planned-occurrences/confirm`.
+
+**backend/worker** — jobs `planned.auto_confirm` (00:05) e `planned.reminders` (08:00), com `pg_advisory_lock`.
+
+**frontend/** — `planejamento/`: lista de itens e a **grade mês a mês** (linhas = itens, colunas = meses), com ações por célula — confirmar, ajustar, adiar, não vai acontecer.
+
+### Critério de aceite
+
+- [ ] Item mensal com `dayOfMonth=31` gera 28/29 de fevereiro e **não pula o mês** (UC-081)
+- [ ] Confirmar a mesma ocorrência duas vezes → 409 pelo unique parcial (UC-082) — teste de integração
+- [ ] Ocorrência adiada mantém `plannedDate` na data original e continua idempotente (UC-084)
+- [ ] `SKIPPED` some da previsão e aparece como "não ocorreu" no previsto × realizado (UC-085)
+- [ ] Rodar o cron `auto_confirm` duas vezes no mesmo dia não duplica transação (UC-086) — teste com duas réplicas
+- [ ] Item `VARIABLE` sem valor no mês usa a média das últimas N realizações; sem histórico, o valor padrão (UC-075)
+- [ ] Confirmar com valor diferente do previsto grava o valor **real** e a diferença aparece no relatório (UC-088)
+
+### Pendências assumidas
+Os eventos `planned.occurrence_due/overdue` são publicados, mas ninguém consome — o aviso chega na **etapa 6**. Itens com `goalId` só aparecem quando metas existirem (**etapa 5**); até lá o campo fica oculto na tela.
+
+---
+
+## Etapa 5 · Previsão + Poupança + Metas
+
+**Objetivo:** responder "quanto vai sobrar" e "quanto preciso guardar".
+
+**Depende de:** etapa 4. **Casos de uso:** UC-089 a UC-095, UC-100 a UC-105.
+
+### Entregáveis
+
+**backend/domain** — `computeForecast` (mês a mês, três cenários), `savingsPlan` (cobertura, falta, aporte necessário por meta, distribuição por prioridade) e `projectGoal`.
+
+**backend/core** — `upsertSavingsPlan`, `createGoal`, `updateGoal`, `deleteGoal`, `addGoalContribution` (detecta a conclusão no próprio aporte); `queries/`: previsão, status do plano, projeção da meta.
+
+**backend/api** — módulos `forecast`, `savings-plan`, `goals`.
+
+**backend/worker** — job `forecast.alerts` (08:10), publicando `negative_balance` e `savings_at_risk` no máximo uma vez por mês por workspace.
+
+**frontend/** — `previsao/` com o gráfico dos três cenários, a tabela mês a mês e o destaque do primeiro mês negativo; `metas/` com progresso, aporte necessário e prioridade.
+
+### Critério de aceite
+
+- [ ] Cenário conservador usa só `CONFIRMED` e os valores mínimos; otimista inclui `UNCERTAIN` e os máximos (UC-090)
+- [ ] O primeiro mês negativo é apontado corretamente em cada cenário (UC-091)
+- [ ] Quando a sobra não cobre todas as metas, `savingsPlan` distribui por prioridade e diz **quais metas ficam descobertas** (UC-105)
+- [ ] Meta com prazo vencido não gera divisão por zero nem aporte negativo — teste unitário
+- [ ] O aporte que atinge o alvo grava `completedAt` e publica `goal.completed` (UC-103)
+- [ ] Previsto vinculado a meta cria o aporte junto com a transação ao ser confirmado (UC-104)
+
+### Pendências assumidas
+`computeForecast` já recebe **parâmetros para parcelas de cartão e faturas em aberto**, mas na etapa 5 eles chegam vazios; a **etapa 8** os preenche. Orçamento de categoria variável como despesa prevista entra na **etapa 7**. Os alertas publicados aqui só viram aviso na etapa 6.
+
+---
+
+## Etapa 6 · Notificações + SSE
+
+**Objetivo:** fechar o circuito dos eventos. Tudo o que as etapas 2 a 5 publicaram passa a chegar ao usuário, e a tela passa a se atualizar sozinha.
+
+**Depende de:** etapas 2 a 5 (são elas que produzem os eventos). **Casos de uso:** UC-123 a UC-127.
+
+### Entregáveis
+
+**backend/worker** — consumer `notifications` cobrindo todos os subjects já publicados: boas-vindas, reset, convite, previsto vencendo/atrasado, confirmação automática (**só quando `data.automatic = true`**), previsão negativa, poupança em risco, meta atingida; `mail/` com Nodemailer e templates; respeito à `NotificationPreference` de cada membro.
+
+**backend/api** — módulo `notifications`; `SseGateway` em `GET /events/stream`, assinando `fina.user.{userId}.>` e os `fina.ws.{wsId}.>` do usuário por **NATS core**, com ping de 25 s.
+
+**frontend/** — sino com contador, `notificacoes/`, preferências por tipo em `configuracoes/`, `useEventStream()` com o mapa evento → chaves de query e refetch geral ao reconectar.
+
+### Critério de aceite
+
+- [ ] Confirmar uma ocorrência **na tela** não gera notificação; a confirmação pelo cron gera (UC-123 + §9.2)
+- [ ] Preferência desligada para um tipo impede o `inApp` e o e-mail daquele tipo, independentemente
+- [ ] Sem SMTP configurado, o sistema funciona normalmente e só o e-mail deixa de sair (UC-125)
+- [ ] Lançar numa aba atualiza a outra sem recarregar (UC-126)
+- [ ] Derrubar o NATS e voltar: o front reconecta com backoff e refaz as queries (UC-127)
+- [ ] Reprocessar o mesmo evento não cria notificação duplicada (`ProcessedEvent`)
+
+---
+
+## Etapa 7 · Orçamentos + Dashboard + Relatórios
+
+**Objetivo:** limites por categoria e a visão consolidada. Fecha o MVP.
+
+**Depende de:** etapa 6 (os alertas precisam do canal). **Casos de uso:** UC-096 a UC-099, UC-117 a UC-122.
+
+### Entregáveis
+
+**backend/core** — `upsertBudgets` (lote), `copyBudgets`; `queries/`: `summary`, `by-category`, `by-nature`, `net-worth`, `savings-rate`, `cashflow`, `projection`, `export.csv`.
+
+**backend/worker** — consumer `budget-alerts`: reage a `transaction.created/updated/deleted`, recalcula a categoria no mês e publica `budget.threshold_reached` só quando cruza 80% ou 100% e não existe `BudgetAlert` daquele limiar; serializado por `workspaceId`.
+
+**frontend/** — `orcamentos/` com progresso, `dashboard/` completo (saldo, projetado, sobra prevista, previsto × realizado, donut, fixas × variáveis, próximos vencimentos, orçamentos, metas, plano de poupança) e `relatorios/` com export CSV.
+
+### Critério de aceite
+
+- [ ] Gasto de categoria filha soma na mãe (UC-098)
+- [ ] Vinte transações depois de cruzar 80% geram **um** alerta, não vinte (UC-099) — teste de integração
+- [ ] Todo relatório respeita o `monthStartDay` do usuário
+- [ ] Orçamento de categoria variável entra na previsão da etapa 5 pelo valor ainda não consumido — a integração é fechada aqui
+- [ ] O dashboard reflete um lançamento novo **imediatamente** (cálculo na leitura, sem read model)
+- [ ] Export CSV respeita os filtros aplicados na tela
+
+---
+
+## Etapa 8 · Cartão de crédito
+
+**Objetivo:** a parte mais delicada do domínio. Faturas, parcelas, estorno e pagamento parcial sem perder um centavo.
+
+**Depende de:** etapas 3, 5 e 7. **Casos de uso:** UC-060 a UC-073.
+
+### Entregáveis
+
+**backend/domain** — `resolveInvoice`, `splitInstallments`, `computeInvoice` (compras, saldo anterior, total devido, pagamentos `CLEARED`, situação derivada). Testes unitários antes da implementação.
+
+**backend/core** — `createInstallments`, `updateInstallments` (`?from=N`), `deleteInstallments`, `payInvoice`, `removeInvoicePayment`, `closeInvoices`; desbloqueio do lançamento em conta `CREDIT_CARD` (pendência da etapa 3); bloqueio de edição em fatura `PAID`.
+
+**backend/api** — módulo `credit-cards` com faturas, pagamento e remoção de pagamento.
+
+**backend/worker** — jobs `invoices.close` (00:10) e `invoices.due_soon` (09:00).
+
+**frontend/** — `cartoes/[id]/faturas/` com a fatura detalhada e os derivados, parcelamento inline no Sheet de lançamento e limite disponível.
+
+**Integração** — parcelas futuras e faturas em aberto passam a alimentar `computeForecast` (pendência da etapa 5).
+
+### Critério de aceite
+
+- [ ] Compra no dia do fechamento entra na fatura do mês; no dia seguinte, na próxima (UC-060)
+- [ ] `closingDay=31` em fevereiro cai no último dia (UC-031)
+- [ ] R$ 100,00 em 3× = 33,34 + 33,33 + 33,33, e a soma das parcelas **sempre** bate com o total (UC-061)
+- [ ] Estorno lançado no cartão abate a fatura e **não** vira receita do mês (UC-064)
+- [ ] Pagamento parcial deixa a fatura `PARTIAL` e carrega o restante como saldo anterior da seguinte (UC-069) — teste de integração
+- [ ] Pagamento `PENDING` **não** marca a fatura como paga (§8.4)
+- [ ] Remover o pagamento recalcula situação e saldo carregado sozinho, sem nenhuma escrita de correção (UC-070)
+- [ ] Editar transação de fatura `PAID` → 409 com a instrução de reabrir (UC-071)
+- [ ] Mudar o `closingDay` do cartão não altera fatura já criada (UC-032)
+
+---
+
+## Etapa 9 · Importação de extrato
+
+**Objetivo:** parar de digitar. Upload → worker → revisão ao vivo → commit.
+
+**Depende de:** etapas 3, 4, 6 e 8. **Casos de uso:** UC-106 a UC-116, UC-044, UC-045.
+
+### Entregáveis
+
+**shared/parsers** — implementação real de OFX e CSV (a assinatura foi criada na etapa 1), usada pelo worker e pelo preview no browser.
+
+**backend/domain** — `importHash` com `normalize`, e o casamento de linha com ocorrência prevista (conta, valor próximo, janela de data).
+
+**backend/core** — `createImportBatch`, `updateImportRows`, `commitImport` (todas as transações numa transação só, pelo caminho padrão com audit e outbox), `discardImport`; CRUD e teste de `CategoryRule`.
+
+**backend/api** — módulos `imports` (multipart → `202`) e `rules`.
+
+**backend/worker** — consumer `imports`: `PARSING` → linhas → `import.progress` por bloco → `REVIEW`; `FAILED` com mensagem em erro de parse.
+
+**frontend/** — `importar/` com upload, mapeamento de colunas do CSV via preview local, barra de progresso por SSE e tela de revisão com duplicatas, sugestão de categoria e sugestão de casar com previsto.
+
+### Critério de aceite
+
+- [ ] Duas transações **legitimamente idênticas** no mesmo dia podem ser importadas: a duplicata é sugerida e desmarcada, não bloqueada (UC-110)
+- [ ] `externalId` repetido do mesmo banco é bloqueado pelo unique parcial (§8.4)
+- [ ] Linha cujo hash bate com transação apagada aparece com aviso e **não** bloqueia (UC-111)
+- [ ] Linha compatível com ocorrência prevista é oferecida como confirmação daquela ocorrência (UC-112)
+- [ ] Arquivo inválido → batch `FAILED`, mensagem clara e **nenhuma** transação criada (UC-116)
+- [ ] O parser do preview no browser e o do worker produzem o mesmo resultado para o mesmo arquivo — teste comparando os dois
+- [ ] Importação de ponta a ponta com Testcontainers (§14)
+
+---
+
+## Etapa 10 · Anexos, operação e fechamento
+
+**Objetivo:** fechar a aplicação. Comprovantes, operação, empacotamento e polimento.
+
+**Depende de:** todas as anteriores. **Casos de uso:** UC-056, UC-057, UC-128 a UC-136.
+
+### Entregáveis
+
+**Anexos** — upload com whitelist MIME, limite de tamanho, nome UUID em disco; download só por endpoint autenticado que valida o workspace do anexo; remoção.
+
+**Admin** — módulo `admin`: listar e desativar usuários, abrir/fechar registro em runtime, gerar link de reset manual, saúde do sistema (NATS, stream, outbox pendente, última execução de cada cron) e DLQ com replay.
+
+**Operação** — `scripts/backup.sh` e `restore.sh`; cron `cleanup` completo (sessões, `IdempotencyKey` > 24 h, arquivos de import > 30 dias, workspaces soft-deleted > 30 dias).
+
+**Empacotamento** — `docker/api.Dockerfile`, `worker.Dockerfile`, `web.Dockerfile`; serviços `api`, `worker` e `web` no compose sob `--profile full`, com `healthcheck` na api e `depends_on: service_healthy` no worker e no web.
+
+**Polimento** — atalhos de teclado, revisão de mobile (bottom-nav, tabelas), estados vazios e de erro, acessibilidade, e E2E Playwright: registro → convite → segundo usuário → transação compartilhada.
+
+**Documentação** — `README.md` de instalação e uso; `ARQUITETURA.md` revisado contra o que foi de fato construído.
+
+### Critério de aceite
+
+- [ ] `docker compose --profile full up -d` sobe tudo e o app responde em `localhost:3000` **numa máquina limpa**
+- [ ] O worker não sobe antes da migration rodar (§12)
+- [ ] Anexo não é acessível por URL direta sem sessão (UC-057)
+- [ ] Admin **não tem nenhuma rota** que devolva dado financeiro de workspace do qual não seja membro (UC-128)
+- [ ] `pnpm backup` e `pnpm restore` fecham o ciclo: derrubar o banco, restaurar e a aplicação volta com os dados
+- [ ] Mensagem na DLQ é reprocessável pelo admin sem duplicar efeito (UC-133)
+- [ ] E2E multiusuário passa
+- [ ] Todos os 136 casos de uso da §7 estão implementados ou explicitamente marcados como fase 2
+
+---
+
+## Ao final da etapa 10
+
+A aplicação está concluída conforme o escopo MVP do [ARQUITETURA.md](./ARQUITETURA.md). Fica para a fase 2, por decisão registrada na §6.3: investimentos com posições, dívidas com amortização, categorização aprendida, Web Push, multi-moeda com cotação, PWA e read model separado para relatórios.
