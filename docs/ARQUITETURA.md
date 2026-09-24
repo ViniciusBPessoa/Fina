@@ -8,25 +8,25 @@
 
 ## Sumário
 
-| # | Seção | O que responde |
-|---|---|---|
-| 1 | Visão geral | O que é e quais princípios não se negociam |
-| 2 | Stack | Cada tecnologia e por quê |
-| 3 | Topologia | Quais processos sobem e como conversam |
-| 4 | **Arquitetura em camadas** | Onde cada tipo de código mora e o que pode importar o quê |
-| 5 | **Estrutura do repositório** | `frontend/`, `backend/` e `shared/` pasta a pasta |
-| 6 | Funcionalidades | O escopo em uma página |
-| 7 | **Casos de uso** | O catálogo completo, com ator, regra, exceções e endpoint |
-| 8 | Modelo de dados | Tabelas, campos, índices e derivados |
-| 9 | Eventos e worker | Subjects, garantias, crons e regras críticas |
-| 10 | API (REST) | Rotas, pipeline e autenticação |
-| 11 | Front-end | Proxy, estado, SSE e telas |
-| 12 | Como roda | Docker, `.env`, backup |
-| 13 | Segurança | Ameaças tratadas e como |
-| 14 | Testes | O que é testado em cada nível |
-| 15 | Roadmap | Ordem de entrega |
-| 16 | Decisões tomadas | Respostas fechadas |
-| 17–19 | Revisões | v1 crítica, v2 escopo, v3 consolidação |
+| #     | Seção                        | O que responde                                            |
+| ----- | ---------------------------- | --------------------------------------------------------- |
+| 1     | Visão geral                  | O que é e quais princípios não se negociam                |
+| 2     | Stack                        | Cada tecnologia e por quê                                 |
+| 3     | Topologia                    | Quais processos sobem e como conversam                    |
+| 4     | **Arquitetura em camadas**   | Onde cada tipo de código mora e o que pode importar o quê |
+| 5     | **Estrutura do repositório** | `frontend/`, `backend/` e `shared/` pasta a pasta         |
+| 6     | Funcionalidades              | O escopo em uma página                                    |
+| 7     | **Casos de uso**             | O catálogo completo, com ator, regra, exceções e endpoint |
+| 8     | Modelo de dados              | Tabelas, campos, índices e derivados                      |
+| 9     | Eventos e worker             | Subjects, garantias, crons e regras críticas              |
+| 10    | API (REST)                   | Rotas, pipeline e autenticação                            |
+| 11    | Front-end                    | Proxy, estado, SSE e telas                                |
+| 12    | Como roda                    | Docker, `.env`, backup                                    |
+| 13    | Segurança                    | Ameaças tratadas e como                                   |
+| 14    | Testes                       | O que é testado em cada nível                             |
+| 15    | Roadmap                      | Ordem de entrega                                          |
+| 16    | Decisões tomadas             | Respostas fechadas                                        |
+| 17–19 | Revisões                     | v1 crítica, v2 escopo, v3 consolidação                    |
 
 ---
 
@@ -43,7 +43,7 @@
 5. **Fonte única de verdade = transações (passado) + lançamentos previstos (futuro).** Saldo, fatura, orçamento, meta e previsão são sempre **calculados** na hora da leitura. Nunca existe um número pré-calculado que possa estar desatualizado quando o usuário olha.
 6. **Dinheiro nunca é `float`.** Todo valor é inteiro em centavos.
 7. **Nada é apagado de verdade.** Soft delete + log de auditoria.
-8. **Escrita síncrona, efeitos colaterais assíncronos.** A API grava e responde. O que não precisa acontecer *antes* da resposta (parsear extrato, mandar e-mail, checar alerta de orçamento) vira evento e roda no worker.
+8. **Escrita síncrona, efeitos colaterais assíncronos.** A API grava e responde. O que não precisa acontecer _antes_ da resposta (parsear extrato, mandar e-mail, checar alerta de orçamento) vira evento e roda no worker.
 9. **Um único caminho de escrita.** Toda escrita financeira, venha da API ou do worker, passa pelos casos de uso de `backend/packages/core`. Regras de fatura, parcela, auditoria e outbox existem em um lugar só.
 10. **Dependência aponta para dentro.** Apresentação → aplicação → domínio. O domínio não conhece banco, HTTP nem fila (§4.3).
 11. **TypeScript de ponta a ponta.** Schemas Zod em `shared/` validam formulário, request e evento — os três com o mesmo código.
@@ -52,39 +52,39 @@
 
 ## 2. Stack
 
-| Camada | Tecnologia | Por quê |
-|---|---|---|
-| Front | **Next.js 15** (App Router) + TypeScript | Pedido seu. Também atua como **proxy** da API (`/api/*` → `api:3001`) para que browser, cookies e SSE fiquem numa única origem. |
-| UI | **Tailwind CSS** + **shadcn/ui** | Componentes acessíveis, código no repo, tema claro/escuro. |
-| Estado servidor (front) | **TanStack Query** | Cache, refetch, invalidação por evento SSE. |
-| Formulários | **react-hook-form** + **Zod** | Mesmo schema da API valida no browser. |
-| Filtros na URL | **nuqs** | Período e filtros viram link compartilhável. |
-| Gráficos | **Recharts** | Suficiente para dashboards financeiros. |
-| API | **NestJS 11** (Node 24) | Modular, DI, guards, pipes, transporte NATS nativo. |
-| Worker | **NestJS 11** (híbrido: consumidor NATS + cron) | Mesmo framework e padrão de módulo. Sem HTTP público. |
-| Mensageria | **NATS 2.10 + JetStream** | Um binário leve, persistência, *at-least-once*, subjects hierárquicos. Mais simples que Kafka/RabbitMQ para este porte. |
-| ORM | **Prisma 6** | Schema declarativo, migrations, tipagem gerada. Isolado em `backend/packages/db`. |
-| Banco | **PostgreSQL 16** | Robusto, agregações rápidas com índice. Um banco para os dois serviços (§9.5). |
-| Validação | **Zod** (via `nestjs-zod`) | Um schema = DTO + validação + tipo, compartilhado com o front. |
-| Auth | **JWT** em cookie `httpOnly` + **argon2** + refresh rotativo | Sessões por usuário, revogáveis. |
-| Tempo real | **SSE** na API, proxiado pelo Next | Só servidor → cliente. Mais simples que WebSocket. |
-| Arquivos | Disco local (`./data/uploads`), volume compartilhado API/worker | Sem S3. |
-| E-mail (opcional) | **Nodemailer** + SMTP; **Mailpit** em dev | Convites, reset, alertas. Sem SMTP, só in-app. |
-| Monorepo | **pnpm workspaces** + **Turborepo** | |
-| Infra local | **Docker Compose** | |
-| Observabilidade | **pino** (JSON com `requestId`/`eventId`) + `/health` por serviço + NATS monitor `:8222` | |
-| Testes | **Vitest** + **Supertest** + **Testcontainers** (Postgres e NATS reais) + **Playwright** (fase 2) | |
-| Qualidade | ESLint + Prettier + Husky + GitHub Actions + **`no-restricted-imports` por bloco** | A regra de dependência da §4.3 falha no CI, não vira boa intenção. A checagem é pelo especificador do import (`@fina/core`), que é exato porque todo cruzamento entre pacotes acontece por nome. |
+| Camada                  | Tecnologia                                                                                        | Por quê                                                                                                                                                                                          |
+| ----------------------- | ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Front                   | **Next.js 15** (App Router) + TypeScript                                                          | Pedido seu. Também atua como **proxy** da API (`/api/*` → `api:3001`) para que browser, cookies e SSE fiquem numa única origem.                                                                  |
+| UI                      | **Tailwind CSS** + **shadcn/ui**                                                                  | Componentes acessíveis, código no repo, tema claro/escuro.                                                                                                                                       |
+| Estado servidor (front) | **TanStack Query**                                                                                | Cache, refetch, invalidação por evento SSE.                                                                                                                                                      |
+| Formulários             | **react-hook-form** + **Zod**                                                                     | Mesmo schema da API valida no browser.                                                                                                                                                           |
+| Filtros na URL          | **nuqs**                                                                                          | Período e filtros viram link compartilhável.                                                                                                                                                     |
+| Gráficos                | **Recharts**                                                                                      | Suficiente para dashboards financeiros.                                                                                                                                                          |
+| API                     | **NestJS 11** (Node 24)                                                                           | Modular, DI, guards, pipes, transporte NATS nativo.                                                                                                                                              |
+| Worker                  | **NestJS 11** (híbrido: consumidor NATS + cron)                                                   | Mesmo framework e padrão de módulo. Sem HTTP público.                                                                                                                                            |
+| Mensageria              | **NATS 2.10 + JetStream**                                                                         | Um binário leve, persistência, _at-least-once_, subjects hierárquicos. Mais simples que Kafka/RabbitMQ para este porte.                                                                          |
+| ORM                     | **Prisma 6**                                                                                      | Schema declarativo, migrations, tipagem gerada. Isolado em `backend/packages/db`.                                                                                                                |
+| Banco                   | **PostgreSQL 16**                                                                                 | Robusto, agregações rápidas com índice. Um banco para os dois serviços (§9.5).                                                                                                                   |
+| Validação               | **Zod** (via `nestjs-zod`)                                                                        | Um schema = DTO + validação + tipo, compartilhado com o front.                                                                                                                                   |
+| Auth                    | **JWT** em cookie `httpOnly` + **argon2** + refresh rotativo                                      | Sessões por usuário, revogáveis.                                                                                                                                                                 |
+| Tempo real              | **SSE** na API, proxiado pelo Next                                                                | Só servidor → cliente. Mais simples que WebSocket.                                                                                                                                               |
+| Arquivos                | Disco local (`./data/uploads`), volume compartilhado API/worker                                   | Sem S3.                                                                                                                                                                                          |
+| E-mail (opcional)       | **Nodemailer** + SMTP; **Mailpit** em dev                                                         | Convites, reset, alertas. Sem SMTP, só in-app.                                                                                                                                                   |
+| Monorepo                | **pnpm workspaces** + **Turborepo**                                                               |                                                                                                                                                                                                  |
+| Infra local             | **Docker Compose**                                                                                |                                                                                                                                                                                                  |
+| Observabilidade         | **pino** (JSON com `requestId`/`eventId`) + `/health` por serviço + NATS monitor `:8222`          |                                                                                                                                                                                                  |
+| Testes                  | **Vitest** + **Supertest** + **Testcontainers** (Postgres e NATS reais) + **Playwright** (fase 2) |                                                                                                                                                                                                  |
+| Qualidade               | ESLint + Prettier + Husky + GitHub Actions + **`no-restricted-imports` por bloco**                | A regra de dependência da §4.3 falha no CI, não vira boa intenção. A checagem é pelo especificador do import (`@fina/core`), que é exato porque todo cruzamento entre pacotes acontece por nome. |
 
 **Alternativas descartadas:**
 
-- *Monólito sem worker*: cron dentro da API impede réplicas e importação grande trava request.
-- *Seis microserviços por entidade*: transação, fatura e orçamento são acoplados; separar bancos criaria consistência eventual onde você precisa de consistência forte. A fronteira certa hoje é **síncrono vs. assíncrono**.
-- *Read model / view materializada para relatórios*: cria o problema "lancei e o dashboard não mudou". O volume (dezenas de milhares de linhas por workspace) é resolvido por índice. Fica como otimização futura documentada (§9.5).
-- *RabbitMQ / Kafka / BullMQ*: mais pesados ou só fila. NATS JetStream cobre pub/sub + fila + replay num container.
-- *SQLite*: sem concorrência real entre dois serviços.
-- *FastAPI*, *tRPC*, *Next full-stack*: perdem os contratos compartilhados ou a separação front/back que este documento exige.
-- *Dois repositórios separados (um front, um back)*: perderia o contrato tipado compartilhado e obrigaria a publicar um pacote npm a cada campo novo. A separação aqui é por **pasta + regra de lint**, que dá o mesmo isolamento sem esse custo. Se um dia os times se separarem, `shared/` vira o pacote publicado e cada pasta vira um repo, sem reescrever nada.
+- _Monólito sem worker_: cron dentro da API impede réplicas e importação grande trava request.
+- _Seis microserviços por entidade_: transação, fatura e orçamento são acoplados; separar bancos criaria consistência eventual onde você precisa de consistência forte. A fronteira certa hoje é **síncrono vs. assíncrono**.
+- _Read model / view materializada para relatórios_: cria o problema "lancei e o dashboard não mudou". O volume (dezenas de milhares de linhas por workspace) é resolvido por índice. Fica como otimização futura documentada (§9.5).
+- _RabbitMQ / Kafka / BullMQ_: mais pesados ou só fila. NATS JetStream cobre pub/sub + fila + replay num container.
+- _SQLite_: sem concorrência real entre dois serviços.
+- _FastAPI_, _tRPC_, _Next full-stack_: perdem os contratos compartilhados ou a separação front/back que este documento exige.
+- _Dois repositórios separados (um front, um back)_: perderia o contrato tipado compartilhado e obrigaria a publicar um pacote npm a cada campo novo. A separação aqui é por **pasta + regra de lint**, que dá o mesmo isolamento sem esse custo. Se um dia os times se separarem, `shared/` vira o pacote publicado e cada pasta vira um repo, sem reescrever nada.
 
 ---
 
@@ -121,9 +121,9 @@
 ```
 
 - **web**: o browser só fala com `localhost:3000`. O Next reescreve `/api/*` para a API. Sem CORS, cookie numa origem só, SSE atravessa o proxy. Em produção esse papel pode passar para um Caddy/Traefik sem mudar nada no código.
-- **api**: dona das escritas que o usuário faz. Publica eventos *depois* do commit (outbox, §9.3).
+- **api**: dona das escritas que o usuário faz. Publica eventos _depois_ do commit (outbox, §9.3).
 - **worker**: consome eventos e roda crons. Escreve via `backend/packages/core`, o mesmo código da API.
-- Cada serviço pode ter N réplicas: API é stateless; worker usa *queue groups* e locks no Postgres.
+- Cada serviço pode ter N réplicas: API é stateless; worker usa _queue groups_ e locks no Postgres.
 
 ---
 
@@ -137,11 +137,11 @@ Esta seção existe para responder uma pergunta só: **quando eu for escrever um
 
 Três blocos físicos no repositório:
 
-| Bloco | O que é | Roda onde |
-|---|---|---|
-| `frontend/` | O aplicativo Next.js. Só apresentação e acesso a dados por HTTP. | browser + Node (SSR) |
-| `backend/` | API HTTP, worker e as camadas de aplicação, domínio e infraestrutura. | Node |
-| `shared/` | O contrato entre os dois: schemas Zod, enums, tipos, utilitários puros. | ambos |
+| Bloco       | O que é                                                                 | Roda onde            |
+| ----------- | ----------------------------------------------------------------------- | -------------------- |
+| `frontend/` | O aplicativo Next.js. Só apresentação e acesso a dados por HTTP.        | browser + Node (SSR) |
+| `backend/`  | API HTTP, worker e as camadas de aplicação, domínio e infraestrutura.   | Node                 |
+| `shared/`   | O contrato entre os dois: schemas Zod, enums, tipos, utilitários puros. | ambos                |
 
 Por que não "clean architecture" com interface para tudo: o custo de uma porta/adaptador para cada repositório não se paga num sistema de um banco só. O que se aproveita da ideia — e é obrigatório aqui — é a **regra de dependência** (§4.3) e um **domínio puro e testável** sem I/O.
 
@@ -187,32 +187,32 @@ shared/*                 ──►  (nada do projeto)
 
 Proibições que o ESLint transforma em erro de build (`tooling/eslint-config/index.mjs`):
 
-| Proibido | Motivo |
-|---|---|
-| `frontend/**` importar `backend/**` | É a separação inteira. Se o front precisa de algo do back, isso vira endpoint ou desce para `shared/`. |
-| `apps/api` ou `apps/worker` usar `PrismaClient` direto | Fura o caminho único de escrita: some a auditoria e o outbox. |
-| `packages/domain` importar `@prisma/client`, `nats` ou `@nestjs/*` | Domínio com I/O deixa de ser testável em milissegundos. |
-| `packages/core` importar `@nestjs/*` ou `express` | Amarra a regra de negócio ao framework HTTP; o worker também usa esse código. |
-| `shared/**` importar qualquer coisa do projeto | `shared` é folha; ciclo aqui trava o build dos dois lados. |
-| `frontend` e `backend` definirem o mesmo tipo duas vezes | O contrato tem um dono só: `shared/contracts`. |
+| Proibido                                                           | Motivo                                                                                                 |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
+| `frontend/**` importar `backend/**`                                | É a separação inteira. Se o front precisa de algo do back, isso vira endpoint ou desce para `shared/`. |
+| `apps/api` ou `apps/worker` usar `PrismaClient` direto             | Fura o caminho único de escrita: some a auditoria e o outbox.                                          |
+| `packages/domain` importar `@prisma/client`, `nats` ou `@nestjs/*` | Domínio com I/O deixa de ser testável em milissegundos.                                                |
+| `packages/core` importar `@nestjs/*` ou `express`                  | Amarra a regra de negócio ao framework HTTP; o worker também usa esse código.                          |
+| `shared/**` importar qualquer coisa do projeto                     | `shared` é folha; ciclo aqui trava o build dos dois lados.                                             |
+| `frontend` e `backend` definirem o mesmo tipo duas vezes           | O contrato tem um dono só: `shared/contracts`.                                                         |
 
 ### 4.4 Onde colocar cada tipo de código
 
-| Você vai escrever… | Vai em | Exemplo |
-|---|---|---|
-| Regra de negócio pura, sem banco | `backend/packages/domain` | `resolveInvoice`, `splitInstallments`, `computeForecast` |
-| Escrita que toca o banco | `backend/packages/core/<área>/` | `createTransaction`, `payInvoice`, `confirmOccurrence` |
-| Consulta de leitura / relatório | `backend/packages/core/queries/` | `getCashflow`, `getInvoiceWithTotals` — sem transação, sem audit, sem outbox |
-| Schema de request/response | `shared/contracts` | `createTransactionSchema` + tipo inferido |
-| Enum compartilhado | `shared/contracts/enums.ts` | `TransactionType`, `PlannedCertainty` |
-| Formatação de dinheiro/data | `shared/utils` | `formatCents`, `endOfFinancialMonth` |
-| Leitura de arquivo OFX/CSV | `shared/parsers` | `parseOfx`, `parseCsv` — o front usa no preview, o worker na importação |
-| Rota, status HTTP, guard | `backend/apps/api/src/modules/<área>` | `TransactionsController` |
-| Reação a evento | `backend/apps/worker/src/consumers` | `BudgetAlertConsumer` |
-| Tarefa agendada | `backend/apps/worker/src/jobs` | `InvoicesCloseJob` |
-| Definição de evento | `backend/packages/events` | subject, envelope, Zod do payload |
-| Tela, formulário, gráfico | `frontend/web/src/features/<área>` | `TransactionSheet` |
-| Hook de dados e invalidação | `frontend/web/src/features/<área>/api` | `useTransactions`, `useCreateTransaction` |
+| Você vai escrever…               | Vai em                                 | Exemplo                                                                      |
+| -------------------------------- | -------------------------------------- | ---------------------------------------------------------------------------- |
+| Regra de negócio pura, sem banco | `backend/packages/domain`              | `resolveInvoice`, `splitInstallments`, `computeForecast`                     |
+| Escrita que toca o banco         | `backend/packages/core/<área>/`        | `createTransaction`, `payInvoice`, `confirmOccurrence`                       |
+| Consulta de leitura / relatório  | `backend/packages/core/queries/`       | `getCashflow`, `getInvoiceWithTotals` — sem transação, sem audit, sem outbox |
+| Schema de request/response       | `shared/contracts`                     | `createTransactionSchema` + tipo inferido                                    |
+| Enum compartilhado               | `shared/contracts/enums.ts`            | `TransactionType`, `PlannedCertainty`                                        |
+| Formatação de dinheiro/data      | `shared/utils`                         | `formatCents`, `endOfFinancialMonth`                                         |
+| Leitura de arquivo OFX/CSV       | `shared/parsers`                       | `parseOfx`, `parseCsv` — o front usa no preview, o worker na importação      |
+| Rota, status HTTP, guard         | `backend/apps/api/src/modules/<área>`  | `TransactionsController`                                                     |
+| Reação a evento                  | `backend/apps/worker/src/consumers`    | `BudgetAlertConsumer`                                                        |
+| Tarefa agendada                  | `backend/apps/worker/src/jobs`         | `InvoicesCloseJob`                                                           |
+| Definição de evento              | `backend/packages/events`              | subject, envelope, Zod do payload                                            |
+| Tela, formulário, gráfico        | `frontend/web/src/features/<área>`     | `TransactionSheet`                                                           |
+| Hook de dados e invalidação      | `frontend/web/src/features/<área>/api` | `useTransactions`, `useCreateTransaction`                                    |
 
 Regra prática para decidir entre `domain` e `core`: **se a função precisa saber o que está no banco, é `core`; se ela consegue receber tudo por parâmetro, é `domain`.** Na dúvida, escreva em `domain` e deixe o `core` buscar os dados e chamar.
 
@@ -238,7 +238,7 @@ export class TransactionsController {
   @Post()
   @RequireRole('EDITOR')
   create(@Ctx() ctx: RequestCtx, @Body() body: CreateTransactionInput) {
-    return this.service.create(ctx, body);   // sem regra de negócio aqui
+    return this.service.create(ctx, body); // sem regra de negócio aqui
   }
 }
 ```
@@ -253,13 +253,15 @@ Todo caso de uso de escrita em `backend/packages/core` obedece ao mesmo contrato
 // backend/packages/core/src/transactions/create-transaction.ts
 export async function createTransaction(ctx: Ctx, input: CreateTransactionInput) {
   return ctx.prisma.$transaction(async (tx) => {
-    const invoiceId = await resolveInvoiceFor(tx, input);          // domain + db
+    const invoiceId = await resolveInvoiceFor(tx, input); // domain + db
     const t = await tx.transaction.create({
       data: { ...input, invoiceId, workspaceId: ctx.workspaceId, createdById: ctx.actorId },
     });
     await audit(tx, ctx, 'Transaction', t.id, 'CREATE', null, t);
     await outbox(tx, TransactionCreated, {
-      workspaceId: ctx.workspaceId, userId: ctx.actorId, data: pick(t),
+      workspaceId: ctx.workspaceId,
+      userId: ctx.actorId,
+      data: pick(t),
     });
     return t;
   });
@@ -300,16 +302,16 @@ A ordem importa: de dentro para fora, com teste antes do que vem depois.
 
 ### 4.9 Convenções
 
-| Item | Convenção |
-|---|---|
-| Pacotes | `@fina/<nome>`: `web`, `api`, `worker`, `core`, `domain`, `db`, `events`, `contracts`, `utils`, `parsers` |
-| Arquivos | `kebab-case.ts`; um caso de uso por arquivo, com o nome do caso de uso |
-| Funções de domínio | verbo no infinitivo em inglês: `resolveInvoice`, `computeForecast` |
-| Rotas | plural, em inglês, sempre sob `/workspaces/:wsId/` quando for dado financeiro |
-| Telas e pastas do front | português, como o usuário vê: `transacoes/`, `planejamento/`, `previsao/` |
-| Dinheiro | sempre `...Cents`, `Int`; nunca `amount` sozinho |
-| Datas de negócio | `date` (sem hora); datas de sistema, `TIMESTAMPTZ` |
-| Eventos | `<agregado>.<ação no passado>`: `transaction.created`, `invoice.closed` |
+| Item                    | Convenção                                                                                                 |
+| ----------------------- | --------------------------------------------------------------------------------------------------------- |
+| Pacotes                 | `@fina/<nome>`: `web`, `api`, `worker`, `core`, `domain`, `db`, `events`, `contracts`, `utils`, `parsers` |
+| Arquivos                | `kebab-case.ts`; um caso de uso por arquivo, com o nome do caso de uso                                    |
+| Funções de domínio      | verbo no infinitivo em inglês: `resolveInvoice`, `computeForecast`                                        |
+| Rotas                   | plural, em inglês, sempre sob `/workspaces/:wsId/` quando for dado financeiro                             |
+| Telas e pastas do front | português, como o usuário vê: `transacoes/`, `planejamento/`, `previsao/`                                 |
+| Dinheiro                | sempre `...Cents`, `Int`; nunca `amount` sozinho                                                          |
+| Datas de negócio        | `date` (sem hora); datas de sistema, `TIMESTAMPTZ`                                                        |
+| Eventos                 | `<agregado>.<ação no passado>`: `transaction.created`, `invoice.closed`                                   |
 
 ---
 
@@ -393,24 +395,24 @@ Fina/
 
 ```yaml
 packages:
-  - "frontend/*"
-  - "backend/apps/*"
-  - "backend/packages/*"
-  - "shared/*"
-  - "tooling/*"
+  - 'frontend/*'
+  - 'backend/apps/*'
+  - 'backend/packages/*'
+  - 'shared/*'
+  - 'tooling/*'
 ```
 
-| Pacote | Camada | Conteúdo | Quem usa |
-|---|---|---|---|
-| `@fina/contracts` | contrato | Zod de request/response, DTOs, enums | web, api, worker, core, events |
-| `@fina/utils` | contrato | `money.ts`, `dates.ts` — puros | todos |
-| `@fina/parsers` | contrato | OFX e CSV → linhas normalizadas | web (preview), domain, worker |
-| `@fina/domain` | domínio | funções puras (§9.6) | core |
-| `@fina/core` | aplicação | casos de uso e queries | api, worker |
-| `@fina/db` | infra | Prisma schema, migrations, seed, client | core |
-| `@fina/events` | infra | subjects, envelope, publish/subscribe | api, worker, core |
-| `@fina/web` | apresentação | Next.js | — |
-| `@fina/api` / `@fina/worker` | interface | NestJS | — |
+| Pacote                       | Camada       | Conteúdo                                | Quem usa                       |
+| ---------------------------- | ------------ | --------------------------------------- | ------------------------------ |
+| `@fina/contracts`            | contrato     | Zod de request/response, DTOs, enums    | web, api, worker, core, events |
+| `@fina/utils`                | contrato     | `money.ts`, `dates.ts` — puros          | todos                          |
+| `@fina/parsers`              | contrato     | OFX e CSV → linhas normalizadas         | web (preview), domain, worker  |
+| `@fina/domain`               | domínio      | funções puras (§9.6)                    | core                           |
+| `@fina/core`                 | aplicação    | casos de uso e queries                  | api, worker                    |
+| `@fina/db`                   | infra        | Prisma schema, migrations, seed, client | core                           |
+| `@fina/events`               | infra        | subjects, envelope, publish/subscribe   | api, worker, core              |
+| `@fina/web`                  | apresentação | Next.js                                 | —                              |
+| `@fina/api` / `@fina/worker` | interface    | NestJS                                  | —                              |
 
 ---
 
@@ -418,41 +420,41 @@ packages:
 
 ### 6.1 Usuários, workspaces e acesso (MVP)
 
-| Área | O que faz |
-|---|---|
-| **Registro** | Aberto por padrão (`ALLOW_REGISTRATION=true`); admin pode fechar em runtime. Primeiro usuário vira `ADMIN`. |
-| **Login / sessões** | E-mail + senha, refresh rotativo com detecção de reuso, lista de sessões com "encerrar esta / todas". Rate limit por IP e por e-mail. |
-| **Reset de senha** | Link por e-mail (se SMTP); senão o admin gera link manual. |
-| **Workspace** | Ao se registrar, ganha um pessoal. Pode criar outros e alternar no header. Todo dado financeiro pertence a um workspace. Apagar = soft delete pelo OWNER, purga após 30 dias por cron. |
-| **Membros e papéis** | `OWNER`, `EDITOR`, `VIEWER`. Convite por e-mail com token expirável; sem conta, o link leva ao registro. |
-| **Isolamento** | Rotas financeiras sob `/workspaces/:wsId/...`. Guard checa membership e papel mínimo. Nenhuma query sem `workspaceId`. |
-| **Admin** | Lista/desativa usuários, força reset, abre/fecha registro, vê NATS/DLQ/jobs. Não vê dados financeiros. |
-| **Perfil** | Nome, e-mail, senha, tema, dia de início do mês financeiro, moeda. |
-| **Exportar meus dados** | Zip com JSON de tudo do workspace + anexos. Importante em sistema multiusuário. |
+| Área                    | O que faz                                                                                                                                                                              |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Registro**            | Aberto por padrão (`ALLOW_REGISTRATION=true`); admin pode fechar em runtime. Primeiro usuário vira `ADMIN`.                                                                            |
+| **Login / sessões**     | E-mail + senha, refresh rotativo com detecção de reuso, lista de sessões com "encerrar esta / todas". Rate limit por IP e por e-mail.                                                  |
+| **Reset de senha**      | Link por e-mail (se SMTP); senão o admin gera link manual.                                                                                                                             |
+| **Workspace**           | Ao se registrar, ganha um pessoal. Pode criar outros e alternar no header. Todo dado financeiro pertence a um workspace. Apagar = soft delete pelo OWNER, purga após 30 dias por cron. |
+| **Membros e papéis**    | `OWNER`, `EDITOR`, `VIEWER`. Convite por e-mail com token expirável; sem conta, o link leva ao registro.                                                                               |
+| **Isolamento**          | Rotas financeiras sob `/workspaces/:wsId/...`. Guard checa membership e papel mínimo. Nenhuma query sem `workspaceId`.                                                                 |
+| **Admin**               | Lista/desativa usuários, força reset, abre/fecha registro, vê NATS/DLQ/jobs. Não vê dados financeiros.                                                                                 |
+| **Perfil**              | Nome, e-mail, senha, tema, dia de início do mês financeiro, moeda.                                                                                                                     |
+| **Exportar meus dados** | Zip com JSON de tudo do workspace + anexos. Importante em sistema multiusuário.                                                                                                        |
 
 ### 6.2 Financeiro (MVP)
 
-| Área | O que faz |
-|---|---|
-| **Contas** | Corrente, poupança, carteira, investimento, cartão. Cor, ícone, saldo inicial, arquivar. **Conta com transações não pode ser apagada, só arquivada** (apagar sumiria com a perna de transferências de outras contas). |
-| **Reconciliação** | "Ajustar saldo para R$ X": cria uma transação de ajuste (categoria de sistema *Ajuste de saldo*) com a diferença. Serve para conta de investimento (saldo manual) e para corrigir divergência com o banco. |
-| **Categorias** | Hierárquicas. Tipo receita/despesa. Despesas têm **natureza** (fixa, variável ou eventual) e marcação de **essencial / não essencial**, para os relatórios mostrarem "quanto do meu gasto é fixo" e "quanto é supérfluo". ~30 padrão por workspace (seed). Apagar categoria com uso exige escolher destino para as transações. |
-| **Transações** | Receita, despesa, **transferência** (1 registro, duas pernas, mesma moeda). Status pendente/efetivada, quem criou. Filtros, paginação, edição inline, duplicar, lote. `Idempotency-Key` no POST evita duplicata em retry de rede. |
-| **Cartão de crédito** | Fechamento/vencimento, fatura automática por data (§9.6), **parcelamento** em N× com edição "só esta / esta e as próximas", **estorno** (receita no cartão abate a fatura), pagamento total ou **parcial** com saldo remanescente carregado para a próxima fatura, limite disponível. |
-| **Lançamentos previstos** (planejamento) | Cadastro do que **deve** entrar ou sair no futuro: salário, aluguel, assinaturas, freelas, bônus, IPVA, 13º. Cada item tem tipo (receita/despesa), categoria, conta, frequência (única, semanal, mensal, anual, a cada N períodos), início e fim opcional, e **modo de valor**: *fixo*, *variável* (valor informado mês a mês numa grade, ou estimado pela média dos últimos N meses realizados) ou *faixa* (mínimo, esperado, máximo). Também tem **certeza**: *confirmado*, *provável* ou *incerto*. |
-| **Ocorrências previstas** | Cada item gera ocorrências por período, **calculadas na leitura** (não são gravadas). O usuário pode, em cada ocorrência: **confirmar** (vira transação, com o valor real, que pode ser diferente do previsto), **ajustar o valor** só daquele mês, **adiar** para outra data ou marcar **"não vai acontecer"** (ex.: freela que não veio). Itens com `autoConfirm` (ex.: débito automático) são confirmados pelo worker na data. Dia 31 em mês curto vira último dia. |
-| **Previsto × realizado** | Por mês e por categoria: quanto estava previsto, quanto realizou, diferença e o que ficou pendente ou não ocorreu. |
-| **Previsão de fluxo de caixa** | Para os próximos 1 a 24 meses: saldo inicial projetado, receitas previstas, despesas previstas (itens previstos + parcelas futuras de cartão + faturas abertas + orçamentos de gastos variáveis ainda não consumidos), **sobra prevista** e saldo final. Três cenários: **conservador** (só receitas confirmadas e valores mínimos), **esperado** e **otimista** (inclui incertas e valores máximos). Aponta o primeiro mês em que o saldo fica negativo. |
-| **Plano de poupança** | O usuário define quanto quer guardar: valor fixo por mês ou % da renda. O sistema mostra, mês a mês, se a sobra prevista cobre esse valor, quanto falta e quanto precisa guardar **por meta** (valor restante ÷ meses até o prazo). Alerta quando a previsão indica que o plano não vai ser cumprido. |
-| **Orçamentos** | Limite mensal por categoria (filhas somam na mãe), progresso, alerta em 80%/100% uma vez por mês por limiar. Copiar mês anterior. |
-| **Metas** | Valor alvo, prazo, prioridade, aportes vinculados a transações, projeção de conclusão e **aporte mensal necessário** para chegar no prazo. Conclusão detectada na hora do aporte. |
-| **Dashboard** | Saldo consolidado, **saldo projetado do fim do mês** (com ocorrências previstas, pendentes e faturas), **sobra prevista do mês e dos próximos meses**, receitas × despesas (previsto × realizado), donut por categoria, fixas × variáveis, próximos vencimentos e recebimentos, orçamentos, metas e situação do plano de poupança. Tudo calculado na leitura. |
-| **Relatórios** | Evolução patrimonial, por categoria/período, mês a mês, top despesas, fixas × variáveis × eventuais, essenciais × não essenciais, previsto × realizado, taxa de poupança (quanto da renda foi guardado). Export CSV. |
-| **Importação** | Upload OFX/CSV → `202` → worker parseia, deduplica, sugere categoria → progresso por SSE → revisão → commit. Linha já importada e depois apagada aparece como aviso, não bloqueia. |
-| **Anexos** | Comprovante por transação, servido só por endpoint autenticado. |
-| **Notificações** | In-app (sino) + e-mail opcional, por tipo, para todos os membros do workspace conforme preferência de cada um: fatura fecha/vence, orçamento estourou, importação pronta, convite, meta atingida, lançamento previsto vencendo ou atrasado ("o salário era para ter entrado ontem"), confirmações automáticas, saldo previsto negativo, plano de poupança em risco. |
-| **Auditoria** | Toda mutação grava antes/depois com `userId`. Operações em lote geram um registro por lote. |
-| **Backup** | Dump do Postgres + tar dos uploads. Restore idem. |
+| Área                                     | O que faz                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Contas**                               | Corrente, poupança, carteira, investimento, cartão. Cor, ícone, saldo inicial, arquivar. **Conta com transações não pode ser apagada, só arquivada** (apagar sumiria com a perna de transferências de outras contas).                                                                                                                                                                                                                                                                                  |
+| **Reconciliação**                        | "Ajustar saldo para R$ X": cria uma transação de ajuste (categoria de sistema _Ajuste de saldo_) com a diferença. Serve para conta de investimento (saldo manual) e para corrigir divergência com o banco.                                                                                                                                                                                                                                                                                             |
+| **Categorias**                           | Hierárquicas. Tipo receita/despesa. Despesas têm **natureza** (fixa, variável ou eventual) e marcação de **essencial / não essencial**, para os relatórios mostrarem "quanto do meu gasto é fixo" e "quanto é supérfluo". ~30 padrão por workspace (seed). Apagar categoria com uso exige escolher destino para as transações.                                                                                                                                                                         |
+| **Transações**                           | Receita, despesa, **transferência** (1 registro, duas pernas, mesma moeda). Status pendente/efetivada, quem criou. Filtros, paginação, edição inline, duplicar, lote. `Idempotency-Key` no POST evita duplicata em retry de rede.                                                                                                                                                                                                                                                                      |
+| **Cartão de crédito**                    | Fechamento/vencimento, fatura automática por data (§9.6), **parcelamento** em N× com edição "só esta / esta e as próximas", **estorno** (receita no cartão abate a fatura), pagamento total ou **parcial** com saldo remanescente carregado para a próxima fatura, limite disponível.                                                                                                                                                                                                                  |
+| **Lançamentos previstos** (planejamento) | Cadastro do que **deve** entrar ou sair no futuro: salário, aluguel, assinaturas, freelas, bônus, IPVA, 13º. Cada item tem tipo (receita/despesa), categoria, conta, frequência (única, semanal, mensal, anual, a cada N períodos), início e fim opcional, e **modo de valor**: _fixo_, _variável_ (valor informado mês a mês numa grade, ou estimado pela média dos últimos N meses realizados) ou _faixa_ (mínimo, esperado, máximo). Também tem **certeza**: _confirmado_, _provável_ ou _incerto_. |
+| **Ocorrências previstas**                | Cada item gera ocorrências por período, **calculadas na leitura** (não são gravadas). O usuário pode, em cada ocorrência: **confirmar** (vira transação, com o valor real, que pode ser diferente do previsto), **ajustar o valor** só daquele mês, **adiar** para outra data ou marcar **"não vai acontecer"** (ex.: freela que não veio). Itens com `autoConfirm` (ex.: débito automático) são confirmados pelo worker na data. Dia 31 em mês curto vira último dia.                                 |
+| **Previsto × realizado**                 | Por mês e por categoria: quanto estava previsto, quanto realizou, diferença e o que ficou pendente ou não ocorreu.                                                                                                                                                                                                                                                                                                                                                                                     |
+| **Previsão de fluxo de caixa**           | Para os próximos 1 a 24 meses: saldo inicial projetado, receitas previstas, despesas previstas (itens previstos + parcelas futuras de cartão + faturas abertas + orçamentos de gastos variáveis ainda não consumidos), **sobra prevista** e saldo final. Três cenários: **conservador** (só receitas confirmadas e valores mínimos), **esperado** e **otimista** (inclui incertas e valores máximos). Aponta o primeiro mês em que o saldo fica negativo.                                              |
+| **Plano de poupança**                    | O usuário define quanto quer guardar: valor fixo por mês ou % da renda. O sistema mostra, mês a mês, se a sobra prevista cobre esse valor, quanto falta e quanto precisa guardar **por meta** (valor restante ÷ meses até o prazo). Alerta quando a previsão indica que o plano não vai ser cumprido.                                                                                                                                                                                                  |
+| **Orçamentos**                           | Limite mensal por categoria (filhas somam na mãe), progresso, alerta em 80%/100% uma vez por mês por limiar. Copiar mês anterior.                                                                                                                                                                                                                                                                                                                                                                      |
+| **Metas**                                | Valor alvo, prazo, prioridade, aportes vinculados a transações, projeção de conclusão e **aporte mensal necessário** para chegar no prazo. Conclusão detectada na hora do aporte.                                                                                                                                                                                                                                                                                                                      |
+| **Dashboard**                            | Saldo consolidado, **saldo projetado do fim do mês** (com ocorrências previstas, pendentes e faturas), **sobra prevista do mês e dos próximos meses**, receitas × despesas (previsto × realizado), donut por categoria, fixas × variáveis, próximos vencimentos e recebimentos, orçamentos, metas e situação do plano de poupança. Tudo calculado na leitura.                                                                                                                                          |
+| **Relatórios**                           | Evolução patrimonial, por categoria/período, mês a mês, top despesas, fixas × variáveis × eventuais, essenciais × não essenciais, previsto × realizado, taxa de poupança (quanto da renda foi guardado). Export CSV.                                                                                                                                                                                                                                                                                   |
+| **Importação**                           | Upload OFX/CSV → `202` → worker parseia, deduplica, sugere categoria → progresso por SSE → revisão → commit. Linha já importada e depois apagada aparece como aviso, não bloqueia.                                                                                                                                                                                                                                                                                                                     |
+| **Anexos**                               | Comprovante por transação, servido só por endpoint autenticado.                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| **Notificações**                         | In-app (sino) + e-mail opcional, por tipo, para todos os membros do workspace conforme preferência de cada um: fatura fecha/vence, orçamento estourou, importação pronta, convite, meta atingida, lançamento previsto vencendo ou atrasado ("o salário era para ter entrado ontem"), confirmações automáticas, saldo previsto negativo, plano de poupança em risco.                                                                                                                                    |
+| **Auditoria**                            | Toda mutação grava antes/depois com `userId`. Operações em lote geram um registro por lote.                                                                                                                                                                                                                                                                                                                                                                                                            |
+| **Backup**                               | Dump do Postgres + tar dos uploads. Restore idem.                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 
 ### 6.3 Fase 2
 
@@ -474,209 +476,209 @@ Todo comportamento do sistema está aqui. Cada linha é um caso de uso testável
 
 ### 7.2 Identidade e sessão
 
-| ID | Caso de uso | Ator | Regra, fluxo e exceções | Endpoint · evento |
-|---|---|---|---|---|
-| UC-001 | Criar conta | Visitante | E-mail único (`citext`), senha com mínimo de 8 caracteres, hash argon2id. Cria o usuário, um **workspace pessoal** com ele como `OWNER` e as ~30 categorias padrão. Já devolve a sessão. Exceção: `ALLOW_REGISTRATION=false` → `403`; e-mail já usado → `409`. | `POST /auth/register` · `user.registered` |
-| UC-002 | Primeiro usuário vira administrador | Sistema | Se a tabela `User` está vazia no momento do registro, o usuário recebe `role=ADMIN`. Vale uma vez só, na transação do registro. | — |
-| UC-003 | Entrar | Visitante | E-mail + senha. Emite access JWT (15 min) e refresh opaco (30 dias) em cookies `httpOnly`, cria `Session` com `familyId` novo, grava `lastLoginAt`. Exceções: credencial errada → `401` genérico (mesma mensagem para e-mail inexistente e senha errada); `isActive=false` → `403`; 5 tentativas/min por IP **e** por e-mail → `429`. | `POST /auth/login` |
-| UC-004 | Renovar a sessão | Usuário | O refresh é trocado a cada uso: o antigo é marcado como revogado e um novo é emitido na mesma `familyId`. Transparente para o usuário — o `api-client` faz isso ao receber o primeiro `401`. | `POST /auth/refresh` |
-| UC-005 | Bloquear refresh reutilizado | Sistema | Se chega um refresh já revogado, a `familyId` inteira é revogada e todas as sessões daquela linhagem caem. É o sinal de token roubado. | `POST /auth/refresh` → `401` |
-| UC-006 | Sair | Usuário | Revoga a `Session` atual e limpa os cookies. | `POST /auth/logout` |
-| UC-007 | Ver meus dispositivos conectados | Usuário | Lista as sessões ativas com `userAgent`, IP e último uso, marcando qual é a atual. | `GET /me/sessions` |
-| UC-008 | Encerrar sessões | Usuário | Encerra uma sessão específica ou todas as outras. A atual só cai por logout. | `DELETE /me/sessions/:id` · `DELETE /me/sessions` |
-| UC-009 | Pedir recuperação de senha | Visitante | Gera token de 32 bytes, guarda só o hash, validade 1 h. **Responde `204` mesmo se o e-mail não existe** (não revela cadastro). Sem SMTP configurado, o link fica disponível ao admin (UC-131). | `POST /auth/forgot-password` · `user.password_reset_requested` |
-| UC-010 | Redefinir a senha | Visitante | Token válido e não usado → troca a senha, marca `usedAt` e **revoga todas as sessões** do usuário. Token expirado ou já usado → `400`. | `POST /auth/reset-password` |
-| UC-011 | Editar meu perfil | Usuário | Nome, tema, moeda padrão e **dia de início do mês financeiro** (`settings.monthStartDay`, default 1), que muda o recorte de todo relatório mensal. Trocar e-mail exige senha atual. | `PATCH /me` |
-| UC-012 | Trocar minha senha | Usuário | Exige a senha atual. Ao trocar, mantém a sessão corrente e derruba as demais. | `PATCH /me/password` |
-| UC-013 | Escolher o que quero receber | Usuário | Por tipo de notificação, liga/desliga `inApp` e `email` de forma independente. Tipo sem preferência gravada usa o default do tipo. | `GET/PUT /me/notification-preferences` |
+| ID     | Caso de uso                         | Ator      | Regra, fluxo e exceções                                                                                                                                                                                                                                                                                                               | Endpoint · evento                                              |
+| ------ | ----------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| UC-001 | Criar conta                         | Visitante | E-mail único (`citext`), senha com mínimo de 8 caracteres, hash argon2id. Cria o usuário, um **workspace pessoal** com ele como `OWNER` e as ~30 categorias padrão. Já devolve a sessão. Exceção: `ALLOW_REGISTRATION=false` → `403`; e-mail já usado → `409`.                                                                        | `POST /auth/register` · `user.registered`                      |
+| UC-002 | Primeiro usuário vira administrador | Sistema   | Se a tabela `User` está vazia no momento do registro, o usuário recebe `role=ADMIN`. Vale uma vez só, na transação do registro.                                                                                                                                                                                                       | —                                                              |
+| UC-003 | Entrar                              | Visitante | E-mail + senha. Emite access JWT (15 min) e refresh opaco (30 dias) em cookies `httpOnly`, cria `Session` com `familyId` novo, grava `lastLoginAt`. Exceções: credencial errada → `401` genérico (mesma mensagem para e-mail inexistente e senha errada); `isActive=false` → `403`; 5 tentativas/min por IP **e** por e-mail → `429`. | `POST /auth/login`                                             |
+| UC-004 | Renovar a sessão                    | Usuário   | O refresh é trocado a cada uso: o antigo é marcado como revogado e um novo é emitido na mesma `familyId`. Transparente para o usuário — o `api-client` faz isso ao receber o primeiro `401`.                                                                                                                                          | `POST /auth/refresh`                                           |
+| UC-005 | Bloquear refresh reutilizado        | Sistema   | Se chega um refresh já revogado, a `familyId` inteira é revogada e todas as sessões daquela linhagem caem. É o sinal de token roubado.                                                                                                                                                                                                | `POST /auth/refresh` → `401`                                   |
+| UC-006 | Sair                                | Usuário   | Revoga a `Session` atual e limpa os cookies.                                                                                                                                                                                                                                                                                          | `POST /auth/logout`                                            |
+| UC-007 | Ver meus dispositivos conectados    | Usuário   | Lista as sessões ativas com `userAgent`, IP e último uso, marcando qual é a atual.                                                                                                                                                                                                                                                    | `GET /me/sessions`                                             |
+| UC-008 | Encerrar sessões                    | Usuário   | Encerra uma sessão específica ou todas as outras. A atual só cai por logout.                                                                                                                                                                                                                                                          | `DELETE /me/sessions/:id` · `DELETE /me/sessions`              |
+| UC-009 | Pedir recuperação de senha          | Visitante | Gera token de 32 bytes, guarda só o hash, validade 1 h. **Responde `204` mesmo se o e-mail não existe** (não revela cadastro). Sem SMTP configurado, o link fica disponível ao admin (UC-131).                                                                                                                                        | `POST /auth/forgot-password` · `user.password_reset_requested` |
+| UC-010 | Redefinir a senha                   | Visitante | Token válido e não usado → troca a senha, marca `usedAt` e **revoga todas as sessões** do usuário. Token expirado ou já usado → `400`.                                                                                                                                                                                                | `POST /auth/reset-password`                                    |
+| UC-011 | Editar meu perfil                   | Usuário   | Nome, tema, moeda padrão e **dia de início do mês financeiro** (`settings.monthStartDay`, default 1), que muda o recorte de todo relatório mensal. Trocar e-mail exige senha atual.                                                                                                                                                   | `PATCH /me`                                                    |
+| UC-012 | Trocar minha senha                  | Usuário   | Exige a senha atual. Ao trocar, mantém a sessão corrente e derruba as demais.                                                                                                                                                                                                                                                         | `PATCH /me/password`                                           |
+| UC-013 | Escolher o que quero receber        | Usuário   | Por tipo de notificação, liga/desliga `inApp` e `email` de forma independente. Tipo sem preferência gravada usa o default do tipo.                                                                                                                                                                                                    | `GET/PUT /me/notification-preferences`                         |
 
 ### 7.3 Workspaces, membros e acesso
 
-| ID | Caso de uso | Ator | Regra, fluxo e exceções | Endpoint · evento |
-|---|---|---|---|---|
-| UC-014 | Criar um espaço novo | Usuário | Nome e moeda. O criador vira `OWNER` (linha em `WorkspaceMember` **e** `ownerId` no workspace — os dois sempre juntos, §8.3). Recebe as categorias padrão. | `POST /workspaces` |
-| UC-015 | Trocar de espaço | Usuário | Lista os workspaces onde é membro e troca pelo seletor do header. O `wsId` está na URL; o último usado fica num cookie e define o redirect pós-login. | `GET /workspaces` |
-| UC-016 | Renomear ou configurar o espaço | OWNER | Nome, moeda e preferências. Trocar a moeda **não** converte valores já lançados — o aviso é explícito na tela. | `PATCH /workspaces/:wsId` |
-| UC-017 | Convidar alguém | OWNER | E-mail + papel. Token de 32 bytes (só o hash no banco), validade 48 h. Convite pendente para o mesmo e-mail → `409` (unique parcial). Já é membro → `409`. | `POST /workspaces/:wsId/invitations` · `workspace.invitation_created` |
-| UC-018 | Ver convites pendentes | OWNER | Lista com e-mail, papel, quem convidou e validade. | `GET /workspaces/:wsId/invitations` |
-| UC-019 | Cancelar convite | OWNER | Invalida o token antes do aceite. | `DELETE /workspaces/:wsId/invitations/:id` |
-| UC-020 | Abrir o link do convite | Visitante ou Usuário | Rota pública: mostra workspace, papel e quem convidou, sem exigir sessão. Token expirado ou já aceito → tela de convite inválido. | `GET /invitations/:token` |
-| UC-021 | Aceitar convite tendo conta | Usuário | Cria o `WorkspaceMember` com o papel do convite, marca `acceptedAt` e redireciona para o workspace. Se o e-mail logado é diferente do convidado, o sistema avisa e pede confirmação antes de vincular. | `POST /invitations/:token/accept` |
-| UC-022 | Aceitar convite sem ter conta | Visitante | O link leva ao registro com o e-mail pré-preenchido e bloqueado; ao concluir, o convite é aceito na mesma transação. Funciona mesmo com registro fechado — **convite é a exceção a `ALLOW_REGISTRATION=false`**. | `POST /auth/register?invite=` |
-| UC-023 | Mudar o papel de um membro | OWNER | Promove ou rebaixa. Não é possível rebaixar o **último** `OWNER` → `409`. | `PATCH /workspaces/:wsId/members/:userId` |
-| UC-024 | Remover um membro | OWNER | O membro perde o acesso; **os lançamentos que ele criou permanecem**, com o `createdById` preservado para a auditoria. Não remove o último `OWNER`. | `DELETE /workspaces/:wsId/members/:userId` |
-| UC-025 | Sair de um espaço | EDITOR · VIEWER | Membro se remove. `OWNER` só sai depois de promover outro. Ninguém sai do próprio workspace pessoal enquanto for o único membro. | `POST /workspaces/:wsId/leave` |
-| UC-026 | Apagar um espaço | OWNER | Soft delete: some das listas e das rotas na hora; o cron purga definitivamente depois de 30 dias (UC-136). Exige digitar o nome do workspace para confirmar. | `DELETE /workspaces/:wsId` |
-| UC-027 | Levar meus dados embora | OWNER | Zip com um JSON por entidade (contas, transações, categorias, previstos, metas, orçamentos, faturas) e a pasta de anexos. Exportar é registrado na auditoria. | `GET /workspaces/:wsId/export` |
-| UC-028 | Não enxergar o que não é meu | Sistema | `WorkspaceMemberGuard` valida `:wsId` contra `WorkspaceMember` (cache de 30 s) antes do controller, e **nenhuma query financeira roda sem `workspaceId`**. Acesso a recurso de outro workspace responde `404`. Coberto por teste de integração dedicado (§14). | todas as rotas `/workspaces/:wsId/*` |
-| UC-029 | Ver sem poder mexer | VIEWER | Toda rota de escrita exige `EDITOR`. Na interface, os botões aparecem desabilitados com tooltip explicando o papel, em vez de sumirem — o usuário entende por que não pode. | `403` em escrita |
+| ID     | Caso de uso                     | Ator                 | Regra, fluxo e exceções                                                                                                                                                                                                                                        | Endpoint · evento                                                     |
+| ------ | ------------------------------- | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| UC-014 | Criar um espaço novo            | Usuário              | Nome e moeda. O criador vira `OWNER` (linha em `WorkspaceMember` **e** `ownerId` no workspace — os dois sempre juntos, §8.3). Recebe as categorias padrão.                                                                                                     | `POST /workspaces`                                                    |
+| UC-015 | Trocar de espaço                | Usuário              | Lista os workspaces onde é membro e troca pelo seletor do header. O `wsId` está na URL; o último usado fica num cookie e define o redirect pós-login.                                                                                                          | `GET /workspaces`                                                     |
+| UC-016 | Renomear ou configurar o espaço | OWNER                | Nome, moeda e preferências. Trocar a moeda **não** converte valores já lançados — o aviso é explícito na tela.                                                                                                                                                 | `PATCH /workspaces/:wsId`                                             |
+| UC-017 | Convidar alguém                 | OWNER                | E-mail + papel. Token de 32 bytes (só o hash no banco), validade 48 h. Convite pendente para o mesmo e-mail → `409` (unique parcial). Já é membro → `409`.                                                                                                     | `POST /workspaces/:wsId/invitations` · `workspace.invitation_created` |
+| UC-018 | Ver convites pendentes          | OWNER                | Lista com e-mail, papel, quem convidou e validade.                                                                                                                                                                                                             | `GET /workspaces/:wsId/invitations`                                   |
+| UC-019 | Cancelar convite                | OWNER                | Invalida o token antes do aceite.                                                                                                                                                                                                                              | `DELETE /workspaces/:wsId/invitations/:id`                            |
+| UC-020 | Abrir o link do convite         | Visitante ou Usuário | Rota pública: mostra workspace, papel e quem convidou, sem exigir sessão. Token expirado ou já aceito → tela de convite inválido.                                                                                                                              | `GET /invitations/:token`                                             |
+| UC-021 | Aceitar convite tendo conta     | Usuário              | Cria o `WorkspaceMember` com o papel do convite, marca `acceptedAt` e redireciona para o workspace. Se o e-mail logado é diferente do convidado, o sistema avisa e pede confirmação antes de vincular.                                                         | `POST /invitations/:token/accept`                                     |
+| UC-022 | Aceitar convite sem ter conta   | Visitante            | O link leva ao registro com o e-mail pré-preenchido e bloqueado; ao concluir, o convite é aceito na mesma transação. Funciona mesmo com registro fechado — **convite é a exceção a `ALLOW_REGISTRATION=false`**.                                               | `POST /auth/register?invite=`                                         |
+| UC-023 | Mudar o papel de um membro      | OWNER                | Promove ou rebaixa. Não é possível rebaixar o **último** `OWNER` → `409`.                                                                                                                                                                                      | `PATCH /workspaces/:wsId/members/:userId`                             |
+| UC-024 | Remover um membro               | OWNER                | O membro perde o acesso; **os lançamentos que ele criou permanecem**, com o `createdById` preservado para a auditoria. Não remove o último `OWNER`.                                                                                                            | `DELETE /workspaces/:wsId/members/:userId`                            |
+| UC-025 | Sair de um espaço               | EDITOR · VIEWER      | Membro se remove. `OWNER` só sai depois de promover outro. Ninguém sai do próprio workspace pessoal enquanto for o único membro.                                                                                                                               | `POST /workspaces/:wsId/leave`                                        |
+| UC-026 | Apagar um espaço                | OWNER                | Soft delete: some das listas e das rotas na hora; o cron purga definitivamente depois de 30 dias (UC-136). Exige digitar o nome do workspace para confirmar.                                                                                                   | `DELETE /workspaces/:wsId`                                            |
+| UC-027 | Levar meus dados embora         | OWNER                | Zip com um JSON por entidade (contas, transações, categorias, previstos, metas, orçamentos, faturas) e a pasta de anexos. Exportar é registrado na auditoria.                                                                                                  | `GET /workspaces/:wsId/export`                                        |
+| UC-028 | Não enxergar o que não é meu    | Sistema              | `WorkspaceMemberGuard` valida `:wsId` contra `WorkspaceMember` (cache de 30 s) antes do controller, e **nenhuma query financeira roda sem `workspaceId`**. Acesso a recurso de outro workspace responde `404`. Coberto por teste de integração dedicado (§14). | todas as rotas `/workspaces/:wsId/*`                                  |
+| UC-029 | Ver sem poder mexer             | VIEWER               | Toda rota de escrita exige `EDITOR`. Na interface, os botões aparecem desabilitados com tooltip explicando o papel, em vez de sumirem — o usuário entende por que não pode.                                                                                    | `403` em escrita                                                      |
 
 ### 7.4 Contas e saldo
 
-| ID | Caso de uso | Ator | Regra, fluxo e exceções | Endpoint · evento |
-|---|---|---|---|---|
-| UC-030 | Cadastrar uma conta | EDITOR | Nome, tipo (`CHECKING`, `SAVINGS`, `CASH`, `INVESTMENT`, `CREDIT_CARD`), saldo inicial **e a data desse saldo**, cor, ícone e se entra no total consolidado. Transações anteriores à `initialBalanceDate` não somam ao saldo (§8.6). | `POST /workspaces/:wsId/accounts` |
-| UC-031 | Cadastrar um cartão de crédito | EDITOR | Conta do tipo `CREDIT_CARD` com dia de fechamento, dia de vencimento, limite e conta padrão de pagamento. Dia > 28 é aceito e ajustado por mês curto na hora de resolver a fatura (§9.6). | `POST /workspaces/:wsId/accounts` |
-| UC-032 | Editar uma conta | EDITOR | Alterar `closingDay` **não mexe em faturas já criadas** — as datas ficam congeladas na criação da fatura e só as futuras usam o valor novo. | `PATCH .../accounts/:id` |
-| UC-033 | Arquivar uma conta | EDITOR | Some dos seletores e dos totais, mas o histórico continua nos relatórios. Reversível. | `POST .../accounts/:id/archive` |
-| UC-034 | Apagar uma conta | EDITOR | Só é permitido se a conta nunca teve transação, **inclusive como destino de transferência**. Caso contrário → `409` com a sugestão de arquivar. | `DELETE .../accounts/:id` |
-| UC-035 | Ver quanto tenho | Usuário | Saldo por conta e patrimônio consolidado (contas com `includeInTotal`; cartão entra negativo). Calculado na leitura a partir das transações `CLEARED`. | `GET .../accounts` |
-| UC-036 | Ver a evolução do saldo | Usuário | Série diária de saldo da conta no período, para o gráfico. | `GET .../accounts/:id/balance-history` |
-| UC-037 | Acertar o saldo com o banco | EDITOR | O usuário informa o saldo real e a data; o sistema cria **uma transação de ajuste** (categoria de sistema *Ajuste de saldo*, `isAdjustment=true`) com exatamente a diferença. Diferença zero → nenhuma transação é criada. É assim que conta de investimento é mantida. | `POST .../accounts/:id/reconcile` · `transaction.created` |
+| ID     | Caso de uso                    | Ator    | Regra, fluxo e exceções                                                                                                                                                                                                                                                 | Endpoint · evento                                         |
+| ------ | ------------------------------ | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| UC-030 | Cadastrar uma conta            | EDITOR  | Nome, tipo (`CHECKING`, `SAVINGS`, `CASH`, `INVESTMENT`, `CREDIT_CARD`), saldo inicial **e a data desse saldo**, cor, ícone e se entra no total consolidado. Transações anteriores à `initialBalanceDate` não somam ao saldo (§8.6).                                    | `POST /workspaces/:wsId/accounts`                         |
+| UC-031 | Cadastrar um cartão de crédito | EDITOR  | Conta do tipo `CREDIT_CARD` com dia de fechamento, dia de vencimento, limite e conta padrão de pagamento. Dia > 28 é aceito e ajustado por mês curto na hora de resolver a fatura (§9.6).                                                                               | `POST /workspaces/:wsId/accounts`                         |
+| UC-032 | Editar uma conta               | EDITOR  | Alterar `closingDay` **não mexe em faturas já criadas** — as datas ficam congeladas na criação da fatura e só as futuras usam o valor novo.                                                                                                                             | `PATCH .../accounts/:id`                                  |
+| UC-033 | Arquivar uma conta             | EDITOR  | Some dos seletores e dos totais, mas o histórico continua nos relatórios. Reversível.                                                                                                                                                                                   | `POST .../accounts/:id/archive`                           |
+| UC-034 | Apagar uma conta               | EDITOR  | Só é permitido se a conta nunca teve transação, **inclusive como destino de transferência**. Caso contrário → `409` com a sugestão de arquivar.                                                                                                                         | `DELETE .../accounts/:id`                                 |
+| UC-035 | Ver quanto tenho               | Usuário | Saldo por conta e patrimônio consolidado (contas com `includeInTotal`; cartão entra negativo). Calculado na leitura a partir das transações `CLEARED`.                                                                                                                  | `GET .../accounts`                                        |
+| UC-036 | Ver a evolução do saldo        | Usuário | Série diária de saldo da conta no período, para o gráfico.                                                                                                                                                                                                              | `GET .../accounts/:id/balance-history`                    |
+| UC-037 | Acertar o saldo com o banco    | EDITOR  | O usuário informa o saldo real e a data; o sistema cria **uma transação de ajuste** (categoria de sistema _Ajuste de saldo_, `isAdjustment=true`) com exatamente a diferença. Diferença zero → nenhuma transação é criada. É assim que conta de investimento é mantida. | `POST .../accounts/:id/reconcile` · `transaction.created` |
 
 ### 7.5 Categorias, tags e regras
 
-| ID | Caso de uso | Ator | Regra, fluxo e exceções | Endpoint · evento |
-|---|---|---|---|---|
-| UC-038 | Ver minhas categorias | Usuário | Árvore de dois níveis (mãe e filhas), separada por receita e despesa. | `GET .../categories/tree` |
-| UC-039 | Criar categoria | EDITOR | Nome, tipo, mãe opcional, cor e ícone. Em despesa, informa **natureza** (`FIXED`, `VARIABLE`, `OCCASIONAL`) e se é **essencial**. Mãe e filha precisam ter o mesmo `type`. | `POST .../categories` |
-| UC-040 | Editar categoria | EDITOR | Mudar natureza ou essencialidade muda os relatórios retroativamente — é a classificação atual que vale, e a tela avisa. Categoria de sistema não pode ser renomeada nem apagada. | `PATCH .../categories/:id` |
-| UC-041 | Apagar categoria sem uso | EDITOR | Soft delete direto. | `DELETE .../categories/:id` |
-| UC-042 | Apagar categoria em uso | EDITOR | Exige `?moveTo=` com a categoria destino, que precisa ser do mesmo tipo. As transações, orçamentos e previstos migram na **mesma transação** do delete e a operação entra na auditoria como lote. Sem `moveTo` → `409` informando quantos registros dependem dela. | `DELETE .../categories/:id?moveTo=` |
-| UC-043 | Usar etiquetas | EDITOR | CRUD de tags (nome único por workspace) e associação N–N com transações, para cortes que não cabem na categoria (ex.: "viagem Bahia"). | `.../tags` · `PATCH .../transactions/:id` |
-| UC-044 | Automatizar a categorização | EDITOR | Regra = padrão de texto + categoria + prioridade. Aplicada na importação para sugerir (nunca decidir sozinha) a categoria da linha. `hits` conta os acertos. | `.../rules` |
-| UC-045 | Testar uma regra antes de salvar | EDITOR | Roda o padrão contra as últimas descrições do workspace e mostra o que casaria. | `POST .../rules/test` |
+| ID     | Caso de uso                      | Ator    | Regra, fluxo e exceções                                                                                                                                                                                                                                            | Endpoint · evento                         |
+| ------ | -------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------- |
+| UC-038 | Ver minhas categorias            | Usuário | Árvore de dois níveis (mãe e filhas), separada por receita e despesa.                                                                                                                                                                                              | `GET .../categories/tree`                 |
+| UC-039 | Criar categoria                  | EDITOR  | Nome, tipo, mãe opcional, cor e ícone. Em despesa, informa **natureza** (`FIXED`, `VARIABLE`, `OCCASIONAL`) e se é **essencial**. Mãe e filha precisam ter o mesmo `type`.                                                                                         | `POST .../categories`                     |
+| UC-040 | Editar categoria                 | EDITOR  | Mudar natureza ou essencialidade muda os relatórios retroativamente — é a classificação atual que vale, e a tela avisa. Categoria de sistema não pode ser renomeada nem apagada.                                                                                   | `PATCH .../categories/:id`                |
+| UC-041 | Apagar categoria sem uso         | EDITOR  | Soft delete direto.                                                                                                                                                                                                                                                | `DELETE .../categories/:id`               |
+| UC-042 | Apagar categoria em uso          | EDITOR  | Exige `?moveTo=` com a categoria destino, que precisa ser do mesmo tipo. As transações, orçamentos e previstos migram na **mesma transação** do delete e a operação entra na auditoria como lote. Sem `moveTo` → `409` informando quantos registros dependem dela. | `DELETE .../categories/:id?moveTo=`       |
+| UC-043 | Usar etiquetas                   | EDITOR  | CRUD de tags (nome único por workspace) e associação N–N com transações, para cortes que não cabem na categoria (ex.: "viagem Bahia").                                                                                                                             | `.../tags` · `PATCH .../transactions/:id` |
+| UC-044 | Automatizar a categorização      | EDITOR  | Regra = padrão de texto + categoria + prioridade. Aplicada na importação para sugerir (nunca decidir sozinha) a categoria da linha. `hits` conta os acertos.                                                                                                       | `.../rules`                               |
+| UC-045 | Testar uma regra antes de salvar | EDITOR  | Roda o padrão contra as últimas descrições do workspace e mostra o que casaria.                                                                                                                                                                                    | `POST .../rules/test`                     |
 
 ### 7.6 Transações
 
-| ID | Caso de uso | Ator | Regra, fluxo e exceções | Endpoint · evento |
-|---|---|---|---|---|
-| UC-046 | Lançar uma receita | EDITOR | Conta, categoria de receita, data, valor (inteiro > 0), descrição, status `PENDING` ou `CLEARED`. | `POST .../transactions` · `transaction.created` |
-| UC-047 | Lançar uma despesa | EDITOR | Igual à receita, com categoria de despesa. Em conta de cartão, a fatura é resolvida automaticamente (UC-059). | `POST .../transactions` · `transaction.created` |
-| UC-048 | Transferir entre contas | EDITOR | **Um registro** com `accountId` (origem) e `toAccountId` (destino), sem categoria. Destino ≠ origem, mesmo workspace e mesma moeda, senão `422`. Sai do saldo de uma e entra no da outra; não conta como receita nem como despesa em nenhum relatório. | `POST .../transactions` · `transaction.created` |
-| UC-049 | Corrigir um lançamento | EDITOR | Qualquer campo. Mudar data ou conta em compra de cartão **re-resolve a fatura**. Bloqueado se a fatura estiver paga (UC-070). | `PATCH .../transactions/:id` · `transaction.updated` |
-| UC-050 | Confirmar que o dinheiro caiu | EDITOR | `PENDING` → `CLEARED`. Só a partir daí o valor entra no saldo real; antes disso ele só aparece no saldo projetado. | `PATCH .../transactions/:id` |
-| UC-051 | Apagar um lançamento | EDITOR | Soft delete: sai de saldos e relatórios, permanece na auditoria e libera o `importHash` para reimportação. | `DELETE .../transactions/:id` · `transaction.deleted` |
-| UC-052 | Desfazer uma exclusão | EDITOR | Restaura pelo histórico, desde que conta e categoria ainda existam. | `POST .../transactions/:id/restore` |
-| UC-053 | Repetir um lançamento parecido | EDITOR | Duplica com a data de hoje e abre o formulário para ajuste. | `POST .../transactions/:id/duplicate` |
-| UC-054 | Mexer em vários de uma vez | EDITOR | Recategorizar, efetivar, marcar com tag ou apagar em lote. Gera **um** registro de auditoria por lote (`action=BULK`) e um único evento. | `POST .../transactions/bulk` |
-| UC-055 | Achar um lançamento | Usuário | Filtros por período, conta, categoria, tag, tipo, status, texto e faixa de valor; paginação e ordenação. Os filtros ficam na URL. | `GET .../transactions` |
-| UC-056 | Guardar o comprovante | EDITOR | Upload com whitelist de MIME, limite de tamanho, nome em UUID no disco. | `POST .../transactions/:id/attachments` |
-| UC-057 | Abrir ou remover o comprovante | Usuário · EDITOR | Download só por endpoint autenticado, que valida o workspace do anexo. Nunca por URL estática. | `GET /attachments/:id` · `DELETE /attachments/:id` |
-| UC-058 | Ver o que mudou num lançamento | Usuário | Linha do tempo do `AuditLog`: quem alterou, quando, antes e depois. | `GET .../transactions/:id/history` |
-| UC-059 | Não duplicar por falha de rede | Sistema | O front manda `Idempotency-Key` em todo `POST` de criação. Mesma chave + mesmo corpo em 24 h devolve a **resposta original** sem criar nada; mesma chave com corpo diferente → `409`. | header `Idempotency-Key` |
+| ID     | Caso de uso                    | Ator             | Regra, fluxo e exceções                                                                                                                                                                                                                                | Endpoint · evento                                     |
+| ------ | ------------------------------ | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------- |
+| UC-046 | Lançar uma receita             | EDITOR           | Conta, categoria de receita, data, valor (inteiro > 0), descrição, status `PENDING` ou `CLEARED`.                                                                                                                                                      | `POST .../transactions` · `transaction.created`       |
+| UC-047 | Lançar uma despesa             | EDITOR           | Igual à receita, com categoria de despesa. Em conta de cartão, a fatura é resolvida automaticamente (UC-059).                                                                                                                                          | `POST .../transactions` · `transaction.created`       |
+| UC-048 | Transferir entre contas        | EDITOR           | **Um registro** com `accountId` (origem) e `toAccountId` (destino), sem categoria. Destino ≠ origem, mesmo workspace e mesma moeda, senão `422`. Sai do saldo de uma e entra no da outra; não conta como receita nem como despesa em nenhum relatório. | `POST .../transactions` · `transaction.created`       |
+| UC-049 | Corrigir um lançamento         | EDITOR           | Qualquer campo. Mudar data ou conta em compra de cartão **re-resolve a fatura**. Bloqueado se a fatura estiver paga (UC-070).                                                                                                                          | `PATCH .../transactions/:id` · `transaction.updated`  |
+| UC-050 | Confirmar que o dinheiro caiu  | EDITOR           | `PENDING` → `CLEARED`. Só a partir daí o valor entra no saldo real; antes disso ele só aparece no saldo projetado.                                                                                                                                     | `PATCH .../transactions/:id`                          |
+| UC-051 | Apagar um lançamento           | EDITOR           | Soft delete: sai de saldos e relatórios, permanece na auditoria e libera o `importHash` para reimportação.                                                                                                                                             | `DELETE .../transactions/:id` · `transaction.deleted` |
+| UC-052 | Desfazer uma exclusão          | EDITOR           | Restaura pelo histórico, desde que conta e categoria ainda existam.                                                                                                                                                                                    | `POST .../transactions/:id/restore`                   |
+| UC-053 | Repetir um lançamento parecido | EDITOR           | Duplica com a data de hoje e abre o formulário para ajuste.                                                                                                                                                                                            | `POST .../transactions/:id/duplicate`                 |
+| UC-054 | Mexer em vários de uma vez     | EDITOR           | Recategorizar, efetivar, marcar com tag ou apagar em lote. Gera **um** registro de auditoria por lote (`action=BULK`) e um único evento.                                                                                                               | `POST .../transactions/bulk`                          |
+| UC-055 | Achar um lançamento            | Usuário          | Filtros por período, conta, categoria, tag, tipo, status, texto e faixa de valor; paginação e ordenação. Os filtros ficam na URL.                                                                                                                      | `GET .../transactions`                                |
+| UC-056 | Guardar o comprovante          | EDITOR           | Upload com whitelist de MIME, limite de tamanho, nome em UUID no disco.                                                                                                                                                                                | `POST .../transactions/:id/attachments`               |
+| UC-057 | Abrir ou remover o comprovante | Usuário · EDITOR | Download só por endpoint autenticado, que valida o workspace do anexo. Nunca por URL estática.                                                                                                                                                         | `GET /attachments/:id` · `DELETE /attachments/:id`    |
+| UC-058 | Ver o que mudou num lançamento | Usuário          | Linha do tempo do `AuditLog`: quem alterou, quando, antes e depois.                                                                                                                                                                                    | `GET .../transactions/:id/history`                    |
+| UC-059 | Não duplicar por falha de rede | Sistema          | O front manda `Idempotency-Key` em todo `POST` de criação. Mesma chave + mesmo corpo em 24 h devolve a **resposta original** sem criar nada; mesma chave com corpo diferente → `409`.                                                                  | header `Idempotency-Key`                              |
 
 ### 7.7 Cartão de crédito
 
-| ID | Caso de uso | Ator | Regra, fluxo e exceções | Endpoint · evento |
-|---|---|---|---|---|
-| UC-060 | Comprar no cartão | EDITOR | Despesa em conta `CREDIT_CARD`. `resolveInvoice` coloca a compra na fatura certa: até o dia de fechamento **inclusive** entra na fatura do mês; depois, na do mês seguinte. A fatura é criada na hora se não existir, com `closingDate` e `dueDate` congeladas. | `POST .../transactions` |
-| UC-061 | Parcelar uma compra | EDITOR | Valor total e número de parcelas. `splitInstallments` divide em centavos e **joga o resto na primeira parcela** (R$ 100,00 em 3× = 33,34 + 33,33 + 33,33). Cada parcela é uma transação, resolve a própria fatura e carrega `installmentGroupId` + `installmentNumber`. | `POST .../transactions/installments` |
-| UC-062 | Corrigir um parcelamento | EDITOR | Editar "só esta" altera uma parcela; "esta e as próximas" (`?from=N`) altera da N em diante, preservando as já pagas. | `PATCH .../installments/:groupId?from=N` |
-| UC-063 | Cancelar um parcelamento | EDITOR | Apaga as parcelas ainda não vencidas; as que já entraram em fatura fechada permanecem. | `DELETE .../installments/:groupId` |
-| UC-064 | Lançar um estorno | EDITOR | Receita lançada **na conta do cartão**: entra na fatura e abate o total devido, em vez de virar receita do mês. | `POST .../transactions` |
-| UC-065 | Ver as faturas do cartão | Usuário | Lista por mês de referência com compras, saldo anterior, total devido, pagamentos e situação derivada (`OPEN`, `CLOSED`, `PARTIAL`, `PAID`). | `GET /credit-cards/:accountId/invoices` |
-| UC-066 | Abrir uma fatura | Usuário | Detalhe com os lançamentos, as parcelas e os pagamentos. | `GET /invoices/:id` |
-| UC-067 | Fechar a fatura | Sistema | Cron diário 00:10: fatura `OPEN` com `closingDate < hoje` vira `CLOSED`. Isso é só o ciclo de datas — **"paga" nunca é um status gravado**, é derivado dos pagamentos. | `invoice.closed` |
-| UC-068 | Pagar a fatura inteira | EDITOR | Transferência da conta de pagamento para a conta do cartão, com `paysInvoiceId`. Quando os pagamentos `CLEARED` atingem o total devido, a situação derivada vira `PAID`. | `POST /invoices/:id/pay` |
-| UC-069 | Pagar só uma parte | EDITOR | Vários pagamentos podem apontar para a mesma fatura. Enquanto a soma for menor que o total, a situação é `PARTIAL` e **o que sobrou é carregado como saldo anterior da fatura seguinte** — nunca desaparece. | `POST /invoices/:id/pay` |
-| UC-070 | Desfazer um pagamento | EDITOR | Remove a transação de pagamento; a situação da fatura e o saldo carregado se recalculam sozinhos na próxima leitura. | `DELETE /invoices/:id/payments/:txId` |
-| UC-071 | Impedir edição de fatura paga | Sistema | Transação em fatura com situação `PAID` não aceita edição nem exclusão → `409` com a instrução: remover o pagamento (UC-070), corrigir e pagar de novo. | `409` |
-| UC-072 | Saber quanto ainda posso gastar | Usuário | Limite menos o total das faturas em aberto e das compras ainda não faturadas. | `GET /credit-cards/:accountId` |
-| UC-073 | Ser avisado da fatura | Sistema | `invoice.closed` no fechamento e `invoice.due_soon` 3 dias antes do vencimento, este só se a situação não for `PAID`. | crons §9.7 |
+| ID     | Caso de uso                     | Ator    | Regra, fluxo e exceções                                                                                                                                                                                                                                                 | Endpoint · evento                        |
+| ------ | ------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
+| UC-060 | Comprar no cartão               | EDITOR  | Despesa em conta `CREDIT_CARD`. `resolveInvoice` coloca a compra na fatura certa: até o dia de fechamento **inclusive** entra na fatura do mês; depois, na do mês seguinte. A fatura é criada na hora se não existir, com `closingDate` e `dueDate` congeladas.         | `POST .../transactions`                  |
+| UC-061 | Parcelar uma compra             | EDITOR  | Valor total e número de parcelas. `splitInstallments` divide em centavos e **joga o resto na primeira parcela** (R$ 100,00 em 3× = 33,34 + 33,33 + 33,33). Cada parcela é uma transação, resolve a própria fatura e carrega `installmentGroupId` + `installmentNumber`. | `POST .../transactions/installments`     |
+| UC-062 | Corrigir um parcelamento        | EDITOR  | Editar "só esta" altera uma parcela; "esta e as próximas" (`?from=N`) altera da N em diante, preservando as já pagas.                                                                                                                                                   | `PATCH .../installments/:groupId?from=N` |
+| UC-063 | Cancelar um parcelamento        | EDITOR  | Apaga as parcelas ainda não vencidas; as que já entraram em fatura fechada permanecem.                                                                                                                                                                                  | `DELETE .../installments/:groupId`       |
+| UC-064 | Lançar um estorno               | EDITOR  | Receita lançada **na conta do cartão**: entra na fatura e abate o total devido, em vez de virar receita do mês.                                                                                                                                                         | `POST .../transactions`                  |
+| UC-065 | Ver as faturas do cartão        | Usuário | Lista por mês de referência com compras, saldo anterior, total devido, pagamentos e situação derivada (`OPEN`, `CLOSED`, `PARTIAL`, `PAID`).                                                                                                                            | `GET /credit-cards/:accountId/invoices`  |
+| UC-066 | Abrir uma fatura                | Usuário | Detalhe com os lançamentos, as parcelas e os pagamentos.                                                                                                                                                                                                                | `GET /invoices/:id`                      |
+| UC-067 | Fechar a fatura                 | Sistema | Cron diário 00:10: fatura `OPEN` com `closingDate < hoje` vira `CLOSED`. Isso é só o ciclo de datas — **"paga" nunca é um status gravado**, é derivado dos pagamentos.                                                                                                  | `invoice.closed`                         |
+| UC-068 | Pagar a fatura inteira          | EDITOR  | Transferência da conta de pagamento para a conta do cartão, com `paysInvoiceId`. Quando os pagamentos `CLEARED` atingem o total devido, a situação derivada vira `PAID`.                                                                                                | `POST /invoices/:id/pay`                 |
+| UC-069 | Pagar só uma parte              | EDITOR  | Vários pagamentos podem apontar para a mesma fatura. Enquanto a soma for menor que o total, a situação é `PARTIAL` e **o que sobrou é carregado como saldo anterior da fatura seguinte** — nunca desaparece.                                                            | `POST /invoices/:id/pay`                 |
+| UC-070 | Desfazer um pagamento           | EDITOR  | Remove a transação de pagamento; a situação da fatura e o saldo carregado se recalculam sozinhos na próxima leitura.                                                                                                                                                    | `DELETE /invoices/:id/payments/:txId`    |
+| UC-071 | Impedir edição de fatura paga   | Sistema | Transação em fatura com situação `PAID` não aceita edição nem exclusão → `409` com a instrução: remover o pagamento (UC-070), corrigir e pagar de novo.                                                                                                                 | `409`                                    |
+| UC-072 | Saber quanto ainda posso gastar | Usuário | Limite menos o total das faturas em aberto e das compras ainda não faturadas.                                                                                                                                                                                           | `GET /credit-cards/:accountId`           |
+| UC-073 | Ser avisado da fatura           | Sistema | `invoice.closed` no fechamento e `invoice.due_soon` 3 dias antes do vencimento, este só se a situação não for `PAID`.                                                                                                                                                   | crons §9.7                               |
 
 ### 7.8 Planejamento — lançamentos previstos
 
-| ID | Caso de uso | Ator | Regra, fluxo e exceções | Endpoint · evento |
-|---|---|---|---|---|
-| UC-074 | Cadastrar uma conta fixa | EDITOR | `amountMode=FIXED`: nome, tipo, categoria, conta, valor, frequência (`ONCE`, `WEEKLY`, `MONTHLY`, `YEARLY`) com `interval` (a cada N períodos), início e fim opcional. Ex.: aluguel, assinatura, salário. | `POST .../planned-items` |
-| UC-075 | Cadastrar algo que varia | EDITOR | `amountMode=VARIABLE`: o valor muda a cada mês. Pode ser digitado na grade (UC-077) ou estimado pela **média das últimas N ocorrências realizadas** (`estimateFromLastN`). Sem histórico, usa o valor padrão. Ex.: conta de luz, supermercado. | `POST .../planned-items` |
-| UC-076 | Cadastrar algo entre um mínimo e um máximo | EDITOR | `amountMode=RANGE`: mínimo, esperado e máximo. É o que alimenta os três cenários da previsão. Ex.: freela entre R$ 800 e R$ 3.000. | `POST .../planned-items` |
-| UC-077 | Dizer o quanto tenho certeza | EDITOR | `certainty`: `CONFIRMED` (contrato assinado), `PROBABLE` ou `UNCERTAIN`. O cenário conservador só conta o confirmado; o otimista conta tudo. | `POST/PATCH .../planned-items` |
-| UC-078 | Preencher os valores mês a mês | EDITOR | Grade com itens nas linhas e meses nas colunas. Cada célula digitada grava um `PlannedOverride` com status `ADJUSTED` — **só as exceções são gravadas**, a ocorrência em si continua sendo calculada. | `PUT .../planned-items/:id/overrides` |
-| UC-079 | Editar ou pausar um previsto | EDITOR | Editar vale para as ocorrências futuras; as já confirmadas viraram transações e não mudam. Pausar (`active=false`) tira o item da previsão sem apagar o histórico. | `PATCH .../planned-items/:id` · `POST .../planned-items/:id/pause` |
-| UC-080 | Apagar um previsto | EDITOR | Soft delete. As transações que ele já gerou permanecem, sem vínculo ativo. | `DELETE .../planned-items/:id` |
-| UC-081 | Ver o que está por vir | Usuário | `expandOccurrences` gera as ocorrências do período **na leitura**, aplicando os overrides e ocultando as já realizadas. Mensal com `dayOfMonth=31` em mês curto cai no último dia e **não pula o mês**. `ONCE` ignora `interval` e `dayOfMonth`. | `GET .../planned-occurrences?from&to` |
-| UC-082 | Confirmar que aconteceu | EDITOR | Vira transação **com o valor real**, que pode ser diferente do previsto, gravando `plannedItemId` + `plannedDate`. O unique parcial nesses dois campos impede confirmar a mesma ocorrência duas vezes. Se o item tem `goalId`, o aporte na meta é criado na mesma transação. | `POST .../planned-occurrences/confirm` · `planned.occurrence_confirmed` |
-| UC-083 | Ajustar o valor de um mês só | EDITOR | Override `ADJUSTED` com o valor daquela ocorrência. O item original não muda. | `PUT .../planned-items/:id/overrides` |
-| UC-084 | Adiar | EDITOR | Override `POSTPONED` com `newDate`. A ocorrência aparece na data nova, mas **`plannedDate` continua sendo a data original** — é ela que garante a idempotência da confirmação. | `PUT .../planned-items/:id/overrides` |
-| UC-085 | Marcar que não vai acontecer | EDITOR | Override `SKIPPED`: some da previsão e entra no relatório de previsto × realizado como "não ocorreu". Ex.: o freela que não veio. | `PUT .../planned-items/:id/overrides` |
-| UC-086 | Confirmar sozinho o que é automático | Sistema | Cron diário 00:05: itens com `autoConfirm` e ocorrência com data ≤ hoje viram transação pelo mesmo caso de uso do UC-082. Idempotente por reexecução graças ao unique `(plannedItemId, plannedDate)`. Para débito automático e salário. | `planned.occurrence_confirmed` |
-| UC-087 | Ser lembrado do que vence | Sistema | Cron diário 08:00: `planned.occurrence_due` no dia e `planned.occurrence_overdue` quando a data passou e a ocorrência não foi confirmada nem marcada como `SKIPPED` — "o salário era para ter entrado ontem". | crons §9.7 |
-| UC-088 | Comparar o que planejei com o que aconteceu | Usuário | Por mês e por categoria: previsto, realizado, diferença, pendente e não ocorrido. | `GET .../forecast/planned-vs-actual?month` |
+| ID     | Caso de uso                                 | Ator    | Regra, fluxo e exceções                                                                                                                                                                                                                                                      | Endpoint · evento                                                       |
+| ------ | ------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| UC-074 | Cadastrar uma conta fixa                    | EDITOR  | `amountMode=FIXED`: nome, tipo, categoria, conta, valor, frequência (`ONCE`, `WEEKLY`, `MONTHLY`, `YEARLY`) com `interval` (a cada N períodos), início e fim opcional. Ex.: aluguel, assinatura, salário.                                                                    | `POST .../planned-items`                                                |
+| UC-075 | Cadastrar algo que varia                    | EDITOR  | `amountMode=VARIABLE`: o valor muda a cada mês. Pode ser digitado na grade (UC-077) ou estimado pela **média das últimas N ocorrências realizadas** (`estimateFromLastN`). Sem histórico, usa o valor padrão. Ex.: conta de luz, supermercado.                               | `POST .../planned-items`                                                |
+| UC-076 | Cadastrar algo entre um mínimo e um máximo  | EDITOR  | `amountMode=RANGE`: mínimo, esperado e máximo. É o que alimenta os três cenários da previsão. Ex.: freela entre R$ 800 e R$ 3.000.                                                                                                                                           | `POST .../planned-items`                                                |
+| UC-077 | Dizer o quanto tenho certeza                | EDITOR  | `certainty`: `CONFIRMED` (contrato assinado), `PROBABLE` ou `UNCERTAIN`. O cenário conservador só conta o confirmado; o otimista conta tudo.                                                                                                                                 | `POST/PATCH .../planned-items`                                          |
+| UC-078 | Preencher os valores mês a mês              | EDITOR  | Grade com itens nas linhas e meses nas colunas. Cada célula digitada grava um `PlannedOverride` com status `ADJUSTED` — **só as exceções são gravadas**, a ocorrência em si continua sendo calculada.                                                                        | `PUT .../planned-items/:id/overrides`                                   |
+| UC-079 | Editar ou pausar um previsto                | EDITOR  | Editar vale para as ocorrências futuras; as já confirmadas viraram transações e não mudam. Pausar (`active=false`) tira o item da previsão sem apagar o histórico.                                                                                                           | `PATCH .../planned-items/:id` · `POST .../planned-items/:id/pause`      |
+| UC-080 | Apagar um previsto                          | EDITOR  | Soft delete. As transações que ele já gerou permanecem, sem vínculo ativo.                                                                                                                                                                                                   | `DELETE .../planned-items/:id`                                          |
+| UC-081 | Ver o que está por vir                      | Usuário | `expandOccurrences` gera as ocorrências do período **na leitura**, aplicando os overrides e ocultando as já realizadas. Mensal com `dayOfMonth=31` em mês curto cai no último dia e **não pula o mês**. `ONCE` ignora `interval` e `dayOfMonth`.                             | `GET .../planned-occurrences?from&to`                                   |
+| UC-082 | Confirmar que aconteceu                     | EDITOR  | Vira transação **com o valor real**, que pode ser diferente do previsto, gravando `plannedItemId` + `plannedDate`. O unique parcial nesses dois campos impede confirmar a mesma ocorrência duas vezes. Se o item tem `goalId`, o aporte na meta é criado na mesma transação. | `POST .../planned-occurrences/confirm` · `planned.occurrence_confirmed` |
+| UC-083 | Ajustar o valor de um mês só                | EDITOR  | Override `ADJUSTED` com o valor daquela ocorrência. O item original não muda.                                                                                                                                                                                                | `PUT .../planned-items/:id/overrides`                                   |
+| UC-084 | Adiar                                       | EDITOR  | Override `POSTPONED` com `newDate`. A ocorrência aparece na data nova, mas **`plannedDate` continua sendo a data original** — é ela que garante a idempotência da confirmação.                                                                                               | `PUT .../planned-items/:id/overrides`                                   |
+| UC-085 | Marcar que não vai acontecer                | EDITOR  | Override `SKIPPED`: some da previsão e entra no relatório de previsto × realizado como "não ocorreu". Ex.: o freela que não veio.                                                                                                                                            | `PUT .../planned-items/:id/overrides`                                   |
+| UC-086 | Confirmar sozinho o que é automático        | Sistema | Cron diário 00:05: itens com `autoConfirm` e ocorrência com data ≤ hoje viram transação pelo mesmo caso de uso do UC-082. Idempotente por reexecução graças ao unique `(plannedItemId, plannedDate)`. Para débito automático e salário.                                      | `planned.occurrence_confirmed`                                          |
+| UC-087 | Ser lembrado do que vence                   | Sistema | Cron diário 08:00: `planned.occurrence_due` no dia e `planned.occurrence_overdue` quando a data passou e a ocorrência não foi confirmada nem marcada como `SKIPPED` — "o salário era para ter entrado ontem".                                                                | crons §9.7                                                              |
+| UC-088 | Comparar o que planejei com o que aconteceu | Usuário | Por mês e por categoria: previsto, realizado, diferença, pendente e não ocorrido.                                                                                                                                                                                            | `GET .../forecast/planned-vs-actual?month`                              |
 
 ### 7.9 Previsão de fluxo de caixa e poupança
 
-| ID | Caso de uso | Ator | Regra, fluxo e exceções | Endpoint · evento |
-|---|---|---|---|---|
-| UC-089 | Ver os próximos meses | Usuário | De 1 a 24 meses: saldo inicial, receitas previstas, despesas previstas (previstos + parcelas futuras de cartão + faturas em aberto + orçamento de categoria variável ainda não consumido), **sobra** e saldo final. Tudo em cima de `computeForecast`. | `GET .../forecast?months=` |
-| UC-090 | Ver o melhor e o pior caso | Usuário | `scenario=conservative` (só `CONFIRMED`, valores mínimos), `expected` (padrão) e `optimistic` (inclui `UNCERTAIN`, valores máximos). O gráfico mostra os três juntos. | `GET .../forecast?scenario=` |
-| UC-091 | Saber quando o dinheiro acaba | Usuário | A resposta aponta o **primeiro mês com saldo final negativo** em cada cenário, destacado na tabela e no gráfico. | `GET .../forecast` |
-| UC-092 | Definir quanto quero guardar | EDITOR | Valor fixo por mês ou percentual da renda prevista, com mês de início. Um plano ativo por workspace. | `PUT .../savings-plan` |
-| UC-093 | Saber se o plano fecha | Usuário | Mês a mês: quanto deveria guardar, quanto a sobra prevista cobre, quanto falta, e o **aporte mensal necessário por meta** = (alvo − acumulado) ÷ meses até o prazo. Quando a sobra não cobre todas as metas, a distribuição segue a prioridade. | `GET .../savings-plan/status?months=` |
-| UC-094 | Ser avisado antes de ficar no vermelho | Sistema | Cron diário 08:10: calcula 3 meses de previsão por workspace e publica `forecast.negative_balance` se algum mês fica negativo. No máximo um aviso por mês, por workspace. | cron §9.7 |
-| UC-095 | Ser avisado que a meta não vai fechar | Sistema | Mesmo cron: `forecast.savings_at_risk` quando a sobra prevista não cobre o plano de poupança nos próximos 3 meses. | cron §9.7 |
+| ID     | Caso de uso                            | Ator    | Regra, fluxo e exceções                                                                                                                                                                                                                                | Endpoint · evento                     |
+| ------ | -------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------- |
+| UC-089 | Ver os próximos meses                  | Usuário | De 1 a 24 meses: saldo inicial, receitas previstas, despesas previstas (previstos + parcelas futuras de cartão + faturas em aberto + orçamento de categoria variável ainda não consumido), **sobra** e saldo final. Tudo em cima de `computeForecast`. | `GET .../forecast?months=`            |
+| UC-090 | Ver o melhor e o pior caso             | Usuário | `scenario=conservative` (só `CONFIRMED`, valores mínimos), `expected` (padrão) e `optimistic` (inclui `UNCERTAIN`, valores máximos). O gráfico mostra os três juntos.                                                                                  | `GET .../forecast?scenario=`          |
+| UC-091 | Saber quando o dinheiro acaba          | Usuário | A resposta aponta o **primeiro mês com saldo final negativo** em cada cenário, destacado na tabela e no gráfico.                                                                                                                                       | `GET .../forecast`                    |
+| UC-092 | Definir quanto quero guardar           | EDITOR  | Valor fixo por mês ou percentual da renda prevista, com mês de início. Um plano ativo por workspace.                                                                                                                                                   | `PUT .../savings-plan`                |
+| UC-093 | Saber se o plano fecha                 | Usuário | Mês a mês: quanto deveria guardar, quanto a sobra prevista cobre, quanto falta, e o **aporte mensal necessário por meta** = (alvo − acumulado) ÷ meses até o prazo. Quando a sobra não cobre todas as metas, a distribuição segue a prioridade.        | `GET .../savings-plan/status?months=` |
+| UC-094 | Ser avisado antes de ficar no vermelho | Sistema | Cron diário 08:10: calcula 3 meses de previsão por workspace e publica `forecast.negative_balance` se algum mês fica negativo. No máximo um aviso por mês, por workspace.                                                                              | cron §9.7                             |
+| UC-095 | Ser avisado que a meta não vai fechar  | Sistema | Mesmo cron: `forecast.savings_at_risk` quando a sobra prevista não cobre o plano de poupança nos próximos 3 meses.                                                                                                                                     | cron §9.7                             |
 
 ### 7.10 Orçamentos
 
-| ID | Caso de uso | Ator | Regra, fluxo e exceções | Endpoint · evento |
-|---|---|---|---|---|
-| UC-096 | Definir limites do mês | EDITOR | Um limite por categoria por mês, gravados em lote numa chamada só. Unique `(workspaceId, categoryId, month)`. | `PUT .../budgets` |
-| UC-097 | Repetir o mês passado | EDITOR | Copia todos os limites do mês anterior; os que já existem no mês destino são preservados. | `POST .../budgets/copy` |
-| UC-098 | Acompanhar o quanto já gastei | Usuário | Cada orçamento devolve `spentCents` e o percentual, calculados na leitura. **Gasto de categoria filha soma na mãe**, então um orçamento na mãe cobre a árvore inteira. | `GET .../budgets?month` |
-| UC-099 | Ser avisado quando estourar | Sistema | O consumer de orçamento reage a `transaction.created/updated/deleted`, recalcula a categoria no mês e, se cruzou 80% ou 100% e ainda não existe `BudgetAlert` daquele limiar, publica `budget.threshold_reached`. **Um alerta por limiar por mês**, nunca um por transação. | `budget.threshold_reached` |
+| ID     | Caso de uso                   | Ator    | Regra, fluxo e exceções                                                                                                                                                                                                                                                     | Endpoint · evento          |
+| ------ | ----------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
+| UC-096 | Definir limites do mês        | EDITOR  | Um limite por categoria por mês, gravados em lote numa chamada só. Unique `(workspaceId, categoryId, month)`.                                                                                                                                                               | `PUT .../budgets`          |
+| UC-097 | Repetir o mês passado         | EDITOR  | Copia todos os limites do mês anterior; os que já existem no mês destino são preservados.                                                                                                                                                                                   | `POST .../budgets/copy`    |
+| UC-098 | Acompanhar o quanto já gastei | Usuário | Cada orçamento devolve `spentCents` e o percentual, calculados na leitura. **Gasto de categoria filha soma na mãe**, então um orçamento na mãe cobre a árvore inteira.                                                                                                      | `GET .../budgets?month`    |
+| UC-099 | Ser avisado quando estourar   | Sistema | O consumer de orçamento reage a `transaction.created/updated/deleted`, recalcula a categoria no mês e, se cruzou 80% ou 100% e ainda não existe `BudgetAlert` daquele limiar, publica `budget.threshold_reached`. **Um alerta por limiar por mês**, nunca um por transação. | `budget.threshold_reached` |
 
 ### 7.11 Metas
 
-| ID | Caso de uso | Ator | Regra, fluxo e exceções | Endpoint · evento |
-|---|---|---|---|---|
-| UC-100 | Criar uma meta | EDITOR | Nome, valor alvo, prazo opcional, prioridade, conta vinculada opcional, cor e ícone. | `POST .../goals` |
-| UC-101 | Guardar dinheiro para a meta | EDITOR | Aporte com valor e data, opcionalmente vinculado a uma transação real (transferência para a conta da meta) — assim o dinheiro não é contado duas vezes. | `POST .../goals/:id/contributions` |
-| UC-102 | Saber se vou conseguir | Usuário | Projeção com o acumulado, o ritmo dos últimos meses, a data estimada de conclusão e o **aporte mensal necessário** para fechar no prazo. | `GET .../goals/:id/projection` |
-| UC-103 | Comemorar quando bater | Sistema | A conclusão é detectada **no momento do aporte** que atinge o alvo: grava `completedAt` e publica `goal.completed`. | `goal.completed` |
-| UC-104 | Automatizar o aporte | EDITOR | Um lançamento previsto com `goalId` cria o aporte junto com a transação ao ser confirmado (UC-082) — inclusive pelo cron, se `autoConfirm`. | UC-082 |
-| UC-105 | Decidir o que vem primeiro | Sistema | Quando a sobra prevista não cobre todas as metas, `savingsPlan` distribui por `priority` e mostra explicitamente quais metas ficam descobertas. | UC-093 |
+| ID     | Caso de uso                  | Ator    | Regra, fluxo e exceções                                                                                                                                 | Endpoint · evento                  |
+| ------ | ---------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
+| UC-100 | Criar uma meta               | EDITOR  | Nome, valor alvo, prazo opcional, prioridade, conta vinculada opcional, cor e ícone.                                                                    | `POST .../goals`                   |
+| UC-101 | Guardar dinheiro para a meta | EDITOR  | Aporte com valor e data, opcionalmente vinculado a uma transação real (transferência para a conta da meta) — assim o dinheiro não é contado duas vezes. | `POST .../goals/:id/contributions` |
+| UC-102 | Saber se vou conseguir       | Usuário | Projeção com o acumulado, o ritmo dos últimos meses, a data estimada de conclusão e o **aporte mensal necessário** para fechar no prazo.                | `GET .../goals/:id/projection`     |
+| UC-103 | Comemorar quando bater       | Sistema | A conclusão é detectada **no momento do aporte** que atinge o alvo: grava `completedAt` e publica `goal.completed`.                                     | `goal.completed`                   |
+| UC-104 | Automatizar o aporte         | EDITOR  | Um lançamento previsto com `goalId` cria o aporte junto com a transação ao ser confirmado (UC-082) — inclusive pelo cron, se `autoConfirm`.             | UC-082                             |
+| UC-105 | Decidir o que vem primeiro   | Sistema | Quando a sobra prevista não cobre todas as metas, `savingsPlan` distribui por `priority` e mostra explicitamente quais metas ficam descobertas.         | UC-093                             |
 
 ### 7.12 Importação de extrato
 
-| ID | Caso de uso | Ator | Regra, fluxo e exceções | Endpoint · evento |
-|---|---|---|---|---|
-| UC-106 | Enviar o extrato | EDITOR | Upload OFX ou CSV com a conta destino. A API grava o arquivo, cria o `ImportBatch` em `QUEUED`, responde `202 { importId }` e publica o evento. **Nada é parseado no request.** | `POST .../imports` · `import.requested` |
-| UC-107 | Dizer o que é cada coluna | EDITOR | Para CSV, o browser faz o preview com `@fina/parsers` — o mesmo parser que o worker usa — e o usuário mapeia data, valor, descrição e identificador. O mapeamento vai no `columnMapping`. | `POST .../imports` |
-| UC-108 | Acompanhar o processamento | Usuário | O worker publica `import.progress` a cada bloco de linhas e o SSE atualiza a barra sem recarregar a página. | `import.progress` |
-| UC-109 | Revisar antes de gravar | EDITOR | A tela lista as linhas com tipo, valor, descrição, categoria sugerida pelas regras (UC-044) e marcação de possível duplicata. Nada foi gravado como transação ainda: o batch está em `REVIEW`. | `GET .../imports/:id` |
-| UC-110 | Não importar o que já está lá | Sistema | O `importHash` (conta + data + valor + descrição normalizada + identificador do banco) marca a linha como possível duplicata e **desmarca por padrão**, mas a decisão é do usuário: duas compras iguais no mesmo dia são legítimas e continuam importáveis. Só o identificador do próprio banco (`externalId`) é tratado como unicidade forte. | `ImportRow.duplicateOf` |
-| UC-111 | Entender "isso eu já apaguei" | Sistema | Linha cujo hash bate com uma transação apagada aparece com o aviso `wasDeletedBefore`, e **não bloqueia** a importação. | `ImportRow.wasDeletedBefore` |
-| UC-112 | Casar o extrato com o que eu previa | Sistema | Linha compatível com uma ocorrência prevista (conta, valor próximo, data na janela) é sugerida como confirmação daquela ocorrência em vez de uma transação solta. O usuário aceita ou recusa. | UC-082 |
-| UC-113 | Ajustar antes de confirmar | EDITOR | Marcar/desmarcar linhas, trocar categoria e corrigir descrição em lote. | `PATCH .../imports/:id/rows` |
-| UC-114 | Confirmar a importação | EDITOR | A API cria as transações das linhas selecionadas **numa transação só**, pelo caso de uso padrão (auditoria + outbox), e muda o batch para `COMMITTED`. | `POST .../imports/:id/commit` · `import.committed` |
-| UC-115 | Desistir da importação | EDITOR | Descarta o batch e as linhas; o arquivo é removido pelo cron de limpeza. | `DELETE .../imports/:id` |
-| UC-116 | Lidar com arquivo inválido | Sistema | Erro de parse leva o batch a `FAILED` com a mensagem, publica `import.failed` e avisa quem enviou. Nenhuma transação é criada. | `import.failed` |
+| ID     | Caso de uso                         | Ator    | Regra, fluxo e exceções                                                                                                                                                                                                                                                                                                                        | Endpoint · evento                                  |
+| ------ | ----------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| UC-106 | Enviar o extrato                    | EDITOR  | Upload OFX ou CSV com a conta destino. A API grava o arquivo, cria o `ImportBatch` em `QUEUED`, responde `202 { importId }` e publica o evento. **Nada é parseado no request.**                                                                                                                                                                | `POST .../imports` · `import.requested`            |
+| UC-107 | Dizer o que é cada coluna           | EDITOR  | Para CSV, o browser faz o preview com `@fina/parsers` — o mesmo parser que o worker usa — e o usuário mapeia data, valor, descrição e identificador. O mapeamento vai no `columnMapping`.                                                                                                                                                      | `POST .../imports`                                 |
+| UC-108 | Acompanhar o processamento          | Usuário | O worker publica `import.progress` a cada bloco de linhas e o SSE atualiza a barra sem recarregar a página.                                                                                                                                                                                                                                    | `import.progress`                                  |
+| UC-109 | Revisar antes de gravar             | EDITOR  | A tela lista as linhas com tipo, valor, descrição, categoria sugerida pelas regras (UC-044) e marcação de possível duplicata. Nada foi gravado como transação ainda: o batch está em `REVIEW`.                                                                                                                                                 | `GET .../imports/:id`                              |
+| UC-110 | Não importar o que já está lá       | Sistema | O `importHash` (conta + data + valor + descrição normalizada + identificador do banco) marca a linha como possível duplicata e **desmarca por padrão**, mas a decisão é do usuário: duas compras iguais no mesmo dia são legítimas e continuam importáveis. Só o identificador do próprio banco (`externalId`) é tratado como unicidade forte. | `ImportRow.duplicateOf`                            |
+| UC-111 | Entender "isso eu já apaguei"       | Sistema | Linha cujo hash bate com uma transação apagada aparece com o aviso `wasDeletedBefore`, e **não bloqueia** a importação.                                                                                                                                                                                                                        | `ImportRow.wasDeletedBefore`                       |
+| UC-112 | Casar o extrato com o que eu previa | Sistema | Linha compatível com uma ocorrência prevista (conta, valor próximo, data na janela) é sugerida como confirmação daquela ocorrência em vez de uma transação solta. O usuário aceita ou recusa.                                                                                                                                                  | UC-082                                             |
+| UC-113 | Ajustar antes de confirmar          | EDITOR  | Marcar/desmarcar linhas, trocar categoria e corrigir descrição em lote.                                                                                                                                                                                                                                                                        | `PATCH .../imports/:id/rows`                       |
+| UC-114 | Confirmar a importação              | EDITOR  | A API cria as transações das linhas selecionadas **numa transação só**, pelo caso de uso padrão (auditoria + outbox), e muda o batch para `COMMITTED`.                                                                                                                                                                                         | `POST .../imports/:id/commit` · `import.committed` |
+| UC-115 | Desistir da importação              | EDITOR  | Descarta o batch e as linhas; o arquivo é removido pelo cron de limpeza.                                                                                                                                                                                                                                                                       | `DELETE .../imports/:id`                           |
+| UC-116 | Lidar com arquivo inválido          | Sistema | Erro de parse leva o batch a `FAILED` com a mensagem, publica `import.failed` e avisa quem enviou. Nenhuma transação é criada.                                                                                                                                                                                                                 | `import.failed`                                    |
 
 ### 7.13 Dashboard e relatórios
 
-| ID | Caso de uso | Ator | Regra, fluxo e exceções | Endpoint · evento |
-|---|---|---|---|---|
-| UC-117 | Abrir o painel | Usuário | Saldo consolidado, saldo projetado do fim do mês, sobra prevista do mês e dos próximos, receitas × despesas (previsto × realizado), donut por categoria, fixas × variáveis, próximos vencimentos e recebimentos, orçamentos, metas e situação do plano de poupança. Tudo calculado na leitura, respeitando o `monthStartDay` do usuário. | `GET .../reports/summary?month` |
-| UC-118 | Ver para onde o dinheiro foi | Usuário | Gasto por categoria e por período, com drill-down da mãe para as filhas e top despesas. | `GET .../reports/by-category` |
-| UC-119 | Ver o patrimônio crescer | Usuário | Evolução mês a mês do patrimônio consolidado. | `GET .../reports/net-worth` |
-| UC-120 | Separar o que é fixo do que é escolha | Usuário | Fixas × variáveis × eventuais e essenciais × não essenciais, a partir da classificação atual das categorias. | `GET .../reports/by-nature` |
-| UC-121 | Saber quanto consegui guardar | Usuário | Taxa de poupança do período = (renda − despesas) ÷ renda, com a série mês a mês. | `GET .../reports/savings-rate` |
-| UC-122 | Levar para a planilha | Usuário | Export CSV de qualquer relatório com os filtros aplicados. | `GET .../reports/export.csv` |
+| ID     | Caso de uso                           | Ator    | Regra, fluxo e exceções                                                                                                                                                                                                                                                                                                                  | Endpoint · evento               |
+| ------ | ------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
+| UC-117 | Abrir o painel                        | Usuário | Saldo consolidado, saldo projetado do fim do mês, sobra prevista do mês e dos próximos, receitas × despesas (previsto × realizado), donut por categoria, fixas × variáveis, próximos vencimentos e recebimentos, orçamentos, metas e situação do plano de poupança. Tudo calculado na leitura, respeitando o `monthStartDay` do usuário. | `GET .../reports/summary?month` |
+| UC-118 | Ver para onde o dinheiro foi          | Usuário | Gasto por categoria e por período, com drill-down da mãe para as filhas e top despesas.                                                                                                                                                                                                                                                  | `GET .../reports/by-category`   |
+| UC-119 | Ver o patrimônio crescer              | Usuário | Evolução mês a mês do patrimônio consolidado.                                                                                                                                                                                                                                                                                            | `GET .../reports/net-worth`     |
+| UC-120 | Separar o que é fixo do que é escolha | Usuário | Fixas × variáveis × eventuais e essenciais × não essenciais, a partir da classificação atual das categorias.                                                                                                                                                                                                                             | `GET .../reports/by-nature`     |
+| UC-121 | Saber quanto consegui guardar         | Usuário | Taxa de poupança do período = (renda − despesas) ÷ renda, com a série mês a mês.                                                                                                                                                                                                                                                         | `GET .../reports/savings-rate`  |
+| UC-122 | Levar para a planilha                 | Usuário | Export CSV de qualquer relatório com os filtros aplicados.                                                                                                                                                                                                                                                                               | `GET .../reports/export.csv`    |
 
 ### 7.14 Notificações e tempo real
 
-| ID | Caso de uso | Ator | Regra, fluxo e exceções | Endpoint · evento |
-|---|---|---|---|---|
-| UC-123 | Receber aviso no sino | Usuário | O consumer cria uma `Notification` por membro do workspace que tenha `inApp` ligado para aquele tipo e publica `notification.created`; o sino atualiza pelo SSE. | `notification.created` |
-| UC-124 | Marcar como lida | Usuário | Uma a uma ou todas. | `POST /notifications/:id/read` · `POST /notifications/read-all` |
-| UC-125 | Receber por e-mail | Usuário | Só para os tipos com `email` ligado e se houver SMTP. Sem SMTP, o sistema funciona igual, só sem e-mail. | worker/mail |
-| UC-126 | Ver a tela se atualizar sozinha | Usuário | O SSE assina `fina.user.{userId}.>` e os `fina.ws.{wsId}.>` dos workspaces do usuário; cada evento mapeia para as chaves de query que devem ser invalidadas. Lançou numa aba, a outra atualiza. | `GET /events/stream` |
-| UC-127 | Voltar do offline | Usuário | O SSE reconecta com backoff e o front **refaz as queries** ao reconectar. Evento perdido durante a desconexão não é reenviado, e isso é intencional (§9.4). | `GET /events/stream` |
+| ID     | Caso de uso                     | Ator    | Regra, fluxo e exceções                                                                                                                                                                         | Endpoint · evento                                               |
+| ------ | ------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| UC-123 | Receber aviso no sino           | Usuário | O consumer cria uma `Notification` por membro do workspace que tenha `inApp` ligado para aquele tipo e publica `notification.created`; o sino atualiza pelo SSE.                                | `notification.created`                                          |
+| UC-124 | Marcar como lida                | Usuário | Uma a uma ou todas.                                                                                                                                                                             | `POST /notifications/:id/read` · `POST /notifications/read-all` |
+| UC-125 | Receber por e-mail              | Usuário | Só para os tipos com `email` ligado e se houver SMTP. Sem SMTP, o sistema funciona igual, só sem e-mail.                                                                                        | worker/mail                                                     |
+| UC-126 | Ver a tela se atualizar sozinha | Usuário | O SSE assina `fina.user.{userId}.>` e os `fina.ws.{wsId}.>` dos workspaces do usuário; cada evento mapeia para as chaves de query que devem ser invalidadas. Lançou numa aba, a outra atualiza. | `GET /events/stream`                                            |
+| UC-127 | Voltar do offline               | Usuário | O SSE reconecta com backoff e o front **refaz as queries** ao reconectar. Evento perdido durante a desconexão não é reenviado, e isso é intencional (§9.4).                                     | `GET /events/stream`                                            |
 
 ### 7.15 Administração e operação
 
-| ID | Caso de uso | Ator | Regra, fluxo e exceções | Endpoint · evento |
-|---|---|---|---|---|
-| UC-128 | Ver quem usa o sistema | ADMIN | Lista de usuários com e-mail, papel, status e último login. **Sem nenhum dado financeiro.** | `GET /admin/users` |
-| UC-129 | Desativar um usuário | ADMIN | `isActive=false`: o login passa a falhar e as sessões ativas são revogadas no próximo request. Os dados permanecem. | `PATCH /admin/users/:id` |
-| UC-130 | Abrir ou fechar o cadastro | ADMIN | Alterna `ALLOW_REGISTRATION` em runtime, sem redeploy. Convite continua funcionando com o cadastro fechado (UC-022). | `PATCH /admin/settings` |
-| UC-131 | Ajudar quem perdeu a senha sem SMTP | ADMIN | Gera um link de reset de uso único para entregar por fora. A geração fica na auditoria. | `POST /admin/users/:id/reset-link` |
-| UC-132 | Ver se está tudo de pé | ADMIN | `/health` de API e worker, conexão com NATS, tamanho do stream, outbox pendente e última execução de cada cron. | `GET /admin/system` |
-| UC-133 | Reprocessar o que falhou | ADMIN | Lista a DLQ (`fina.dlq.*`, mensagens que esgotaram as 5 tentativas) e republica uma mensagem. Como os consumers são idempotentes, reprocessar é seguro. | `POST /admin/dlq/:id/replay` |
-| UC-134 | Fazer backup | Operador | `pnpm backup`: dump do Postgres + tar dos uploads em `./data/backups/<timestamp>/`. | script |
-| UC-135 | Restaurar | Operador | `pnpm restore <pasta>`. O NATS não é restaurado — é transporte; o relay republica o que ficou pendente no `Outbox`. | script |
-| UC-136 | Limpar o que venceu | Sistema | Cron diário 03:00: sessões expiradas, `IdempotencyKey` com mais de 24 h, arquivos de importação com mais de 30 dias e **purga definitiva de workspaces soft-deleted há mais de 30 dias** (UC-026). | cron §9.7 |
+| ID     | Caso de uso                         | Ator     | Regra, fluxo e exceções                                                                                                                                                                            | Endpoint · evento                  |
+| ------ | ----------------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
+| UC-128 | Ver quem usa o sistema              | ADMIN    | Lista de usuários com e-mail, papel, status e último login. **Sem nenhum dado financeiro.**                                                                                                        | `GET /admin/users`                 |
+| UC-129 | Desativar um usuário                | ADMIN    | `isActive=false`: o login passa a falhar e as sessões ativas são revogadas no próximo request. Os dados permanecem.                                                                                | `PATCH /admin/users/:id`           |
+| UC-130 | Abrir ou fechar o cadastro          | ADMIN    | Alterna `ALLOW_REGISTRATION` em runtime, sem redeploy. Convite continua funcionando com o cadastro fechado (UC-022).                                                                               | `PATCH /admin/settings`            |
+| UC-131 | Ajudar quem perdeu a senha sem SMTP | ADMIN    | Gera um link de reset de uso único para entregar por fora. A geração fica na auditoria.                                                                                                            | `POST /admin/users/:id/reset-link` |
+| UC-132 | Ver se está tudo de pé              | ADMIN    | `/health` de API e worker, conexão com NATS, tamanho do stream, outbox pendente e última execução de cada cron.                                                                                    | `GET /admin/system`                |
+| UC-133 | Reprocessar o que falhou            | ADMIN    | Lista a DLQ (`fina.dlq.*`, mensagens que esgotaram as 5 tentativas) e republica uma mensagem. Como os consumers são idempotentes, reprocessar é seguro.                                            | `POST /admin/dlq/:id/replay`       |
+| UC-134 | Fazer backup                        | Operador | `pnpm backup`: dump do Postgres + tar dos uploads em `./data/backups/<timestamp>/`.                                                                                                                | script                             |
+| UC-135 | Restaurar                           | Operador | `pnpm restore <pasta>`. O NATS não é restaurado — é transporte; o relay republica o que ficou pendente no `Outbox`.                                                                                | script                             |
+| UC-136 | Limpar o que venceu                 | Sistema  | Cron diário 03:00: sessões expiradas, `IdempotencyKey` com mais de 24 h, arquivos de importação com mais de 30 dias e **purga definitiva de workspaces soft-deleted há mais de 30 dias** (UC-026). | cron §9.7                          |
 
 ### 7.16 Fluxos detalhados dos casos críticos
 
@@ -690,7 +692,7 @@ Os seis casos onde errar custa dinheiro. Os demais seguem o padrão CRUD descrit
 4. `expandOccurrences` para de gerar aquela ocorrência, porque agora existe transação com o mesmo par `(plannedItemId, plannedDate)`.
 5. O SSE invalida previsão, dashboard e extrato.
 
-*Exceções:* já confirmada → `409` pelo unique parcial (é também o que torna o cron do UC-086 seguro em reexecução). Ocorrência adiada → `plannedDate` continua sendo a data original, não a nova. Ocorrência `SKIPPED` → confirmar exige remover o override antes.
+_Exceções:_ já confirmada → `409` pelo unique parcial (é também o que torna o cron do UC-086 seguro em reexecução). Ocorrência adiada → `plannedDate` continua sendo a data original, não a nova. Ocorrência `SKIPPED` → confirmar exige remover o override antes.
 
 **UC-069 — Pagar uma fatura parcialmente**
 
@@ -700,7 +702,7 @@ Os seis casos onde errar custa dinheiro. Os demais seguem o padrão CRUD descrit
 4. Na fatura de novembro, `saldoAnterior = max(0, 2.000 − 1.200) = 800`, somado às compras do mês novo.
 5. Se depois entrar mais um pagamento de R$ 800 na fatura de outubro, ela vira `PAID` e o saldo anterior de novembro cai para zero sozinho — **nada precisa ser recalculado e gravado**.
 
-*Exceções:* pagamento maior que o devido é aceito (crédito a favor) e o `max(0, …)` impede saldo anterior negativo. Só pagamentos `CLEARED` contam para a situação.
+_Exceções:_ pagamento maior que o devido é aceito (crédito a favor) e o `max(0, …)` impede saldo anterior negativo. Só pagamentos `CLEARED` contam para a situação.
 
 **UC-061 — Comprar parcelado**
 
@@ -714,10 +716,10 @@ Os seis casos onde errar custa dinheiro. Os demais seguem o padrão CRUD descrit
 
 1. Conta de investimento marcada com saldo R$ 10.000 no sistema; o extrato da corretora mostra R$ 10.450.
 2. O usuário informa o saldo real e a data.
-3. O `core` calcula a diferença (R$ 450) e cria **uma** transação de ajuste, receita, categoria de sistema *Ajuste de saldo*, `isAdjustment=true`.
+3. O `core` calcula a diferença (R$ 450) e cria **uma** transação de ajuste, receita, categoria de sistema _Ajuste de saldo_, `isAdjustment=true`.
 4. O saldo calculado passa a bater com o real, e o relatório consegue separar rendimento de aporte porque o ajuste está identificado.
 
-*Exceção:* diferença zero não cria transação nenhuma.
+_Exceção:_ diferença zero não cria transação nenhuma.
 
 **UC-106 a UC-114 — Importar um extrato, de ponta a ponta**
 
@@ -728,7 +730,7 @@ Os seis casos onde errar custa dinheiro. Os demais seguem o padrão CRUD descrit
 5. O usuário revisa, ajusta e confirma. A API cria as transações selecionadas numa transação só e marca `COMMITTED`.
 6. Falha em qualquer ponto → `FAILED` com a mensagem e nenhuma transação criada.
 
-*Por que o commit é da API e não do worker:* é uma escrita que o usuário está esperando a resposta, com o papel dele validado no request (§9.5).
+_Por que o commit é da API e não do worker:_ é uma escrita que o usuário está esperando a resposta, com o papel dele validado no request (§9.5).
 
 **UC-021 / UC-022 — Aceitar um convite**
 
@@ -740,14 +742,14 @@ Os seis casos onde errar custa dinheiro. Os demais seguem o padrão CRUD descrit
 
 ### 7.17 Matriz de permissão
 
-| Área | VIEWER | EDITOR | OWNER | ADMIN (global) |
-|---|---|---|---|---|
-| Ver contas, transações, relatórios e previsão | ✅ | ✅ | ✅ | ❌ (não vê dado financeiro) |
-| Criar/editar/apagar transações, contas, categorias, previstos, metas, orçamentos | ❌ | ✅ | ✅ | ❌ |
-| Importar extrato, anexar comprovante | ❌ | ✅ | ✅ | ❌ |
-| Convidar, remover membro, mudar papel | ❌ | ❌ | ✅ | ❌ |
-| Renomear, exportar e apagar o workspace | ❌ | ❌ | ✅ | ❌ |
-| Gerenciar usuários, registro, DLQ e saúde do sistema | ❌ | ❌ | ❌ | ✅ |
+| Área                                                                             | VIEWER | EDITOR | OWNER | ADMIN (global)              |
+| -------------------------------------------------------------------------------- | ------ | ------ | ----- | --------------------------- |
+| Ver contas, transações, relatórios e previsão                                    | ✅     | ✅     | ✅    | ❌ (não vê dado financeiro) |
+| Criar/editar/apagar transações, contas, categorias, previstos, metas, orçamentos | ❌     | ✅     | ✅    | ❌                          |
+| Importar extrato, anexar comprovante                                             | ❌     | ✅     | ✅    | ❌                          |
+| Convidar, remover membro, mudar papel                                            | ❌     | ❌     | ✅    | ❌                          |
+| Renomear, exportar e apagar o workspace                                          | ❌     | ❌     | ✅    | ❌                          |
+| Gerenciar usuários, registro, DLQ e saúde do sistema                             | ❌     | ❌     | ❌    | ✅                          |
 
 O `ADMIN` é um papel **de operação, não de superusuário financeiro**: ele administra contas de acesso e a infraestrutura, e não tem rota que devolva dado de workspace do qual não seja membro.
 
@@ -825,13 +827,13 @@ Tabelas de sistema, sem workspace:  ProcessedEvent · IdempotencyKey
 
 **Invoice**
 
-| campo | obs |
-|---|---|
-| id, workspaceId, accountId | |
-| referenceMonth `date` | dia 1 |
-| closingDate, dueDate `date` | congeladas na criação; mudar `closingDay` no cartão só afeta faturas futuras |
-| status enum `OPEN · CLOSED` | **só o ciclo de datas**. "Paga" é derivado (abaixo). |
-| unique (accountId, referenceMonth) | |
+| campo                              | obs                                                                          |
+| ---------------------------------- | ---------------------------------------------------------------------------- |
+| id, workspaceId, accountId         |                                                                              |
+| referenceMonth `date`              | dia 1                                                                        |
+| closingDate, dueDate `date`        | congeladas na criação; mudar `closingDay` no cartão só afeta faturas futuras |
+| status enum `OPEN · CLOSED`        | **só o ciclo de datas**. "Paga" é derivado (abaixo).                         |
+| unique (accountId, referenceMonth) |                                                                              |
 
 Derivados de fatura (calculados na leitura, testados em `domain`; em todos, `deletedAt IS NULL`):
 
@@ -846,28 +848,28 @@ situação(f)      = OPEN | CLOSED | PAID (CLOSED e pagamentos ≥ totalDevido)
 
 `compras(f)` **não** filtra `status`: uma compra ainda `PENDING` já pertence à fatura, mesmo sem ter saído da conta. `pagamentos(f)` filtra `CLEARED`: pagamento agendado não quita fatura.
 
-**Category** — `id, workspaceId, parentId?, name, type enum INCOME · EXPENSE, nature enum FIXED · VARIABLE · OCCASIONAL (só despesa), essential bool, color, icon, isSystem, sortOrder, deletedAt` — categorias de sistema: *Ajuste de saldo*, *Sem categoria*.
+**Category** — `id, workspaceId, parentId?, name, type enum INCOME · EXPENSE, nature enum FIXED · VARIABLE · OCCASIONAL (só despesa), essential bool, color, icon, isSystem, sortOrder, deletedAt` — categorias de sistema: _Ajuste de saldo_, _Sem categoria_.
 
 **Tag** — `id, workspaceId, name, color, deletedAt` — unique parcial `(workspaceId, name)`
 
 **Transaction**
 
-| campo | obs |
-|---|---|
-| id, workspaceId | |
-| type enum `INCOME · EXPENSE · TRANSFER` | |
-| status enum `PENDING · CLEARED` | |
-| date `date`, amountCents `int > 0`, description, notes | |
-| accountId | origem |
-| toAccountId? | só TRANSFER, mesma moeda, ≠ accountId |
-| categoryId? | null em TRANSFER |
-| invoiceId? | INCOME/EXPENSE em conta cartão |
-| paysInvoiceId? | TRANSFER cuja `toAccountId` é cartão: qual fatura está pagando |
-| installmentGroupId?, installmentNumber? | |
-| plannedItemId?, plannedDate? | ocorrência prevista que esta transação realizou. `plannedDate` é sempre a **data original** da ocorrência, mesmo se ela foi adiada. Unique parcial `(plannedItemId, plannedDate) WHERE deletedAt IS NULL`: idempotência da confirmação, manual ou por cron |
-| importBatchId?, importHash?, externalId? | `importHash` tem **índice, não unique** (§7.12, UC-110). `externalId` tem unique parcial `(workspaceId, accountId, externalId) WHERE deletedAt IS NULL AND externalId IS NOT NULL` |
-| isAdjustment `bool` | criada pela reconciliação (UC-037) |
-| createdById, updatedById, createdAt, updatedAt, deletedAt | |
+| campo                                                     | obs                                                                                                                                                                                                                                                        |
+| --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| id, workspaceId                                           |                                                                                                                                                                                                                                                            |
+| type enum `INCOME · EXPENSE · TRANSFER`                   |                                                                                                                                                                                                                                                            |
+| status enum `PENDING · CLEARED`                           |                                                                                                                                                                                                                                                            |
+| date `date`, amountCents `int > 0`, description, notes    |                                                                                                                                                                                                                                                            |
+| accountId                                                 | origem                                                                                                                                                                                                                                                     |
+| toAccountId?                                              | só TRANSFER, mesma moeda, ≠ accountId                                                                                                                                                                                                                      |
+| categoryId?                                               | null em TRANSFER                                                                                                                                                                                                                                           |
+| invoiceId?                                                | INCOME/EXPENSE em conta cartão                                                                                                                                                                                                                             |
+| paysInvoiceId?                                            | TRANSFER cuja `toAccountId` é cartão: qual fatura está pagando                                                                                                                                                                                             |
+| installmentGroupId?, installmentNumber?                   |                                                                                                                                                                                                                                                            |
+| plannedItemId?, plannedDate?                              | ocorrência prevista que esta transação realizou. `plannedDate` é sempre a **data original** da ocorrência, mesmo se ela foi adiada. Unique parcial `(plannedItemId, plannedDate) WHERE deletedAt IS NULL`: idempotência da confirmação, manual ou por cron |
+| importBatchId?, importHash?, externalId?                  | `importHash` tem **índice, não unique** (§7.12, UC-110). `externalId` tem unique parcial `(workspaceId, accountId, externalId) WHERE deletedAt IS NULL AND externalId IS NOT NULL`                                                                         |
+| isAdjustment `bool`                                       | criada pela reconciliação (UC-037)                                                                                                                                                                                                                         |
+| createdById, updatedById, createdAt, updatedAt, deletedAt |                                                                                                                                                                                                                                                            |
 
 Índices: `(workspaceId, date desc)`, `(accountId, date)`, `(toAccountId, date)`, `(categoryId, date)`, `(invoiceId)`, `(paysInvoiceId)`, `(installmentGroupId)`, `(workspaceId, importHash)`.
 
@@ -886,18 +888,18 @@ Regras (em `core`, com constraints onde o Postgres consegue):
 
 **PlannedItem** (lançamento previsto)
 
-| campo | obs |
-|---|---|
-| id, workspaceId, name | ex.: "Salário", "Freela", "Aluguel" |
-| type enum `INCOME · EXPENSE` | transferência prevista (ex.: aporte mensal) usa `EXPENSE` na conta de origem com `goalId` |
-| accountId, categoryId, goalId? | `goalId`: ao confirmar, cria o aporte na meta |
+| campo                                                                                                     | obs                                                                                                                          |
+| --------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| id, workspaceId, name                                                                                     | ex.: "Salário", "Freela", "Aluguel"                                                                                          |
+| type enum `INCOME · EXPENSE`                                                                              | transferência prevista (ex.: aporte mensal) usa `EXPENSE` na conta de origem com `goalId`                                    |
+| accountId, categoryId, goalId?                                                                            | `goalId`: ao confirmar, cria o aporte na meta                                                                                |
 | frequency enum `ONCE · WEEKLY · MONTHLY · YEARLY`, interval, dayOfMonth?, dayOfWeek?, startDate, endDate? | `interval` = a cada N períodos. Em `ONCE`, `interval`, `dayOfMonth` e `dayOfWeek` são ignorados e a ocorrência é `startDate` |
-| amountMode enum `FIXED · VARIABLE · RANGE` | |
-| amountCents? | FIXED; valor padrão em VARIABLE; esperado em RANGE |
-| minCents?, maxCents? | RANGE |
-| estimateFromLastN? | VARIABLE sem valor no mês: média das últimas N ocorrências realizadas |
-| certainty enum `CONFIRMED · PROBABLE · UNCERTAIN` | entra nos cenários da previsão |
-| autoConfirm, active, createdById, createdAt, deletedAt | |
+| amountMode enum `FIXED · VARIABLE · RANGE`                                                                |                                                                                                                              |
+| amountCents?                                                                                              | FIXED; valor padrão em VARIABLE; esperado em RANGE                                                                           |
+| minCents?, maxCents?                                                                                      | RANGE                                                                                                                        |
+| estimateFromLastN?                                                                                        | VARIABLE sem valor no mês: média das últimas N ocorrências realizadas                                                        |
+| certainty enum `CONFIRMED · PROBABLE · UNCERTAIN`                                                         | entra nos cenários da previsão                                                                                               |
+| autoConfirm, active, createdById, createdAt, deletedAt                                                    |                                                                                                                              |
 
 **PlannedOverride** — `id, plannedItemId, occurrenceDate, amountCents?, status enum ADJUSTED · POSTPONED · SKIPPED, newDate?, note, createdById` — unique `(plannedItemId, occurrenceDate)`. Guarda só as exceções: valor diferente num mês, adiamento ou "não vai acontecer". A grade de valores variáveis mês a mês também é gravada aqui (`ADJUSTED`). `occurrenceDate` é sempre a data original — é a chave que liga override, ocorrência e transação confirmada.
 
@@ -961,30 +963,30 @@ fina.sys.{action}                            sistema
 fina.dlq.{consumer}                          mensagens esgotadas
 ```
 
-Stream JetStream `FINA` em `fina.>`, política **Limits** (vários consumers leem a mesma mensagem), retenção 7 dias / 1 GB. Consumers **duráveis** por handler do worker (`worker-imports`, `worker-notifications`, `worker-budget-alerts`), com *queue group* para réplicas. O SSE da API **não** usa consumer durável: cada réplica assina via NATS core (§9.4).
+Stream JetStream `FINA` em `fina.>`, política **Limits** (vários consumers leem a mesma mensagem), retenção 7 dias / 1 GB. Consumers **duráveis** por handler do worker (`worker-imports`, `worker-notifications`, `worker-budget-alerts`), com _queue group_ para réplicas. O SSE da API **não** usa consumer durável: cada réplica assina via NATS core (§9.4).
 
 ### 9.2 Catálogo (MVP)
 
 A coluna "Subject" usa a forma curta `{aggregate}.{action}`; o subject real recebe o prefixo `fina.ws.{workspaceId}.` para eventos de workspace e `fina.user.{userId}.` para eventos de identidade, conforme a §9.1. O prefixo sai do envelope, não é escrito à mão em lugar nenhum.
 
-| Subject | Publica | Consome | Efeito |
-|---|---|---|---|
-| `user.registered` | api | notifications | boas-vindas |
-| `user.password_reset_requested` | api | notifications | e-mail com link |
-| `workspace.invitation_created` | api | notifications | e-mail de convite |
-| `transaction.created / updated / deleted` | api, worker (confirmação automática) | budget-alerts, sse | recalcula gasto da categoria no mês; se cruzou 80/100% e não há `BudgetAlert` → `budget.threshold_reached`; sse invalida queries |
-| `budget.threshold_reached` | worker | notifications | notifica membros |
-| `invoice.closed` | worker (cron) | notifications | "fatura fechou, vence dia X" |
-| `invoice.due_soon` | worker (cron) | notifications | 3 dias antes, se situação ≠ PAID |
-| `import.requested` | api | imports | parseia, cria `ImportRow`s |
-| `import.progress` | worker | sse | barra de progresso |
-| `import.ready_for_review / failed` | worker | sse, notifications | |
-| `import.committed` | api | sse | |
-| `planned.occurrence_confirmed` | api, worker (cron `autoConfirm`) | sse, notifications | sse sempre; **notificação só quando `data.automatic = true`**, para não avisar o usuário de algo que ele acabou de fazer na tela |
-| `planned.occurrence_due / overdue` | worker (cron) | notifications | lembrete no dia; aviso se passou da data e não foi confirmada nem marcada como "não vai acontecer" |
-| `forecast.negative_balance / savings_at_risk` | worker (cron) | notifications | previsão com saldo negativo ou plano de poupança não coberto nos próximos 3 meses; um aviso por mês |
-| `goal.completed` | api | notifications | detectado no aporte |
-| `notification.created` | worker | sse | sino atualiza |
+| Subject                                       | Publica                              | Consome            | Efeito                                                                                                                           |
+| --------------------------------------------- | ------------------------------------ | ------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
+| `user.registered`                             | api                                  | notifications      | boas-vindas                                                                                                                      |
+| `user.password_reset_requested`               | api                                  | notifications      | e-mail com link                                                                                                                  |
+| `workspace.invitation_created`                | api                                  | notifications      | e-mail de convite                                                                                                                |
+| `transaction.created / updated / deleted`     | api, worker (confirmação automática) | budget-alerts, sse | recalcula gasto da categoria no mês; se cruzou 80/100% e não há `BudgetAlert` → `budget.threshold_reached`; sse invalida queries |
+| `budget.threshold_reached`                    | worker                               | notifications      | notifica membros                                                                                                                 |
+| `invoice.closed`                              | worker (cron)                        | notifications      | "fatura fechou, vence dia X"                                                                                                     |
+| `invoice.due_soon`                            | worker (cron)                        | notifications      | 3 dias antes, se situação ≠ PAID                                                                                                 |
+| `import.requested`                            | api                                  | imports            | parseia, cria `ImportRow`s                                                                                                       |
+| `import.progress`                             | worker                               | sse                | barra de progresso                                                                                                               |
+| `import.ready_for_review / failed`            | worker                               | sse, notifications |                                                                                                                                  |
+| `import.committed`                            | api                                  | sse                |                                                                                                                                  |
+| `planned.occurrence_confirmed`                | api, worker (cron `autoConfirm`)     | sse, notifications | sse sempre; **notificação só quando `data.automatic = true`**, para não avisar o usuário de algo que ele acabou de fazer na tela |
+| `planned.occurrence_due / overdue`            | worker (cron)                        | notifications      | lembrete no dia; aviso se passou da data e não foi confirmada nem marcada como "não vai acontecer"                               |
+| `forecast.negative_balance / savings_at_risk` | worker (cron)                        | notifications      | previsão com saldo negativo ou plano de poupança não coberto nos próximos 3 meses; um aviso por mês                              |
+| `goal.completed`                              | api                                  | notifications      | detectado no aporte                                                                                                              |
+| `notification.created`                        | worker                               | sse                | sino atualiza                                                                                                                    |
 
 Envelope (`@fina/events`): `{ id (uuid v7), subject, occurredAt, workspaceId?, userId?, requestId?, version: 1, data: T }`, `data` validado por Zod por subject.
 
@@ -1003,13 +1005,13 @@ Envelope (`@fina/events`): `{ id (uuid v7), subject, occurredAt, workspaceId?, u
 
 Um banco, dois serviços, **um código de escrita** (`@fina/core`). Isso é um monólito modular com dois runtimes, deliberadamente: consistência forte onde há dinheiro, assíncrono onde não precisa.
 
-| Escrita | Quem chama o `core` |
-|---|---|
-| Identidade, contas, transações manuais, categorias, orçamentos, metas, regras, commit de importação | API |
-| Confirmação automática de lançamentos previstos, fechamento de fatura | worker (cron) |
-| `ImportBatch.status`, `ImportRow` | worker |
-| `Notification`, `BudgetAlert`, `ProcessedEvent` | worker |
-| `Outbox` | quem escreveu; relay marca |
+| Escrita                                                                                             | Quem chama o `core`        |
+| --------------------------------------------------------------------------------------------------- | -------------------------- |
+| Identidade, contas, transações manuais, categorias, orçamentos, metas, regras, commit de importação | API                        |
+| Confirmação automática de lançamentos previstos, fechamento de fatura                               | worker (cron)              |
+| `ImportBatch.status`, `ImportRow`                                                                   | worker                     |
+| `Notification`, `BudgetAlert`, `ProcessedEvent`                                                     | worker                     |
+| `Outbox`                                                                                            | quem escreveu; relay marca |
 
 Cortes futuros já desenhados, sem mudar o front:
 
@@ -1034,15 +1036,15 @@ Em todos os casos, o que muda é o destino no proxy e o dono do consumer; `@fina
 
 ### 9.7 Crons (worker, `pg_advisory_lock` por job)
 
-| Job | Quando | Faz |
-|---|---|---|
-| `planned.auto_confirm` | diário 00:05 | ocorrências de itens `autoConfirm` com data ≤ hoje → transações via `core` (idempotente pelo unique de `plannedItemId, plannedDate`) |
-| `planned.reminders` | diário 08:00 | publica `occurrence_due` (vence hoje) e `occurrence_overdue` (vencida, não confirmada) |
-| `forecast.alerts` | diário 08:10 | calcula a previsão de 3 meses por workspace; publica `negative_balance` / `savings_at_risk` uma vez por mês |
-| `invoices.close` | diário 00:10 | `OPEN` com `closingDate < hoje` → `CLOSED`, publica `invoice.closed` |
-| `invoices.due_soon` | diário 09:00 | publica para faturas que vencem em 3 dias e não estão `PAID` |
-| `outbox.relay_fallback` | 30 s | publica `Outbox` pendente há > 10 s |
-| `cleanup` | diário 03:00 | sessões expiradas, `IdempotencyKey` > 24 h, arquivos de import > 30 dias, workspaces soft-deleted > 30 dias |
+| Job                     | Quando       | Faz                                                                                                                                  |
+| ----------------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `planned.auto_confirm`  | diário 00:05 | ocorrências de itens `autoConfirm` com data ≤ hoje → transações via `core` (idempotente pelo unique de `plannedItemId, plannedDate`) |
+| `planned.reminders`     | diário 08:00 | publica `occurrence_due` (vence hoje) e `occurrence_overdue` (vencida, não confirmada)                                               |
+| `forecast.alerts`       | diário 08:10 | calcula a previsão de 3 meses por workspace; publica `negative_balance` / `savings_at_risk` uma vez por mês                          |
+| `invoices.close`        | diário 00:10 | `OPEN` com `closingDate < hoje` → `CLOSED`, publica `invoice.closed`                                                                 |
+| `invoices.due_soon`     | diário 09:00 | publica para faturas que vencem em 3 dias e não estão `PAID`                                                                         |
+| `outbox.relay_fallback` | 30 s         | publica `Outbox` pendente há > 10 s                                                                                                  |
+| `cleanup`               | diário 03:00 | sessões expiradas, `IdempotencyKey` > 24 h, arquivos de import > 30 dias, workspaces soft-deleted > 30 dias                          |
 
 ---
 
@@ -1056,30 +1058,30 @@ Erros: `{ statusCode, error, message, details?: [{ path, message }], requestId }
 
 **Convenção de rota:** todo recurso financeiro vive sob `/workspaces/:wsId/` — é isso que dá ao `WorkspaceMemberGuard` o que checar. Na tabela abaixo esse prefixo aparece como `…/`. As únicas rotas fora dele são as de identidade (`/auth`, `/me`), as de convite por token (que são anteriores ao vínculo), `/notifications`, `/events/stream`, `/admin` e as que carregam o workspace no próprio recurso (`/invoices/:id`, `/attachments/:id`, `/installments/:groupId`), onde o guard resolve o `workspaceId` a partir do registro antes de liberar.
 
-| Recurso | Endpoints |
-|---|---|
-| Auth | `POST /auth/register` · `/login` · `/refresh` · `/logout` · `/forgot-password` · `/reset-password` · `GET /auth/me` |
-| Me | `PATCH /me` · `/me/password` · `GET /me/sessions` · `DELETE /me/sessions/:id` · `DELETE /me/sessions` · `GET /me/notification-preferences` · `PUT` |
-| Workspaces | `GET /workspaces` · `POST` · `GET /:wsId` · `PATCH` · `DELETE` (OWNER) · `GET /:wsId/members` · `PATCH /:wsId/members/:userId` · `DELETE` · `POST /:wsId/leave` · `GET /:wsId/export` (zip) |
-| Invitations | `POST …/invitations` · `GET` · `DELETE /:id` · `GET /invitations/:token` · `POST /invitations/:token/accept` |
-| Accounts | `…/accounts` CRUD (DELETE → 409 se tem transações) · `POST …/accounts/:id/archive` · `POST …/accounts/:id/reconcile { targetBalanceCents, date }` · `GET …/accounts/:id/balance-history` |
-| Categories / Tags | `…/categories` CRUD + `…/categories/tree` · `DELETE …/categories/:id?moveTo=` · `…/tags` CRUD |
-| Transactions | `…/transactions` CRUD com filtros · `POST …/transactions/:id/restore` · `/duplicate` · `POST …/transactions/bulk` · `GET …/transactions/:id/history` |
-| Installments | `POST …/transactions/installments` · `PATCH /installments/:groupId?from=N` (esta e próximas) · `DELETE /installments/:groupId` |
-| Credit cards | `GET /credit-cards/:accountId/invoices` (com derivados) · `GET /invoices/:id` · `POST /invoices/:id/pay { fromAccountId, amountCents, date }` · `DELETE /invoices/:id/payments/:txId` |
-| Planned items | `…/planned-items` CRUD · `POST …/planned-items/:id/pause` · `GET …/planned-occurrences?from&to` (expandidas, com status) · `POST …/planned-occurrences/confirm { plannedItemId, date, amountCents, accountId? }` · `PUT …/planned-items/:id/overrides` (grade de valores / adiar / não vai acontecer) |
-| Forecast | `GET …/forecast?months=12&scenario=` · `GET …/forecast/planned-vs-actual?month` |
-| Savings plan | `GET …/savings-plan` · `PUT` · `GET …/savings-plan/status?months=12` |
-| Budgets | `GET …/budgets?month` (com `spentCents`) · `PUT` (lote) · `POST …/budgets/copy` |
-| Goals | `…/goals` CRUD · `…/goals/:id/contributions` · `GET …/goals/:id/projection` (inclui aporte mensal necessário) |
-| Imports | `POST …/imports` (multipart → `202 { importId }`) · `GET …/imports/:id` · `PATCH …/imports/:id/rows` · `POST …/imports/:id/commit` · `DELETE …/imports/:id` |
-| Attachments | `POST …/transactions/:id/attachments` · `GET /attachments/:id` · `DELETE /attachments/:id` |
-| Reports | `…/reports/summary?month` · `/cashflow` · `/by-category` · `/by-nature` · `/net-worth` · `/savings-rate` · `/projection` · `/export.csv` |
-| Rules | `…/rules` CRUD · `POST …/rules/test` |
-| Notifications | `GET /notifications?unread` · `POST /notifications/:id/read` · `POST /notifications/read-all` |
-| Events | `GET /events/stream` (SSE, multi-workspace) |
-| Admin | `GET /admin/users` · `PATCH /admin/users/:id` · `POST /admin/users/:id/reset-link` · `GET/PATCH /admin/settings` · `GET /admin/system` · `POST /admin/dlq/:id/replay` |
-| Health | `GET /health` (api), `:3002/health` (worker) |
+| Recurso           | Endpoints                                                                                                                                                                                                                                                                                             |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Auth              | `POST /auth/register` · `/login` · `/refresh` · `/logout` · `/forgot-password` · `/reset-password` · `GET /auth/me`                                                                                                                                                                                   |
+| Me                | `PATCH /me` · `/me/password` · `GET /me/sessions` · `DELETE /me/sessions/:id` · `DELETE /me/sessions` · `GET /me/notification-preferences` · `PUT`                                                                                                                                                    |
+| Workspaces        | `GET /workspaces` · `POST` · `GET /:wsId` · `PATCH` · `DELETE` (OWNER) · `GET /:wsId/members` · `PATCH /:wsId/members/:userId` · `DELETE` · `POST /:wsId/leave` · `GET /:wsId/export` (zip)                                                                                                           |
+| Invitations       | `POST …/invitations` · `GET` · `DELETE /:id` · `GET /invitations/:token` · `POST /invitations/:token/accept`                                                                                                                                                                                          |
+| Accounts          | `…/accounts` CRUD (DELETE → 409 se tem transações) · `POST …/accounts/:id/archive` · `POST …/accounts/:id/reconcile { targetBalanceCents, date }` · `GET …/accounts/:id/balance-history`                                                                                                              |
+| Categories / Tags | `…/categories` CRUD + `…/categories/tree` · `DELETE …/categories/:id?moveTo=` · `…/tags` CRUD                                                                                                                                                                                                         |
+| Transactions      | `…/transactions` CRUD com filtros · `POST …/transactions/:id/restore` · `/duplicate` · `POST …/transactions/bulk` · `GET …/transactions/:id/history`                                                                                                                                                  |
+| Installments      | `POST …/transactions/installments` · `PATCH /installments/:groupId?from=N` (esta e próximas) · `DELETE /installments/:groupId`                                                                                                                                                                        |
+| Credit cards      | `GET /credit-cards/:accountId/invoices` (com derivados) · `GET /invoices/:id` · `POST /invoices/:id/pay { fromAccountId, amountCents, date }` · `DELETE /invoices/:id/payments/:txId`                                                                                                                 |
+| Planned items     | `…/planned-items` CRUD · `POST …/planned-items/:id/pause` · `GET …/planned-occurrences?from&to` (expandidas, com status) · `POST …/planned-occurrences/confirm { plannedItemId, date, amountCents, accountId? }` · `PUT …/planned-items/:id/overrides` (grade de valores / adiar / não vai acontecer) |
+| Forecast          | `GET …/forecast?months=12&scenario=` · `GET …/forecast/planned-vs-actual?month`                                                                                                                                                                                                                       |
+| Savings plan      | `GET …/savings-plan` · `PUT` · `GET …/savings-plan/status?months=12`                                                                                                                                                                                                                                  |
+| Budgets           | `GET …/budgets?month` (com `spentCents`) · `PUT` (lote) · `POST …/budgets/copy`                                                                                                                                                                                                                       |
+| Goals             | `…/goals` CRUD · `…/goals/:id/contributions` · `GET …/goals/:id/projection` (inclui aporte mensal necessário)                                                                                                                                                                                         |
+| Imports           | `POST …/imports` (multipart → `202 { importId }`) · `GET …/imports/:id` · `PATCH …/imports/:id/rows` · `POST …/imports/:id/commit` · `DELETE …/imports/:id`                                                                                                                                           |
+| Attachments       | `POST …/transactions/:id/attachments` · `GET /attachments/:id` · `DELETE /attachments/:id`                                                                                                                                                                                                            |
+| Reports           | `…/reports/summary?month` · `/cashflow` · `/by-category` · `/by-nature` · `/net-worth` · `/savings-rate` · `/projection` · `/export.csv`                                                                                                                                                              |
+| Rules             | `…/rules` CRUD · `POST …/rules/test`                                                                                                                                                                                                                                                                  |
+| Notifications     | `GET /notifications?unread` · `POST /notifications/:id/read` · `POST /notifications/read-all`                                                                                                                                                                                                         |
+| Events            | `GET /events/stream` (SSE, multi-workspace)                                                                                                                                                                                                                                                           |
+| Admin             | `GET /admin/users` · `PATCH /admin/users/:id` · `POST /admin/users/:id/reset-link` · `GET/PATCH /admin/settings` · `GET /admin/system` · `POST /admin/dlq/:id/replay`                                                                                                                                 |
+| Health            | `GET /health` (api), `:3002/health` (worker)                                                                                                                                                                                                                                                          |
 
 Swagger em `/api/docs`.
 
@@ -1098,7 +1100,8 @@ HTTP → RequestId → helmet → cookie-parser
 
 ### 10.2 Auth
 
-- argon2id. Access JWT 15 min, cookie `httpOnly; SameSite=Lax; Path=/api`. Refresh opaco 30 dias, hash em `Session`, cookie com `Path=/api/v1/auth/refresh`, rotação a cada uso; reuso de token antigo revoga a `familyId` inteira.
+- argon2id. Access JWT 15 min, cookie `httpOnly; SameSite=Lax; Path=/`. Refresh opaco 30 dias, hash em `Session`, cookie com `Path=/api/v1/auth`, rotação a cada uso; reuso de token antigo revoga a `familyId` inteira.
+- **Por que o access fica em `Path=/` e não em `/api`:** preso em `/api`, ele deixa de ser enviado nas requisições de página, e o `middleware.ts` do Next (§11) — que decide entre mostrar a tela e mandar para o login — nunca enxerga sessão nenhuma. O resultado é uma aplicação que responde certo por `curl` e é inutilizável no browser. A restrição de caminho paga no **refresh**, que é a credencial de 30 dias e assim não trafega em nenhuma outra chamada; o access dura 15 minutos.
 - Papéis de workspace **não** vão no token: são lidos do banco a cada request (com cache curto), para que remover um membro tenha efeito imediato.
 
 ---
@@ -1111,9 +1114,9 @@ HTTP → RequestId → helmet → cookie-parser
   // frontend/web/next.config.ts
   rewrites: async () => [
     { source: '/api/:path*', destination: process.env.API_INTERNAL_URL + '/api/:path*' },
-  ]
-
+  ];
   ```
+
 - **Dados só em Client Components** via TanStack Query; Server Components para shell. `middleware.ts` redireciona para `/login` se não há cookie (checagem leve; a API é a autoridade).
 - **Workspace atual** na URL (`/w/[wsId]/...`); `useWorkspace()` injeta em todos os hooks. Último usado vai em cookie para o redirect pós-login.
 - **Papéis na UI:** `VIEWER` vê ações desabilitadas com tooltip, não escondidas.
@@ -1164,46 +1167,66 @@ services:
   db:
     image: postgres:16-alpine
     environment: { POSTGRES_USER: fina, POSTGRES_PASSWORD: fina, POSTGRES_DB: fina }
-    ports: ["5432:5432"]
-    volumes: ["fina_pgdata:/var/lib/postgresql/data"]
-    healthcheck: { test: ["CMD-SHELL", "pg_isready -U fina"], interval: 5s }
+    ports: ['5432:5432']
+    volumes: ['fina_pgdata:/var/lib/postgresql/data']
+    healthcheck: { test: ['CMD-SHELL', 'pg_isready -U fina'], interval: 5s }
 
   nats:
     image: nats:2.10-alpine
-    command: ["-js", "-sd", "/data", "-m", "8222"]
-    ports: ["4222:4222", "8222:8222"]
-    volumes: ["fina_nats:/data"]
-    healthcheck: { test: ["CMD", "wget", "-qO-", "http://localhost:8222/healthz"], interval: 5s }
+    command: ['-js', '-sd', '/data', '-m', '8222']
+    ports: ['4222:4222', '8222:8222']
+    volumes: ['fina_nats:/data']
+    healthcheck: { test: ['CMD', 'wget', '-qO-', 'http://localhost:8222/healthz'], interval: 5s }
 
   mailpit:
     image: axllent/mailpit
-    ports: ["8025:8025", "1025:1025"]
+    ports: ['8025:8025', '1025:1025']
 
   api:
-    profiles: ["full"]
+    profiles: ['full']
     build: { context: ., dockerfile: docker/api.Dockerfile }
     env_file: .env
-    environment: { DATABASE_URL: postgresql://fina:fina@db:5432/fina, NATS_URL: nats://nats:4222, SMTP_HOST: mailpit }
-    volumes: ["./data/uploads:/app/data/uploads"]
+    environment:
+      {
+        DATABASE_URL: postgresql://fina:fina@db:5432/fina,
+        NATS_URL: nats://nats:4222,
+        SMTP_HOST: mailpit,
+      }
+    volumes: ['./data/uploads:/app/data/uploads']
     depends_on: { db: { condition: service_healthy }, nats: { condition: service_healthy } }
     command: sh -c "pnpm --filter @fina/db migrate:deploy && node backend/apps/api/dist/main.js"
-    healthcheck: { test: ["CMD", "wget", "-qO-", "http://localhost:3001/api/v1/health"], interval: 5s, retries: 20 }
+    healthcheck:
+      {
+        test: ['CMD', 'wget', '-qO-', 'http://localhost:3001/api/v1/health'],
+        interval: 5s,
+        retries: 20,
+      }
     # sem "ports": só o web fala com a api
 
   worker:
-    profiles: ["full"]
+    profiles: ['full']
     build: { context: ., dockerfile: docker/worker.Dockerfile }
     env_file: .env
-    environment: { DATABASE_URL: postgresql://fina:fina@db:5432/fina, NATS_URL: nats://nats:4222, SMTP_HOST: mailpit }
-    volumes: ["./data/uploads:/app/data/uploads"]
+    environment:
+      {
+        DATABASE_URL: postgresql://fina:fina@db:5432/fina,
+        NATS_URL: nats://nats:4222,
+        SMTP_HOST: mailpit,
+      }
+    volumes: ['./data/uploads:/app/data/uploads']
     # espera a api porque é ela que roda a migration
-    depends_on: { db: { condition: service_healthy }, nats: { condition: service_healthy }, api: { condition: service_healthy } }
+    depends_on:
+      {
+        db: { condition: service_healthy },
+        nats: { condition: service_healthy },
+        api: { condition: service_healthy },
+      }
 
   web:
-    profiles: ["full"]
+    profiles: ['full']
     build: { context: ., dockerfile: docker/web.Dockerfile }
     environment: { API_INTERNAL_URL: http://api:3001 }
-    ports: ["3000:3000"]
+    ports: ['3000:3000']
     depends_on: { api: { condition: service_healthy } }
 
 volumes:
@@ -1261,13 +1284,13 @@ NATS não precisa de backup: é transporte. Após restore, o relay republica a `
 
 ## 14. Testes
 
-| Nível | Onde | Cobre |
-|---|---|---|
-| Unit | `domain`, `shared/*`, `events` | `resolveInvoice` (dia 31, fevereiro, dia de fechamento), `splitInstallments` (resto na primeira), `computeInvoice` (parcial, estorno, remanescente, pagamento `PENDING` não conta), `expandOccurrences` (dia 31, overrides, adiada, já realizada, `ONCE`), `estimateVariable`, `computeForecast` (cenários, parcelas, faturas), `savingsPlan` (prioridade, prazo vencido), parsers, `importHash` |
-| Unit | `core` com Prisma mockado; consumers do worker | audit + outbox na mesma transação; idempotência de consumer |
-| Integração | Testcontainers (Postgres + NATS) | isolamento entre workspaces; import ponta a ponta; outbox só publica após commit; cron com lock em 2 réplicas; pagamento parcial carrega saldo; confirmação de ocorrência duas vezes → `409`; saldo ignora transação anterior à `initialBalanceDate` |
-| Arquitetura | ESLint (`boundaries`) no CI | nenhum import de `backend/**` dentro de `frontend/**`; nenhum `PrismaClient` fora de `core`; `domain` sem I/O |
-| E2E (fase 2) | Playwright | registro → convite → segundo usuário → transação compartilhada |
+| Nível        | Onde                                           | Cobre                                                                                                                                                                                                                                                                                                                                                                                            |
+| ------------ | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Unit         | `domain`, `shared/*`, `events`                 | `resolveInvoice` (dia 31, fevereiro, dia de fechamento), `splitInstallments` (resto na primeira), `computeInvoice` (parcial, estorno, remanescente, pagamento `PENDING` não conta), `expandOccurrences` (dia 31, overrides, adiada, já realizada, `ONCE`), `estimateVariable`, `computeForecast` (cenários, parcelas, faturas), `savingsPlan` (prioridade, prazo vencido), parsers, `importHash` |
+| Unit         | `core` com Prisma mockado; consumers do worker | audit + outbox na mesma transação; idempotência de consumer                                                                                                                                                                                                                                                                                                                                      |
+| Integração   | Testcontainers (Postgres + NATS)               | isolamento entre workspaces; import ponta a ponta; outbox só publica após commit; cron com lock em 2 réplicas; pagamento parcial carrega saldo; confirmação de ocorrência duas vezes → `409`; saldo ignora transação anterior à `initialBalanceDate`                                                                                                                                             |
+| Arquitetura  | ESLint (`boundaries`) no CI                    | nenhum import de `backend/**` dentro de `frontend/**`; nenhum `PrismaClient` fora de `core`; `domain` sem I/O                                                                                                                                                                                                                                                                                    |
+| E2E (fase 2) | Playwright                                     | registro → convite → segundo usuário → transação compartilhada                                                                                                                                                                                                                                                                                                                                   |
 
 Cada caso de uso da §7 marcado como crítico (§7.16) tem pelo menos um teste de integração nomeado com o ID (`UC-069 pagamento parcial carrega saldo`), para que a rastreabilidade entre documento e suíte seja direta.
 
@@ -1277,18 +1300,18 @@ Cada caso de uso da §7 marcado como crítico (§7.16) tem pelo menos um teste d
 
 A ordem prioriza o objetivo principal (controlar e **prever**). São **10 etapas**, cada uma utilizável sozinha e entregue por inteiro antes da seguinte. Cartão, importação e anexos, que são as partes mais trabalhosas, ficam depois do núcleo de planejamento. O detalhamento de cada etapa — entregáveis, critério de aceite e o que fica de fora — está em [PLANO-DE-IMPLEMENTACAO.md](./PLANO-DE-IMPLEMENTACAO.md).
 
-| # | Entrega | Inclui | Casos de uso |
-|---|---|---|---|
-| 1 | **Fundação** | Monorepo com `frontend/`, `backend/` e `shared/`, regra de fronteira no ESLint, compose (db+nats+mailpit), Prisma schema + migration, seed, api/worker com health e evento de ping ponta a ponta, web com proxy, layout e tema, CI. | — |
-| 2 | **Identidade + Workspaces** | Registro, login, refresh, sessões, reset, workspace pessoal, guards, criar/alternar workspace, membros, papéis, convites. | UC-001 a UC-029 |
-| 3 | **Contas + Transações** | CRUD, transferências, reconciliação, categorias (com natureza e essencial), tags, filtros, tabela, form, auditoria, outbox, idempotência. | UC-030 a UC-043, UC-046 a UC-055, UC-058, UC-059 |
-| 4 | **Planejamento** | Lançamentos previstos (fixo, variável, faixa; certeza), ocorrências na leitura, grade mês a mês, confirmar / ajustar / adiar / não vai acontecer, `autoConfirm` no worker, previsto × realizado. | UC-074 a UC-088 |
-| 5 | **Previsão + Poupança + Metas** | Fluxo de caixa de até 24 meses com três cenários, plano de poupança, metas com aporte mensal necessário. | UC-089 a UC-095, UC-100 a UC-105 |
-| 6 | **Notificações + SSE** | Consumers, sino, preferências, e-mail, lembretes de previstos, alertas de previsão, stream. Entra antes dos orçamentos porque é o canal por onde os alertas chegam. | UC-123 a UC-127 |
-| 7 | **Orçamentos + Dashboard + Relatórios** | Orçamentos com alertas via evento, dashboard, relatórios (fixas × variáveis, essenciais, taxa de poupança), export CSV. | UC-096 a UC-099, UC-117 a UC-122 |
-| 8 | **Cartão** | Faturas com derivados, parcelamento, estorno, pagamento parcial, cron de fechamento; parcelas e faturas entram na previsão. | UC-060 a UC-073 |
-| 9 | **Importação** | Upload → worker → revisão ao vivo → commit. Regras de categorização. Sugestão de casar linha importada com ocorrência prevista. | UC-106 a UC-116, UC-044, UC-045 |
-| 10 | **Anexos, operação e fechamento** | Upload de comprovantes, scripts de backup/restore, Dockerfiles e `--profile full`, admin com DLQ, atalhos, mobile, E2E multiusuário. | UC-056, UC-057, UC-128 a UC-136 |
+| #   | Entrega                                 | Inclui                                                                                                                                                                                                                              | Casos de uso                                     |
+| --- | --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| 1   | **Fundação**                            | Monorepo com `frontend/`, `backend/` e `shared/`, regra de fronteira no ESLint, compose (db+nats+mailpit), Prisma schema + migration, seed, api/worker com health e evento de ping ponta a ponta, web com proxy, layout e tema, CI. | —                                                |
+| 2   | **Identidade + Workspaces**             | Registro, login, refresh, sessões, reset, workspace pessoal, guards, criar/alternar workspace, membros, papéis, convites.                                                                                                           | UC-001 a UC-029                                  |
+| 3   | **Contas + Transações**                 | CRUD, transferências, reconciliação, categorias (com natureza e essencial), tags, filtros, tabela, form, auditoria, outbox, idempotência.                                                                                           | UC-030 a UC-043, UC-046 a UC-055, UC-058, UC-059 |
+| 4   | **Planejamento**                        | Lançamentos previstos (fixo, variável, faixa; certeza), ocorrências na leitura, grade mês a mês, confirmar / ajustar / adiar / não vai acontecer, `autoConfirm` no worker, previsto × realizado.                                    | UC-074 a UC-088                                  |
+| 5   | **Previsão + Poupança + Metas**         | Fluxo de caixa de até 24 meses com três cenários, plano de poupança, metas com aporte mensal necessário.                                                                                                                            | UC-089 a UC-095, UC-100 a UC-105                 |
+| 6   | **Notificações + SSE**                  | Consumers, sino, preferências, e-mail, lembretes de previstos, alertas de previsão, stream. Entra antes dos orçamentos porque é o canal por onde os alertas chegam.                                                                 | UC-123 a UC-127                                  |
+| 7   | **Orçamentos + Dashboard + Relatórios** | Orçamentos com alertas via evento, dashboard, relatórios (fixas × variáveis, essenciais, taxa de poupança), export CSV.                                                                                                             | UC-096 a UC-099, UC-117 a UC-122                 |
+| 8   | **Cartão**                              | Faturas com derivados, parcelamento, estorno, pagamento parcial, cron de fechamento; parcelas e faturas entram na previsão.                                                                                                         | UC-060 a UC-073                                  |
+| 9   | **Importação**                          | Upload → worker → revisão ao vivo → commit. Regras de categorização. Sugestão de casar linha importada com ocorrência prevista.                                                                                                     | UC-106 a UC-116, UC-044, UC-045                  |
+| 10  | **Anexos, operação e fechamento**       | Upload de comprovantes, scripts de backup/restore, Dockerfiles e `--profile full`, admin com DLQ, atalhos, mobile, E2E multiusuário.                                                                                                | UC-056, UC-057, UC-128 a UC-136                  |
 
 **MVP utilizável:** etapas 1 a 7. Com elas já é possível cadastrar o que entra e sai, prever os próximos meses, ser avisado e saber quanto guardar. As etapas 8 a 10 completam a aplicação.
 
@@ -1296,56 +1319,56 @@ A ordem prioriza o objetivo principal (controlar e **prever**). São **10 etapas
 
 ## 16. Decisões tomadas
 
-| Decisão | Escolha |
-|---|---|
-| Separação front/back | Pastas `frontend/` e `backend/` no mesmo repositório, com `shared/` no meio e regra de lint que impede o front de importar o back (§4.3). |
-| Registro | Aberto, admin pode fechar. Primeiro usuário é `ADMIN`. Convite fura o bloqueio. |
-| Escopo dos dados | Por workspace. Pessoal ao registrar; compartilhamento por membros com papéis. |
-| Mês financeiro | `settings.monthStartDay` por usuário, default 1. |
-| Idioma | pt-BR na interface e nas pastas de tela; inglês no código e nas rotas. |
-| Investimentos | Tipo de conta com reconciliação de saldo no MVP; posições na fase 2. |
-| Serviços | API + worker sobre um banco e um `core` compartilhado, conversando por NATS JetStream com outbox. Cortes futuros em §9.5. |
-| Relatórios | Calculados na leitura. Read model só com medição. |
-| Previsão | Ocorrências previstas calculadas na leitura a partir de `PlannedItem` + `PlannedOverride`; só as exceções são gravadas. Viram transação apenas ao serem confirmadas. |
-| Duplicata na importação | Detectada e sugerida, nunca imposta: duas transações idênticas no mesmo dia são legítimas. |
-| Origem | Browser fala só com o Next; Next proxia a API. |
+| Decisão                 | Escolha                                                                                                                                                              |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Separação front/back    | Pastas `frontend/` e `backend/` no mesmo repositório, com `shared/` no meio e regra de lint que impede o front de importar o back (§4.3).                            |
+| Registro                | Aberto, admin pode fechar. Primeiro usuário é `ADMIN`. Convite fura o bloqueio.                                                                                      |
+| Escopo dos dados        | Por workspace. Pessoal ao registrar; compartilhamento por membros com papéis.                                                                                        |
+| Mês financeiro          | `settings.monthStartDay` por usuário, default 1.                                                                                                                     |
+| Idioma                  | pt-BR na interface e nas pastas de tela; inglês no código e nas rotas.                                                                                               |
+| Investimentos           | Tipo de conta com reconciliação de saldo no MVP; posições na fase 2.                                                                                                 |
+| Serviços                | API + worker sobre um banco e um `core` compartilhado, conversando por NATS JetStream com outbox. Cortes futuros em §9.5.                                            |
+| Relatórios              | Calculados na leitura. Read model só com medição.                                                                                                                    |
+| Previsão                | Ocorrências previstas calculadas na leitura a partir de `PlannedItem` + `PlannedOverride`; só as exceções são gravadas. Viram transação apenas ao serem confirmadas. |
+| Duplicata na importação | Detectada e sugerida, nunca imposta: duas transações idênticas no mesmo dia são legítimas.                                                                           |
+| Origem                  | Browser fala só com o Next; Next proxia a API.                                                                                                                       |
 
 ---
 
 ## 17. O que a revisão crítica (v1) mudou
 
-| Problema encontrado | Correção |
-|---|---|
-| Pagamento parcial marcava fatura como paga e o restante não entrava em nenhuma fatura | `Invoice.status` passou a ser só ciclo de datas; pago/parcial e saldo remanescente são derivados (§8.4). Pagamento aponta para a fatura via `paysInvoiceId`; vários pagamentos por fatura. |
-| Estorno no cartão não tinha como ser lançado | `INCOME` em conta cartão entra na fatura e abate o total. |
-| View materializada atualizada pelo worker deixava o dashboard desatualizado logo após um lançamento | Relatórios calculados na leitura. Consumer `worker.reports` removido. Read model virou corte futuro condicionado a medição. |
-| SSE com consumer durável compartilhado entre réplicas da API entregaria cada evento a uma réplica só | SSE assina NATS core por réplica; perda em desconexão é aceitável porque o front refaz as queries ao reconectar. |
-| Web e API em origens diferentes quebram cookies `SameSite` e exigem CORS fora do localhost | Next proxia `/api/*`. Uma origem, sem CORS, API sem porta pública no modo `full`. |
-| Worker criava transações de lançamentos previstos, mas a regra dizia "só a API escreve" | Pacote `core` com os casos de uso (transação + audit + outbox); API e worker chamam o mesmo código. |
-| Apagar conta escondia a perna de transferências de outras contas | Conta com transações só arquiva. |
-| Relay da outbox em várias réplicas publicaria duplicado | `SELECT ... FOR UPDATE SKIP LOCKED`. |
-| Stream com política errada silenciaria consumers | Política **Limits**, explicitada. |
-| Alerta de orçamento repetiria a cada transação após cruzar 80% | Tabela `BudgetAlert` por limiar por mês. |
-| Retry de rede num `POST` criaria transação duplicada | Header `Idempotency-Key` + tabela com TTL. |
-| Dia 31 de fechamento/recorrência em mês curto | Clamp para último dia, com teste. |
-| Unique de `importHash` incluía apagadas e impedia reimportar | Uniques parciais `WHERE deletedAt IS NULL`; reimportação avisa. (Revisto de novo na v3 — ver §19.) |
-| Conta de investimento "saldo manual" não tinha mecanismo | Reconciliação de saldo com transação de ajuste. |
-| Sem exportação completa dos dados num sistema multiusuário | `GET /workspaces/:id/export`. |
-| Slug de workspace colidiria entre usuários | URL usa o `id`. |
-| Faltavam `ProcessedEvent`, `IdempotencyKey`, `familyId` de sessão, `plannedDate` para idempotência da confirmação | Adicionados. |
+| Problema encontrado                                                                                               | Correção                                                                                                                                                                                   |
+| ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Pagamento parcial marcava fatura como paga e o restante não entrava em nenhuma fatura                             | `Invoice.status` passou a ser só ciclo de datas; pago/parcial e saldo remanescente são derivados (§8.4). Pagamento aponta para a fatura via `paysInvoiceId`; vários pagamentos por fatura. |
+| Estorno no cartão não tinha como ser lançado                                                                      | `INCOME` em conta cartão entra na fatura e abate o total.                                                                                                                                  |
+| View materializada atualizada pelo worker deixava o dashboard desatualizado logo após um lançamento               | Relatórios calculados na leitura. Consumer `worker.reports` removido. Read model virou corte futuro condicionado a medição.                                                                |
+| SSE com consumer durável compartilhado entre réplicas da API entregaria cada evento a uma réplica só              | SSE assina NATS core por réplica; perda em desconexão é aceitável porque o front refaz as queries ao reconectar.                                                                           |
+| Web e API em origens diferentes quebram cookies `SameSite` e exigem CORS fora do localhost                        | Next proxia `/api/*`. Uma origem, sem CORS, API sem porta pública no modo `full`.                                                                                                          |
+| Worker criava transações de lançamentos previstos, mas a regra dizia "só a API escreve"                           | Pacote `core` com os casos de uso (transação + audit + outbox); API e worker chamam o mesmo código.                                                                                        |
+| Apagar conta escondia a perna de transferências de outras contas                                                  | Conta com transações só arquiva.                                                                                                                                                           |
+| Relay da outbox em várias réplicas publicaria duplicado                                                           | `SELECT ... FOR UPDATE SKIP LOCKED`.                                                                                                                                                       |
+| Stream com política errada silenciaria consumers                                                                  | Política **Limits**, explicitada.                                                                                                                                                          |
+| Alerta de orçamento repetiria a cada transação após cruzar 80%                                                    | Tabela `BudgetAlert` por limiar por mês.                                                                                                                                                   |
+| Retry de rede num `POST` criaria transação duplicada                                                              | Header `Idempotency-Key` + tabela com TTL.                                                                                                                                                 |
+| Dia 31 de fechamento/recorrência em mês curto                                                                     | Clamp para último dia, com teste.                                                                                                                                                          |
+| Unique de `importHash` incluía apagadas e impedia reimportar                                                      | Uniques parciais `WHERE deletedAt IS NULL`; reimportação avisa. (Revisto de novo na v3 — ver §19.)                                                                                         |
+| Conta de investimento "saldo manual" não tinha mecanismo                                                          | Reconciliação de saldo com transação de ajuste.                                                                                                                                            |
+| Sem exportação completa dos dados num sistema multiusuário                                                        | `GET /workspaces/:id/export`.                                                                                                                                                              |
+| Slug de workspace colidiria entre usuários                                                                        | URL usa o `id`.                                                                                                                                                                            |
+| Faltavam `ProcessedEvent`, `IdempotencyKey`, `familyId` de sessão, `plannedDate` para idempotência da confirmação | Adicionados.                                                                                                                                                                               |
 
 ---
 
 ## 18. O que a revisão de escopo (v2) acrescentou
 
-| Lacuna em relação ao objetivo | Mudança |
-|---|---|
+| Lacuna em relação ao objetivo                                                                                   | Mudança                                                                                                                                           |
+| --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Não havia como dizer quanto **vai** entrar ou sair nos próximos meses; `RecurringRule` só repetia um valor fixo | `PlannedItem` + `PlannedOverride` (§8.4): valores fixos, variáveis mês a mês ou em faixa, com grau de certeza. Ocorrências calculadas na leitura. |
-| Não havia como registrar "esse recebimento não vai acontecer" ou "veio menos que o previsto" | Ações por ocorrência: confirmar com o valor real, ajustar, adiar, não vai acontecer. Relatório previsto × realizado. |
-| O saldo projetado ia só até o fim do mês | Previsão de fluxo de caixa de até 24 meses, com cenários conservador / esperado / otimista (`computeForecast`). |
-| Não havia resposta para "quanto preciso guardar por mês" | `SavingsPlan` + aporte mensal necessário por meta (`savingsPlan`), com alerta quando a previsão não cobre o plano. |
-| Categorias não diziam o tipo de gasto | `nature` (fixa / variável / eventual) e `essential` nas categorias de despesa, com relatórios correspondentes. |
-| Roadmap deixava a previsão para depois de cartão, relatórios e notificações | Roadmap reordenado: planejamento e previsão entram logo depois de contas e transações. |
+| Não havia como registrar "esse recebimento não vai acontecer" ou "veio menos que o previsto"                    | Ações por ocorrência: confirmar com o valor real, ajustar, adiar, não vai acontecer. Relatório previsto × realizado.                              |
+| O saldo projetado ia só até o fim do mês                                                                        | Previsão de fluxo de caixa de até 24 meses, com cenários conservador / esperado / otimista (`computeForecast`).                                   |
+| Não havia resposta para "quanto preciso guardar por mês"                                                        | `SavingsPlan` + aporte mensal necessário por meta (`savingsPlan`), com alerta quando a previsão não cobre o plano.                                |
+| Categorias não diziam o tipo de gasto                                                                           | `nature` (fixa / variável / eventual) e `essential` nas categorias de despesa, com relatórios correspondentes.                                    |
+| Roadmap deixava a previsão para depois de cartão, relatórios e notificações                                     | Roadmap reordenado: planejamento e previsão entram logo depois de contas e transações.                                                            |
 
 ---
 
@@ -1353,33 +1376,33 @@ A ordem prioriza o objetivo principal (controlar e **prever**). São **10 etapas
 
 ### 19.1 Reorganização pedida
 
-| Mudança | Detalhe |
-|---|---|
-| **Front-end e back-end em pastas separadas** | `apps/web` → `frontend/web`; `apps/api` e `apps/worker` → `backend/apps/`; `packages/{core,domain,db,events}` → `backend/packages/`. |
-| **`shared/` como fronteira explícita** | O que os dois lados usam saiu de `packages/` e virou `shared/contracts`, `shared/utils` e `shared/parsers`. O antigo `packages/domain`, que o front importava para o preview de CSV, foi dividido: os **parsers de arquivo** (sem regra financeira) desceram para `shared/parsers`; as **regras de negócio** ficaram em `backend/packages/domain`, fora do alcance do front. |
-| **Arquitetura descrita camada a camada (§4)** | Camadas, regra de dependência, tabela de "onde colocar cada tipo de código", anatomia de módulo/caso de uso/feature, receita para adicionar funcionalidade e convenções de nome. |
-| **A regra de dependência virou lint** | `no-restricted-imports` por bloco, no CI: front importar back, `PrismaClient` fora do `core` ou I/O no `domain` quebram o build, não dependem de disciplina. |
-| **Leituras ganharam lugar definido** | `backend/packages/core/queries/` — a v2 dizia que relatórios são calculados na leitura, mas não dizia onde esse código mora. |
-| **Catálogo de casos de uso (§7)** | 136 casos de uso com ator, regra, exceções e endpoint; fluxos detalhados dos seis críticos; matriz de permissão por papel; rastreabilidade com o roadmap e com os testes. |
+| Mudança                                       | Detalhe                                                                                                                                                                                                                                                                                                                                                                      |
+| --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Front-end e back-end em pastas separadas**  | `apps/web` → `frontend/web`; `apps/api` e `apps/worker` → `backend/apps/`; `packages/{core,domain,db,events}` → `backend/packages/`.                                                                                                                                                                                                                                         |
+| **`shared/` como fronteira explícita**        | O que os dois lados usam saiu de `packages/` e virou `shared/contracts`, `shared/utils` e `shared/parsers`. O antigo `packages/domain`, que o front importava para o preview de CSV, foi dividido: os **parsers de arquivo** (sem regra financeira) desceram para `shared/parsers`; as **regras de negócio** ficaram em `backend/packages/domain`, fora do alcance do front. |
+| **Arquitetura descrita camada a camada (§4)** | Camadas, regra de dependência, tabela de "onde colocar cada tipo de código", anatomia de módulo/caso de uso/feature, receita para adicionar funcionalidade e convenções de nome.                                                                                                                                                                                             |
+| **A regra de dependência virou lint**         | `no-restricted-imports` por bloco, no CI: front importar back, `PrismaClient` fora do `core` ou I/O no `domain` quebram o build, não dependem de disciplina.                                                                                                                                                                                                                 |
+| **Leituras ganharam lugar definido**          | `backend/packages/core/queries/` — a v2 dizia que relatórios são calculados na leitura, mas não dizia onde esse código mora.                                                                                                                                                                                                                                                 |
+| **Catálogo de casos de uso (§7)**             | 136 casos de uso com ator, regra, exceções e endpoint; fluxos detalhados dos seis críticos; matriz de permissão por papel; rastreabilidade com o roadmap e com os testes.                                                                                                                                                                                                    |
 
 ### 19.2 Erros e inconsistências encontrados na v2 e corrigidos aqui
 
-| Problema na v2 | Correção na v3 |
-|---|---|
-| **`importHash` com unique impedia importar duas transações legitimamente idênticas** (duas compras iguais no mesmo dia, mesmo valor, mesma descrição ficavam impossíveis de registrar) | `importHash` passou a ter **índice, não unique**: serve para *detectar* e sugerir duplicata na revisão (UC-110). A unicidade forte ficou só no `externalId`, que é o identificador do próprio banco. |
-| **Rotas financeiras listadas sem o prefixo `/workspaces/:wsId`** na tabela da API, embora a regra de isolamento (§6.1) e o `WorkspaceMemberGuard` exigissem o prefixo — do jeito escrito, o guard não teria workspace para checar | Convenção declarada no topo da §10, tabela corrigida e exceções nomeadas uma a uma (`/invoices/:id`, `/attachments/:id`, `/installments/:groupId` resolvem o workspace pelo próprio registro). |
-| **`Account.initialBalanceDate` existia mas era ignorado na fórmula de saldo** — transação anterior à data do saldo inicial era contada duas vezes | Fórmula da §8.6 passou a filtrar `date >= initialBalanceDate`, com teste de integração dedicado. |
-| **`pagamentos(f)` não filtrava `status`** — um pagamento agendado (`PENDING`) marcaria a fatura como paga | `pagamentos(f)` só soma `CLEARED`. E ficou explícito que `compras(f)` **não** filtra status, porque compra pendente já pertence à fatura. |
-| **As fórmulas derivadas não diziam que ignoram registros apagados** | `deletedAt IS NULL` declarado como implícito em toda leitura e derivado (§8.1). |
-| **`planned.occurrence_confirmed` notificava sempre**, embora a §6.2 prometesse notificar só as confirmações automáticas — o usuário receberia um aviso do que acabou de fazer na tela | O evento carrega `data.automatic`; o consumer de notificação só reage quando é `true`. |
-| **Ocorrência adiada não dizia qual data vai em `Transaction.plannedDate`** — com a data nova, a unique parcial deixaria confirmar a mesma ocorrência duas vezes | `plannedDate` e `PlannedOverride.occurrenceDate` são sempre a **data original**; a data nova é só de exibição. |
-| **`Workspace.ownerId` e `WorkspaceMember.role=OWNER` podiam divergir** | Invariante declarada em §8.3: as duas escritas acontecem na mesma transação, e não se rebaixa o último `OWNER`. |
-| **`outbox-fallback` aparecia em `worker/src/consumers/`**, mas a §9.7 o definia como cron de 30 s | Movido para `jobs/` na árvore do repositório. |
-| **Roadmap com dependência invertida:** alertas de orçamento na entrega 5 dependiam das notificações, que só chegavam na 6 | Notificações + SSE viraram a entrega 5 e orçamentos/dashboard a 6. MVP passou de "0 a 5" para "0 a 6". |
-| **Relatórios prometidos na §6.2 sem endpoint** (fixas × variáveis, essenciais, taxa de poupança) | Adicionados `…/reports/by-nature` e `…/reports/savings-rate`. |
-| **`Idempotency-Key` não definia o que acontece com a mesma chave e corpo diferente** | `409`, declarado na §10. |
-| **`PlannedItem.frequency=ONCE` com `interval` e `dayOfMonth` sem regra** | Em `ONCE` esses campos são ignorados e a ocorrência é `startDate` (§8.4 e UC-081). |
-| **Catálogo de eventos usava nomes curtos** (`transaction.created`) sem dizer como eles viram os subjects hierárquicos da §9.1 | Nota no topo da §9.2 explicando o prefixo e de onde ele sai. |
-| **Diagrama do modelo de dados sem `SavingsPlan`**, que existia na lista de tabelas, e com relações desalinhadas | Diagrama redesenhado (§8.2), com `SavingsPlan` e as chaves de `Transaction` explícitas. |
-| **Árvore do `app/` do Next malformada** (três `└──` irmãos no mesmo nível) | Árvore corrigida na §5. |
-| **`worker` subia sem esperar a migration**, que quem roda é a `api` | `healthcheck` na `api` e `depends_on: service_healthy` no `worker` e no `web`. |
+| Problema na v2                                                                                                                                                                                                                    | Correção na v3                                                                                                                                                                                       |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **`importHash` com unique impedia importar duas transações legitimamente idênticas** (duas compras iguais no mesmo dia, mesmo valor, mesma descrição ficavam impossíveis de registrar)                                            | `importHash` passou a ter **índice, não unique**: serve para _detectar_ e sugerir duplicata na revisão (UC-110). A unicidade forte ficou só no `externalId`, que é o identificador do próprio banco. |
+| **Rotas financeiras listadas sem o prefixo `/workspaces/:wsId`** na tabela da API, embora a regra de isolamento (§6.1) e o `WorkspaceMemberGuard` exigissem o prefixo — do jeito escrito, o guard não teria workspace para checar | Convenção declarada no topo da §10, tabela corrigida e exceções nomeadas uma a uma (`/invoices/:id`, `/attachments/:id`, `/installments/:groupId` resolvem o workspace pelo próprio registro).       |
+| **`Account.initialBalanceDate` existia mas era ignorado na fórmula de saldo** — transação anterior à data do saldo inicial era contada duas vezes                                                                                 | Fórmula da §8.6 passou a filtrar `date >= initialBalanceDate`, com teste de integração dedicado.                                                                                                     |
+| **`pagamentos(f)` não filtrava `status`** — um pagamento agendado (`PENDING`) marcaria a fatura como paga                                                                                                                         | `pagamentos(f)` só soma `CLEARED`. E ficou explícito que `compras(f)` **não** filtra status, porque compra pendente já pertence à fatura.                                                            |
+| **As fórmulas derivadas não diziam que ignoram registros apagados**                                                                                                                                                               | `deletedAt IS NULL` declarado como implícito em toda leitura e derivado (§8.1).                                                                                                                      |
+| **`planned.occurrence_confirmed` notificava sempre**, embora a §6.2 prometesse notificar só as confirmações automáticas — o usuário receberia um aviso do que acabou de fazer na tela                                             | O evento carrega `data.automatic`; o consumer de notificação só reage quando é `true`.                                                                                                               |
+| **Ocorrência adiada não dizia qual data vai em `Transaction.plannedDate`** — com a data nova, a unique parcial deixaria confirmar a mesma ocorrência duas vezes                                                                   | `plannedDate` e `PlannedOverride.occurrenceDate` são sempre a **data original**; a data nova é só de exibição.                                                                                       |
+| **`Workspace.ownerId` e `WorkspaceMember.role=OWNER` podiam divergir**                                                                                                                                                            | Invariante declarada em §8.3: as duas escritas acontecem na mesma transação, e não se rebaixa o último `OWNER`.                                                                                      |
+| **`outbox-fallback` aparecia em `worker/src/consumers/`**, mas a §9.7 o definia como cron de 30 s                                                                                                                                 | Movido para `jobs/` na árvore do repositório.                                                                                                                                                        |
+| **Roadmap com dependência invertida:** alertas de orçamento na entrega 5 dependiam das notificações, que só chegavam na 6                                                                                                         | Notificações + SSE viraram a entrega 5 e orçamentos/dashboard a 6. MVP passou de "0 a 5" para "0 a 6".                                                                                               |
+| **Relatórios prometidos na §6.2 sem endpoint** (fixas × variáveis, essenciais, taxa de poupança)                                                                                                                                  | Adicionados `…/reports/by-nature` e `…/reports/savings-rate`.                                                                                                                                        |
+| **`Idempotency-Key` não definia o que acontece com a mesma chave e corpo diferente**                                                                                                                                              | `409`, declarado na §10.                                                                                                                                                                             |
+| **`PlannedItem.frequency=ONCE` com `interval` e `dayOfMonth` sem regra**                                                                                                                                                          | Em `ONCE` esses campos são ignorados e a ocorrência é `startDate` (§8.4 e UC-081).                                                                                                                   |
+| **Catálogo de eventos usava nomes curtos** (`transaction.created`) sem dizer como eles viram os subjects hierárquicos da §9.1                                                                                                     | Nota no topo da §9.2 explicando o prefixo e de onde ele sai.                                                                                                                                         |
+| **Diagrama do modelo de dados sem `SavingsPlan`**, que existia na lista de tabelas, e com relações desalinhadas                                                                                                                   | Diagrama redesenhado (§8.2), com `SavingsPlan` e as chaves de `Transaction` explícitas.                                                                                                              |
+| **Árvore do `app/` do Next malformada** (três `└──` irmãos no mesmo nível)                                                                                                                                                        | Árvore corrigida na §5.                                                                                                                                                                              |
+| **`worker` subia sem esperar a migration**, que quem roda é a `api`                                                                                                                                                               | `healthcheck` na `api` e `depends_on: service_healthy` no `worker` e no `web`.                                                                                                                       |

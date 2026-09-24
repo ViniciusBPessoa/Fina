@@ -58,12 +58,21 @@ export class TokensService {
   }
 
   /**
-   * `Path` é a peça de segurança menos óbvia aqui.
+   * `Path` é a peça de segurança menos óbvia aqui, e a que mais deu trabalho.
    *
-   * O access vale em `/api` inteiro; o refresh, SÓ na rota que o renova. Assim
-   * o refresh não é enviado em nenhuma outra chamada, e um XSS que conseguisse
-   * ler respostas não o veria passar. `httpOnly` impede o JavaScript de lê-los
-   * em qualquer caso; `SameSite=Lax` cobre CSRF nas navegações normais.
+   * O **access** vale em `/` inteiro. Poderia parecer melhor prendê-lo em
+   * `/api`, mas aí ele deixa de ser enviado nas requisições de PÁGINA — e o
+   * `middleware.ts` do Next, que decide entre mostrar a tela e mandar para o
+   * login, passa a nunca enxergar sessão nenhuma. O resultado é uma aplicação
+   * que responde certo por `curl` e é inutilizável no browser. Foi exatamente
+   * o que aconteceu aqui.
+   *
+   * O **refresh** continua preso em `/api/v1/auth`, e é nele que a restrição
+   * paga: ele é a credencial de 30 dias, e assim não trafega em nenhuma outra
+   * chamada. O access dura 15 minutos.
+   *
+   * `httpOnly` impede o JavaScript de ler os dois em qualquer caso;
+   * `SameSite=Lax` cobre CSRF nas navegações normais.
    */
   private cookieBase(): CookieOptions {
     return {
@@ -76,7 +85,7 @@ export class TokensService {
   setAuthCookies(res: Response, accessToken: string, refreshToken: string, expiresAt: Date): void {
     res.cookie(ACCESS_COOKIE, accessToken, {
       ...this.cookieBase(),
-      path: '/api',
+      path: '/',
     });
 
     res.cookie(REFRESH_COOKIE, refreshToken, {
@@ -87,7 +96,7 @@ export class TokensService {
   }
 
   clearAuthCookies(res: Response): void {
-    res.clearCookie(ACCESS_COOKIE, { ...this.cookieBase(), path: '/api' });
+    res.clearCookie(ACCESS_COOKIE, { ...this.cookieBase(), path: '/' });
     res.clearCookie(REFRESH_COOKIE, { ...this.cookieBase(), path: '/api/v1/auth' });
   }
 
