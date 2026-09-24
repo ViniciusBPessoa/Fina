@@ -1,0 +1,4 @@
+# O CI vai rodar isto de qualquer jeito; melhor descobrir agora.
+# A fronteira da §4.3 mora no lint, então este hook é o que impede um
+# import proibido de chegar ao repositório remoto.
+pnpm lint && pnpm typecheck && pnpm test
