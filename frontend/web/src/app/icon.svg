@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- O "F" de Fina sobre a linha que sobe: o ícone da aba. Convenção do App
+       Router do Next: `src/app/icon.svg` vira o favicon sem nenhuma
+       configuração, e sem ele todo carregamento de página registra um 404. -->
+  <rect width="32" height="32" rx="7" fill="#16a34a" />
+  <path d="M11 23V9h11" stroke="#fff" stroke-width="3" stroke-linecap="round" fill="none" />
+  <path d="M11 16h7" stroke="#fff" stroke-width="3" stroke-linecap="round" fill="none" />
+</svg>

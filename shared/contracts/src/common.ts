@@ -27,15 +27,27 @@ export const centsSchema = z
 /** Valor de lançamento: positivo. A direção vem do `type` (§8.1). */
 export const positiveCentsSchema = centsSchema.positive('O valor precisa ser maior que zero');
 
+/**
+ * Dinheiro vindo de QUERY STRING.
+ *
+ * Na URL tudo é texto: `?minCents=100000` chega como `"100000"` e o
+ * `centsSchema` recusa com "expected number, received string". É o mesmo
+ * motivo de `page` e `pageSize` usarem `z.coerce` logo abaixo — e a razão de
+ * este schema existir em vez de espalhar `z.coerce.number()` por cada filtro.
+ */
+export const centsQuerySchema = z.coerce
+  .number()
+  .int('Dinheiro precisa ser inteiro em centavos')
+  .min(-MAX_CENTS)
+  .max(MAX_CENTS);
+
 // --------------------------------------------------------------------- erro
 
 export const errorResponseSchema = z.object({
   statusCode: z.number().int(),
   error: z.string(),
   message: z.string(),
-  details: z
-    .array(z.object({ path: z.string(), message: z.string() }))
-    .optional(),
+  details: z.array(z.object({ path: z.string(), message: z.string() })).optional(),
   requestId: z.string(),
 });
 export type ErrorResponse = z.infer<typeof errorResponseSchema>;

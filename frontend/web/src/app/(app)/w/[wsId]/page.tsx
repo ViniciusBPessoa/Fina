@@ -1,18 +1,22 @@
 'use client';
 
 import Link from 'next/link';
-import { Users, Settings2 } from 'lucide-react';
+import { Receipt, Settings2, Tags, Users, Wallet } from 'lucide-react';
 import { useWorkspace } from '@/providers/workspace-provider';
+import { formatCents } from '@/lib/format';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
+import { useAccounts } from '@/features/accounts/api';
 
 /**
- * Página inicial do espaço — ETAPA 2.
+ * Página inicial do espaço — ETAPA 3.
  *
- * O dashboard de verdade toma este lugar na etapa 7. Por enquanto ela mostra o
- * que já existe: o espaço, o seu papel nele e o caminho para gerenciar acesso.
+ * O dashboard de verdade toma este lugar na etapa 7, com orçamento, gráficos e
+ * comparação com o previsto. Por enquanto ela mostra o número que passou a
+ * existir agora — o patrimônio — e os caminhos para as telas novas.
  */
 export default function WorkspaceHomePage() {
   const ws = useWorkspace();
+  const accounts = useAccounts(ws.workspaceId);
 
   const ROLE_LABEL = {
     OWNER: 'responsável pelo espaço',
@@ -29,39 +33,90 @@ export default function WorkspaceHomePage() {
         </p>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Link href={`/w/${ws.workspaceId}/workspace`}>
-          <Card className="hover:border-primary/40 h-full transition">
-            <CardTitle className="flex items-center gap-2">
-              <Users className="size-4" />
-              Membros e convites
-            </CardTitle>
+      {accounts.data && (
+        <Card className="flex flex-wrap items-baseline justify-between gap-2">
+          <div>
+            <CardTitle>Patrimônio</CardTitle>
             <CardDescription className="mt-1">
-              Quem tem acesso a este espaço, com qual papel.
+              {accounts.data.accounts.length === 0
+                ? 'Cadastre uma conta para começar a acompanhar.'
+                : `Soma de ${accounts.data.accounts.filter((a) => a.includeInTotal).length} conta(s).`}
             </CardDescription>
-          </Card>
-        </Link>
+          </div>
+          <p
+            className={`text-2xl font-semibold tabular-nums ${
+              accounts.data.totals.netWorthCents < 0 ? 'text-expense' : ''
+            }`}
+          >
+            {formatCents(accounts.data.totals.netWorthCents, ws.currency)}
+          </p>
+        </Card>
+      )}
 
-        <Link href="/configuracoes">
-          <Card className="hover:border-primary/40 h-full transition">
-            <CardTitle className="flex items-center gap-2">
-              <Settings2 className="size-4" />
-              Sua conta
-            </CardTitle>
-            <CardDescription className="mt-1">
-              Perfil, senha e dispositivos conectados.
-            </CardDescription>
-          </Card>
-        </Link>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Tile
+          href={`/w/${ws.workspaceId}/transacoes`}
+          icon={Receipt}
+          title="Lançamentos"
+          description="Registrar o que entrou e o que saiu, e achar qualquer coisa depois."
+        />
+        <Tile
+          href={`/w/${ws.workspaceId}/contas`}
+          icon={Wallet}
+          title="Contas"
+          description="Saldo por conta, acerto com o banco e evolução no tempo."
+        />
+        <Tile
+          href={`/w/${ws.workspaceId}/categorias`}
+          icon={Tags}
+          title="Categorias e etiquetas"
+          description="Como os seus gastos são classificados."
+        />
+        <Tile
+          href={`/w/${ws.workspaceId}/workspace`}
+          icon={Users}
+          title="Membros e convites"
+          description="Quem tem acesso a este espaço, com qual papel."
+        />
+        <Tile
+          href="/configuracoes"
+          icon={Settings2}
+          title="Sua conta"
+          description="Perfil, senha e dispositivos conectados."
+        />
       </div>
 
       <Card>
         <CardTitle>O que vem a seguir</CardTitle>
         <CardDescription className="mt-1">
-          Etapa 3: contas, categorias e transações — o núcleo financeiro. É quando este espaço passa
-          a ter saldo.
+          Etapa 4: planejamento — dizer o que <em>vai</em> acontecer e acertar as contas com a
+          realidade mês a mês.
         </CardDescription>
       </Card>
     </div>
+  );
+}
+
+function Tile({
+  href,
+  icon: Icon,
+  title,
+  description,
+}: {
+  href: string;
+  icon: React.ComponentType<{ className?: string }>;
+  title: string;
+  description: string;
+}) {
+  return (
+    <Link href={href}>
+      <Card className="hover:border-primary/40 h-full transition">
+        <CardTitle className="flex items-center gap-2">
+          <Icon className="size-4" />
+          {title}
+        </CardTitle>
+        <CardDescription className="mt-1">{description}</CardDescription>
+      </Card>
+    </Link>
   );
 }

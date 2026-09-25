@@ -38,7 +38,7 @@ O `schema.prisma` entra **completo na etapa 1**, com todas as tabelas da §8 e u
 
 - [x] 1 · Fundação — **concluída**
 - [x] 2 · Identidade + Workspaces — **concluída**
-- [ ] 3 · Contas + Transações
+- [x] 3 · Contas + Transações — **concluída**
 - [ ] 4 · Planejamento
 - [ ] 5 · Previsão + Poupança + Metas
 - [ ] 6 · Notificações + SSE
@@ -194,18 +194,43 @@ Telas de admin (etapa 10) — nesta etapa só o campo `role=ADMIN` existe.
 
 ### Critério de aceite
 
-- [ ] Transferência é **um** registro com duas pernas; não aparece como receita nem despesa em nenhum relatório (UC-048)
-- [ ] Saldo ignora transação anterior à `initialBalanceDate` (UC-030) — teste de integração
-- [ ] Saldo só conta `CLEARED`; `PENDING` aparece apenas no projetado (UC-050)
-- [ ] Conta com transação não pode ser apagada, só arquivada (UC-034)
-- [ ] Reconciliar cria **uma** transação de ajuste com a diferença exata; diferença zero não cria nada (UC-037)
-- [ ] Apagar categoria em uso sem `moveTo` → 409 informando quantos registros dependem (UC-042)
-- [ ] Repetir o `POST` com o mesmo `Idempotency-Key` e mesmo corpo devolve a resposta original; corpo diferente → 409 (UC-059)
-- [ ] Toda escrita gera `AuditLog` e `Outbox` **na mesma transação** — teste de integração
+- [x] Transferência é **um** registro com duas pernas; não aparece como receita nem despesa em nenhum relatório (UC-048)
+- [x] Saldo ignora transação anterior à `initialBalanceDate` (UC-030) — teste de integração
+- [x] Saldo só conta `CLEARED`; `PENDING` aparece apenas no projetado (UC-050)
+- [x] Conta com transação não pode ser apagada, só arquivada (UC-034)
+- [x] Reconciliar cria **uma** transação de ajuste com a diferença exata; diferença zero não cria nada (UC-037)
+- [x] Apagar categoria em uso sem `moveTo` → 409 informando quantos registros dependem (UC-042)
+- [x] Repetir o `POST` com o mesmo `Idempotency-Key` e mesmo corpo devolve a resposta original; corpo diferente → 409 (UC-059)
+- [x] Toda escrita gera `AuditLog` e `Outbox` **na mesma transação** — teste de integração
 
 ### Pendências assumidas
 
-Conta do tipo `CREDIT_CARD` pode ser criada, mas **lançar nela fica bloqueado com mensagem clara até a etapa 8**, porque a resolução de fatura mora lá. Isso evita transação de cartão sem `invoiceId`.
+Conta do tipo `CREDIT_CARD` pode ser criada, mas **lançar nela fica bloqueado com mensagem clara até a etapa 8**, porque a resolução de fatura mora lá. Isso evita transação de cartão sem `invoiceId`. Verificado: a conta é criada com fechamento e vencimento, e o lançamento responde 409 citando a etapa 8.
+
+### Resultado (concluída)
+
+Tudo verde: `pnpm lint`, `pnpm typecheck` (17 tarefas), `pnpm test` (17 tarefas — **32 testes de integração novos** contra Postgres de verdade, além dos 26 unitários de `computeBalance` e das regras de forma) e `pnpm build` (10 pacotes). O fluxo inteiro foi percorrido duas vezes: uma pela API, pelo proxy do Next, e outra **no Chrome**, com sessão, 61 lançamentos e nenhum erro de console.
+
+**Duas decisões de modelagem que valem para as próximas etapas:**
+
+| O que apareceu                                                                                                                                            | Decisão                                                                                                                                                                                                                                                                                                                                                    |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| O saldo precisa do corte por conta (`date >= initialBalanceDate`), que o `groupBy` do Prisma não expressa — ele não compara colunas de tabelas diferentes | Uma consulta crua com `FILTER (WHERE …)` agrega os oito totais de todas as contas de uma vez, e o **sinal** é aplicado por `balanceFromBuckets` no `domain`. O SQL agrupa; o domínio decide o sinal. É o que impede a fórmula de existir em dois lugares.                                                                                                  |
+| Os três eventos de transação precisavam servir tanto ao registro único quanto ao lote, que gera **um** evento (UC-054)                                    | Um payload só, sempre com `transactionIds: []`, mais `accountIds`, `categoryIds` e `months`. Se o evento de um registro tivesse `transactionId` e o do lote `transactionIds`, todo consumer trataria dois formatos do mesmo assunto para sempre. Os campos derivados são o que o alerta de orçamento da etapa 7 precisa para recalcular sem reler o banco. |
+
+**Três defeitos encontrados ao usar a aplicação, que os testes não pegariam:**
+
+| Defeito                                                                                                                                              | Por que passou pelos testes                                                                                                                                                                                              |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **O filtro de faixa de valor respondia 422.** `minCents` e `maxCents` chegam da URL como texto, e o schema era `z.number()` sem coerção.             | Os testes de integração chamam `listTransactions` com números já tipados — eles não passam pelo HTTP. A correção criou `centsQuerySchema` em `@fina/contracts`, ao lado do `z.coerce` que `page` e `pageSize` já usavam. |
+| **Dois cabeçalhos empilhados em toda tela autenticada.** O `AppShell` estava no layout raiz (herança da etapa 1) e também em `(app)/layout.tsx`.     | Nenhuma asserção olha para a página inteira; o `curl` só via 200. Apareceu na primeira captura de tela. A casca desceu para `(app)/`, e a tela de login parou de ganhar um cabeçalho que não leva a lugar nenhum.        |
+| **O seletor de espaço dizia "Escolher espaço" com um espaço aberto.** Ele lia o `WorkspaceProvider`, que só existe ABAIXO dele na árvore de layouts. | Mesma razão. Agora o espaço atual sai da URL, que é onde ele de fato está (§11).                                                                                                                                         |
+
+**Sobre verificar com o browser.** `curl` não alcança estas telas: os dados só chegam no cliente, então o HTML do servidor é só "Carregando…". A verificação desta etapa usou um Chrome headless dirigido por script, conferindo conteúdo renderizado, console limpo, ausência de resposta >= 400 e as interações — atalho `N`, criação pelo formulário, filtro indo para a URL e sobrevivendo ao reload, seleção em lote, gráfico de evolução. **Isto reforça a proposta de antecipar o Playwright**, hoje na etapa 10: a partir daqui, toda etapa tem tela com estado, e conferir na mão não escala.
+
+### Fora do escopo
+
+Lançar em conta de cartão (etapa 8), parcelamento (etapa 8), anexos (etapa 10), regras de categorização automática (UC-044 e UC-045, que só têm uso na importação da etapa 9) e um módulo de auditoria próprio — o histórico é servido por `GET …/transactions/:id/history`, que é o que a §10 especifica.
 
 ---
 

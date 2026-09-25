@@ -14,6 +14,7 @@ import { OutboxRelayService } from './events/outbox-relay.service';
 import { HealthModule } from './modules/health/health.module';
 import { SystemModule } from './modules/system/system.module';
 import { IdentityModule } from './modules/auth/auth.module';
+import { FinanceModule } from './modules/finance/finance.module';
 
 /**
  * Infraestrutura compartilhada por todos os módulos de negócio.
@@ -52,6 +53,7 @@ export class InfraModule {}
     HealthModule,
     SystemModule,
     IdentityModule,
+    FinanceModule,
   ],
   providers: [
     // A ORDEM AQUI É O PIPELINE DA §10.1. No Nest:

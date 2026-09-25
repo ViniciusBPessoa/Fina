@@ -1,18 +1,26 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import { Check, ChevronDown, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { useWorkspaces } from '@/features/workspaces/api';
-import { useOptionalWorkspace } from '@/providers/workspace-provider';
 import { cn } from '@/lib/utils';
 
-/** UC-015. Trocar de espaço é navegar: o destino é `/w/{id}`. */
+/**
+ * UC-015. Trocar de espaço é navegar: o destino é `/w/{id}`.
+ *
+ * O espaço atual sai da URL, e não do `WorkspaceProvider`: o seletor vive no
+ * cabeçalho, que está ACIMA de `/w/[wsId]` na árvore de layouts, e lá o
+ * contexto ainda não existe. Lendo o contexto, ele mostrava "Escolher espaço"
+ * mesmo com um espaço aberto na tela.
+ */
 export function WorkspaceSwitcher() {
   const router = useRouter();
-  const current = useOptionalWorkspace();
+  const params = useParams<{ wsId?: string }>();
   const { data: workspaces } = useWorkspaces();
   const [open, setOpen] = useState(false);
+
+  const current = workspaces?.find((w) => w.id === params?.wsId) ?? null;
 
   if (!workspaces || workspaces.length === 0) return null;
 
@@ -48,11 +56,11 @@ export function WorkspaceSwitcher() {
                 }}
                 className={cn(
                   'hover:bg-accent flex w-full items-center justify-between px-3 py-2 text-left text-sm',
-                  ws.id === current?.workspaceId && 'bg-accent/50',
+                  ws.id === current?.id && 'bg-accent/50',
                 )}
               >
                 <span className="truncate">{ws.name}</span>
-                {ws.id === current?.workspaceId && <Check className="size-4 shrink-0" />}
+                {ws.id === current?.id && <Check className="size-4 shrink-0" />}
               </button>
             ))}
 

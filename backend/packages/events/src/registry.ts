@@ -104,6 +104,31 @@ export const InvitationCreated = defineEvent(
   }),
 );
 
+// ------------------------------------------------ etapa 3: financeiro
+//
+// UM formato para os três eventos de transação, e com LISTA de ids mesmo no
+// caso de um registro só. O motivo está no UC-054: a operação em lote gera um
+// evento único, não um por item. Se o evento de uma transação tivesse
+// `transactionId` e o de lote `transactionIds`, todo consumer teria que tratar
+// dois formatos do mesmo assunto para sempre.
+//
+// Os campos derivados (`accountIds`, `categoryIds`, `months`) existem para o
+// consumer de orçamento da etapa 7: com eles ele sabe o que recalcular sem
+// precisar reler a transação no banco.
+const transactionChange = z.object({
+  transactionIds: z.array(z.string().uuid()).min(1),
+  accountIds: z.array(z.string().uuid()).default([]),
+  categoryIds: z.array(z.string().uuid()).default([]),
+  /** Meses de competência tocados, no formato `YYYY-MM`. */
+  months: z.array(z.string()).default([]),
+  /** `true` quando veio de uma operação em lote (UC-054). */
+  bulk: z.boolean().default(false),
+});
+
+export const TransactionCreated = defineEvent('transaction.created', 'ws', transactionChange);
+export const TransactionUpdated = defineEvent('transaction.updated', 'ws', transactionChange);
+export const TransactionDeleted = defineEvent('transaction.deleted', 'ws', transactionChange);
+
 /**
  * Todos os eventos conhecidos. O worker usa para validar, o admin para listar.
  * Cada etapa registra os seus aqui.
@@ -113,6 +138,9 @@ export const EVENTS = {
   UserRegistered,
   PasswordResetRequested,
   InvitationCreated,
+  TransactionCreated,
+  TransactionUpdated,
+  TransactionDeleted,
 } as const;
 
 export type KnownEvent = (typeof EVENTS)[keyof typeof EVENTS];

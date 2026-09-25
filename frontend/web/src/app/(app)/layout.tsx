@@ -6,12 +6,17 @@
  * A sessão é verificada aqui, e não em cada página: `useMe` falhando significa
  * que o cookie não vale mais. O `middleware.ts` já barrou quem não tem cookie
  * nenhum; este é o caso do cookie presente mas inválido.
+ *
+ * A navegação é montada a partir do `wsId` da URL. Fora de um espaço — na
+ * criação de workspace, nas configurações da conta — ela some, porque os
+ * destinos dela não existiriam.
  */
 
-import { useRouter } from 'next/navigation';
-import { useEffect } from 'react';
+import { useParams, useRouter } from 'next/navigation';
+import { useEffect, useMemo } from 'react';
+import { Home, Receipt, Tags, Wallet } from 'lucide-react';
 import { useMe } from '@/features/auth/api';
-import { AppShell } from '@/components/app-shell';
+import { AppShell, type NavItem } from '@/components/app-shell';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { UserMenu } from '@/components/user-menu';
 import { WorkspaceSwitcher } from '@/components/workspace-switcher';
@@ -19,6 +24,19 @@ import { WorkspaceSwitcher } from '@/components/workspace-switcher';
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const me = useMe();
+  const params = useParams<{ wsId?: string }>();
+
+  const nav = useMemo<NavItem[]>(() => {
+    const wsId = params?.wsId;
+    if (!wsId) return [];
+
+    return [
+      { href: `/w/${wsId}`, label: 'Início', icon: Home },
+      { href: `/w/${wsId}/transacoes`, label: 'Lançamentos', icon: Receipt },
+      { href: `/w/${wsId}/contas`, label: 'Contas', icon: Wallet },
+      { href: `/w/${wsId}/categorias`, label: 'Categorias', icon: Tags },
+    ];
+  }, [params?.wsId]);
 
   useEffect(() => {
     if (me.isError) router.replace('/login');
@@ -36,6 +54,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
   return (
     <AppShell
+      nav={nav}
       header={
         <>
           <div className="flex items-center gap-3">

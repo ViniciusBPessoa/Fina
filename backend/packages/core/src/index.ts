@@ -18,3 +18,11 @@ export * from './workspaces/seed-categories';
 export * from './workspaces/workspaces';
 export * from './workspaces/invitations';
 export * from './workspaces/export';
+
+// financeiro: contas, categorias, etiquetas e lançamentos (UC-030 a UC-059)
+export * from './finance/db-dates';
+export * from './finance/transaction-events';
+export * from './finance/accounts';
+export * from './finance/categories';
+export * from './finance/tags';
+export * from './finance/transactions';

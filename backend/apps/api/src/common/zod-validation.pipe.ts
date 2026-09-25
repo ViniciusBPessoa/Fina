@@ -6,19 +6,27 @@
  */
 
 import { Injectable, type ArgumentMetadata, type PipeTransform } from '@nestjs/common';
-import type { ZodSchema } from 'zod';
+import type { ZodType, ZodTypeDef } from 'zod';
 
+/**
+ * Os dois parâmetros de tipo não são cerimônia: um schema com `.default()`,
+ * `.transform()` ou `z.coerce` tem entrada DIFERENTE da saída — a query
+ * `?page=2` chega como texto e sai como número. Amarrar os dois no mesmo tipo
+ * faria justamente os schemas mais úteis pararem de compilar.
+ */
 @Injectable()
-export class ZodValidationPipe<T> implements PipeTransform<unknown, T> {
-  constructor(private readonly schema: ZodSchema<T>) {}
+export class ZodValidationPipe<TOut, TIn = unknown> implements PipeTransform<unknown, TOut> {
+  constructor(private readonly schema: ZodType<TOut, ZodTypeDef, TIn>) {}
 
-  transform(value: unknown, _metadata: ArgumentMetadata): T {
+  transform(value: unknown, _metadata: ArgumentMetadata): TOut {
     // O ZodError é convertido em 422 com a lista de campos pelo filtro global
     return this.schema.parse(value);
   }
 }
 
 /** Açúcar para usar direto no parâmetro: `@Body(zodBody(schema))`. */
-export function zodBody<T>(schema: ZodSchema<T>): ZodValidationPipe<T> {
+export function zodBody<TOut, TIn>(
+  schema: ZodType<TOut, ZodTypeDef, TIn>,
+): ZodValidationPipe<TOut, TIn> {
   return new ZodValidationPipe(schema);
 }

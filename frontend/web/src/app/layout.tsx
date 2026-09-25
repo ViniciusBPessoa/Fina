@@ -1,7 +1,5 @@
 import type { Metadata } from 'next';
 import { Providers } from '@/providers';
-import { AppShell } from '@/components/app-shell';
-import { ThemeToggle } from '@/components/theme-toggle';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -10,11 +8,13 @@ export const metadata: Metadata = {
 };
 
 /**
- * O shell da aplicação. Server Component: só estrutura.
+ * A raiz da aplicação: `<html>`, tema e providers. Nada de casca.
  *
- * A navegação chega vazia na etapa 1 — não há para onde ir antes de existir
- * workspace. A etapa 2 passa os itens e o seletor de workspace para o
- * `AppShell`, sem mexer neste arquivo.
+ * A casca com cabeçalho e navegação mora em `(app)/layout.tsx`, porque só faz
+ * sentido para quem está autenticado — e `(auth)/layout.tsx` tem a sua própria,
+ * centrada e sem navegação. Quando o `AppShell` estava AQUI, ele aparecia nos
+ * dois grupos de rota: a tela de login ganhava um cabeçalho que não leva a
+ * lugar nenhum, e as telas internas ficavam com dois cabeçalhos empilhados.
  */
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -29,18 +29,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
       </head>
       <body>
-        <Providers>
-          <AppShell
-            header={
-              <>
-                <span className="font-semibold tracking-tight">Fina</span>
-                <ThemeToggle />
-              </>
-            }
-          >
-            {children}
-          </AppShell>
-        </Providers>
+        <Providers>{children}</Providers>
       </body>
     </html>
   );
