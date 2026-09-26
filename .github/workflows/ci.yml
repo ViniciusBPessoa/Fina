@@ -56,6 +56,12 @@ jobs:
       # Aplica o schema no banco de testes
       - run: pnpm --filter @fina/db exec prisma migrate deploy
 
+      # O hook de pre-commit só formata o que está no stage, então arquivo que
+      # ninguém toca nunca passa pelo Prettier: o repositório tinha 30 arquivos
+      # fora do padrão sem que nada acusasse. Checar aqui é o que impede a
+      # divergência de voltar.
+      - run: pnpm format:check
+
       # A regra de dependência da §4.3 é verificada aqui. Front importando back,
       # Prisma fora do core ou I/O no domain quebram o build, não a revisão.
       - run: pnpm lint

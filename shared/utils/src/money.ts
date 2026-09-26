@@ -59,8 +59,7 @@ export function parseAmountToCents(input: string | number): number {
     throw new MoneyError(`Valor inválido: "${input}"`);
   }
 
-  const cents =
-    Number(intPart || '0') * 100 + Number(fracPart.padEnd(2, '0').slice(0, 2) || '0');
+  const cents = Number(intPart || '0') * 100 + Number(fracPart.padEnd(2, '0').slice(0, 2) || '0');
 
   return negative ? -cents : cents;
 }

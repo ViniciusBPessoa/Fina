@@ -23,11 +23,7 @@ import {
   type NatsConnection,
   type Subscription,
 } from 'nats';
-import {
-  decodeEnvelope,
-  encodeEnvelope,
-  type EventEnvelope,
-} from './envelope';
+import { decodeEnvelope, encodeEnvelope, type EventEnvelope } from './envelope';
 import { STREAM_NAME, STREAM_WILDCARD, dlqSubject } from './subjects';
 
 export interface BusOptions {

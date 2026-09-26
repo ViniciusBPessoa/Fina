@@ -24,7 +24,9 @@ export function ThemeToggle() {
           aria-pressed={theme === value}
           className={cn(
             'rounded p-1.5 transition',
-            theme === value ? 'bg-accent text-accent-foreground' : 'text-muted-foreground hover:bg-accent',
+            theme === value
+              ? 'bg-accent text-accent-foreground'
+              : 'text-muted-foreground hover:bg-accent',
           )}
         >
           <Icon className="size-4" />

@@ -83,7 +83,9 @@ async function main(): Promise<void> {
     console.warn(`· ${ws.name}: ${created} categorias criadas`);
   }
 
-  console.warn(total === 0 ? 'nada a fazer, tudo já estava semeado' : `${total} categorias criadas`);
+  console.warn(
+    total === 0 ? 'nada a fazer, tudo já estava semeado' : `${total} categorias criadas`,
+  );
 }
 
 main()

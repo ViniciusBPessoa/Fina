@@ -123,7 +123,10 @@ export function financialMonthRange(
   const { year, month, day } = partsOf(date);
   const startDay = clampDayToMonth(year, month, monthStartDay);
 
-  const start = day >= startDay ? toISODate(year, month, startDay) : addMonths(toISODate(year, month, monthStartDay), -1);
+  const start =
+    day >= startDay
+      ? toISODate(year, month, startDay)
+      : addMonths(toISODate(year, month, monthStartDay), -1);
 
   const startParts = partsOf(start);
   const nextStart = addMonths(toISODate(startParts.year, startParts.month, monthStartDay), 1);

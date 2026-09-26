@@ -26,13 +26,7 @@ export function roleAtLeast(actual: WorkspaceRole, required: WorkspaceRole): boo
   return WORKSPACE_ROLE_RANK[actual] >= WORKSPACE_ROLE_RANK[required];
 }
 
-export const AccountType = z.enum([
-  'CHECKING',
-  'SAVINGS',
-  'CASH',
-  'INVESTMENT',
-  'CREDIT_CARD',
-]);
+export const AccountType = z.enum(['CHECKING', 'SAVINGS', 'CASH', 'INVESTMENT', 'CREDIT_CARD']);
 export type AccountType = z.infer<typeof AccountType>;
 
 export const CategoryType = z.enum(['INCOME', 'EXPENSE']);

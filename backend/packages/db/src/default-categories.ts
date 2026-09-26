@@ -57,9 +57,19 @@ export const DEFAULT_CATEGORIES: DefaultCategory[] = [
     essential: true,
     children: [
       { name: 'Combustível', type: 'EXPENSE', nature: 'VARIABLE', essential: true },
-      { name: 'Transporte público e aplicativos', type: 'EXPENSE', nature: 'VARIABLE', essential: true },
+      {
+        name: 'Transporte público e aplicativos',
+        type: 'EXPENSE',
+        nature: 'VARIABLE',
+        essential: true,
+      },
       { name: 'Manutenção do veículo', type: 'EXPENSE', nature: 'OCCASIONAL', essential: true },
-      { name: 'IPVA, licenciamento e seguro', type: 'EXPENSE', nature: 'OCCASIONAL', essential: true },
+      {
+        name: 'IPVA, licenciamento e seguro',
+        type: 'EXPENSE',
+        nature: 'OCCASIONAL',
+        essential: true,
+      },
     ],
   },
   {
@@ -139,7 +149,13 @@ export const DEFAULT_CATEGORIES: DefaultCategory[] = [
  */
 export const SYSTEM_CATEGORIES: DefaultCategory[] = [
   { name: 'Ajuste de saldo', type: 'INCOME', isSystem: true },
-  { name: 'Ajuste de saldo', type: 'EXPENSE', nature: 'OCCASIONAL', essential: true, isSystem: true },
+  {
+    name: 'Ajuste de saldo',
+    type: 'EXPENSE',
+    nature: 'OCCASIONAL',
+    essential: true,
+    isSystem: true,
+  },
   { name: 'Sem categoria', type: 'INCOME', isSystem: true },
   { name: 'Sem categoria', type: 'EXPENSE', nature: 'VARIABLE', essential: false, isSystem: true },
 ];

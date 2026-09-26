@@ -8,6 +8,7 @@
  */
 
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
+import { today } from '@fina/utils';
 import {
   archiveAccount,
   bulkTransactions,
@@ -547,7 +548,14 @@ describe('UC-051 · UC-052 · UC-053 — apagar, restaurar e repetir', () => {
 
     expect(copia.id).not.toBe(s.tx.id);
     expect(copia.amountCents).toBe(s.tx.amountCents);
-    expect(copia.date).toBe(new Date().toISOString().slice(0, 10));
+
+    // A data da cópia é HOJE no fuso da aplicação, não em UTC. A diferença só
+    // aparece à noite no Brasil: às 22h do dia 25 em UTC-3 já é dia 26 em UTC,
+    // e um `new Date().toISOString().slice(0, 10)` aqui fazia o teste falhar
+    // sozinho depois das 21h. O original é de fevereiro, então a comparação
+    // abaixo ainda prova o que importa: a cópia não herdou a data.
+    expect(copia.date).toBe(today());
+    expect(copia.date).not.toBe(s.tx.date);
   });
 });
 

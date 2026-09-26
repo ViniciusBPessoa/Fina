@@ -1,11 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Interval } from '@nestjs/schedule';
-import {
-  claimPendingOutbox,
-  markOutboxFailed,
-  markOutboxPublished,
-  withJobLock,
-} from '@fina/core';
+import { claimPendingOutbox, markOutboxFailed, markOutboxPublished, withJobLock } from '@fina/core';
 import { PrismaService } from '../common/prisma.service';
 import { NatsService } from '../common/nats.service';
 

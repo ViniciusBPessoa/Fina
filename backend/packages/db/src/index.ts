@@ -31,10 +31,7 @@ let singleton: PrismaClient | undefined;
 export function getPrisma(): PrismaClient {
   if (!singleton) {
     singleton = new PrismaClient({
-      log:
-        process.env.NODE_ENV === 'production'
-          ? ['warn', 'error']
-          : ['warn', 'error'],
+      log: process.env.NODE_ENV === 'production' ? ['warn', 'error'] : ['warn', 'error'],
     });
   }
   return singleton;

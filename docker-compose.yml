@@ -9,11 +9,11 @@ services:
       POSTGRES_PASSWORD: fina
       POSTGRES_DB: fina
     ports:
-      - "5432:5432"
+      - '5432:5432'
     volumes:
       - fina_pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U fina"]
+      test: ['CMD-SHELL', 'pg_isready -U fina']
       interval: 5s
       timeout: 3s
       retries: 10
@@ -21,14 +21,14 @@ services:
   nats:
     image: nats:2.10-alpine
     container_name: fina-nats
-    command: ["-js", "-sd", "/data", "-m", "8222"]
+    command: ['-js', '-sd', '/data', '-m', '8222']
     ports:
-      - "4222:4222"
-      - "8222:8222"
+      - '4222:4222'
+      - '8222:8222'
     volumes:
       - fina_nats:/data
     healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://localhost:8222/healthz"]
+      test: ['CMD', 'wget', '-qO-', 'http://localhost:8222/healthz']
       interval: 5s
       timeout: 3s
       retries: 10
@@ -37,8 +37,8 @@ services:
     image: axllent/mailpit
     container_name: fina-mailpit
     ports:
-      - "8025:8025"
-      - "1025:1025"
+      - '8025:8025'
+      - '1025:1025'
 
 volumes:
   fina_pgdata:

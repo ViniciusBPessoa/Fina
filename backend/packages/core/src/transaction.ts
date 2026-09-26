@@ -9,10 +9,7 @@
 import type { PrismaTx } from '@fina/db';
 import type { Ctx, TxCtx } from './ctx';
 
-export async function withTransaction<T>(
-  ctx: Ctx,
-  fn: (txCtx: TxCtx) => Promise<T>,
-): Promise<T> {
+export async function withTransaction<T>(ctx: Ctx, fn: (txCtx: TxCtx) => Promise<T>): Promise<T> {
   return ctx.prisma.$transaction(async (tx: PrismaTx) => fn({ ...ctx, tx }));
 }
 

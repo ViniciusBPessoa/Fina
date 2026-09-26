@@ -89,9 +89,13 @@ describe('registry', () => {
 
 describe('envelope', () => {
   it('ida e volta preserva o conteúdo', () => {
-    const envelope = createEnvelope('fina.sys.ping', { message: 'oi', origin: 'api' }, {
-      requestId: 'req-1',
-    });
+    const envelope = createEnvelope(
+      'fina.sys.ping',
+      { message: 'oi', origin: 'api' },
+      {
+        requestId: 'req-1',
+      },
+    );
     const roundTrip = decodeEnvelope(encodeEnvelope(envelope));
     expect(roundTrip).toEqual(envelope);
   });

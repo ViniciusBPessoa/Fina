@@ -74,7 +74,21 @@ describe('invariantes do schema que o Prisma não declara', () => {
 
   it('datas de negócio são @db.Date, não DateTime com hora', () => {
     // `date` em Transaction, `deadline` em Goal, `month` em Budget, etc.
-    for (const campo of ['date', 'deadline', 'month', 'startDate', 'endDate', 'closingDate', 'dueDate', 'referenceMonth', 'occurrenceDate', 'newDate', 'startMonth', 'initialBalanceDate', 'plannedDate']) {
+    for (const campo of [
+      'date',
+      'deadline',
+      'month',
+      'startDate',
+      'endDate',
+      'closingDate',
+      'dueDate',
+      'referenceMonth',
+      'occurrenceDate',
+      'newDate',
+      'startMonth',
+      'initialBalanceDate',
+      'plannedDate',
+    ]) {
       const linhas = [...schema.matchAll(new RegExp(`^\\s*${campo}\\s+DateTime\\??.*$`, 'gm'))];
       for (const [linha] of linhas) {
         expect(linha, `${campo} precisa de @db.Date`).toContain('@db.Date');

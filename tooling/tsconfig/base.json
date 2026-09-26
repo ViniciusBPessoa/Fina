@@ -3,9 +3,7 @@
   "display": "Fina — base",
   "compilerOptions": {
     "target": "ES2023",
-    "lib": [
-      "ES2023"
-    ],
+    "lib": ["ES2023"],
     "module": "commonjs",
     "moduleResolution": "node",
     "strict": true,
