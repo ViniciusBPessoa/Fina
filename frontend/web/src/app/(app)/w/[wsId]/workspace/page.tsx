@@ -14,6 +14,7 @@ import { useState } from 'react';
 import { Copy, Trash2, UserMinus } from 'lucide-react';
 import type { WorkspaceRole } from '@fina/contracts';
 import { ApiError } from '@/lib/api-client';
+import { plural } from '@/lib/format';
 import { useMe } from '@/features/auth/api';
 import {
   useCancelInvitation,
@@ -74,7 +75,7 @@ export default function WorkspaceSettingsPage() {
         <div>
           <CardTitle>Membros</CardTitle>
           <CardDescription className="mt-1">
-            {members.data?.length ?? 0} pessoa(s) com acesso.
+            {plural(members.data?.length ?? 0, 'pessoa', 'pessoas')} com acesso.
           </CardDescription>
         </div>
 

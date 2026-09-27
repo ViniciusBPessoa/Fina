@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { Receipt, Settings2, Tags, Users, Wallet } from 'lucide-react';
 import { useWorkspace } from '@/providers/workspace-provider';
-import { formatCents } from '@/lib/format';
+import { formatCents, plural } from '@/lib/format';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { useAccounts } from '@/features/accounts/api';
 
@@ -40,7 +40,7 @@ export default function WorkspaceHomePage() {
             <CardDescription className="mt-1">
               {accounts.data.accounts.length === 0
                 ? 'Cadastre uma conta para começar a acompanhar.'
-                : `Soma de ${accounts.data.accounts.filter((a) => a.includeInTotal).length} conta(s).`}
+                : `Soma de ${plural(accounts.data.accounts.filter((a) => a.includeInTotal).length, 'conta', 'contas')}.`}
             </CardDescription>
           </div>
           <p

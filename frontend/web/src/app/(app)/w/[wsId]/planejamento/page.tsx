@@ -82,7 +82,16 @@ export default function PlanningPage() {
   );
 
   const firstMonth = start ?? currentMonth();
-  const compareMonth = month ?? addMonthsToKey(currentMonth(), -1);
+  /**
+   * A comparação abre no mês CORRENTE, não no anterior.
+   *
+   * O mês anterior é o recorte mais justo — ele já fechou, então previsto e
+   * realizado são comparáveis de verdade. Mas a pergunta que se faz olhando
+   * esta tela é "estou dentro do previsto ESTE mês?", e abrir no mês passado
+   * fazia quem acabou de cadastrar os previstos cair direto num "nada estava
+   * previsto", que parece defeito. O mês anterior continua a um clique.
+   */
+  const compareMonth = month ?? currentMonth();
 
   const months = useMemo(() => monthSequence(firstMonth, MONTHS_VISIBLE), [firstMonth]);
   const range = useMemo(
