@@ -34,6 +34,15 @@
   --expense: oklch(0.58 0.18 25);
   --warning: oklch(0.72 0.15 75);
 
+  /* A rampa da previsão (etapa 5). Os três cenários são uma escala ORDINAL de
+     uma coisa só — conservador, esperado, otimista —, não três categorias. Por
+     isso é um matiz (o mesmo do --primary) em três claridades, e não três
+     cores: a ordem fica legível mesmo sem a legenda. Validada nos dois modos
+     para claridade monótona, degrau visível e contraste contra a superfície. */
+  --forecast-low: oklch(0.72 0.11 250);
+  --forecast-mid: oklch(0.55 0.16 250);
+  --forecast-high: oklch(0.42 0.15 250);
+
   --radius: 0.625rem;
 }
 
@@ -54,6 +63,13 @@
   --income: oklch(0.72 0.15 155);
   --expense: oklch(0.7 0.17 25);
   --warning: oklch(0.79 0.15 75);
+
+  /* No escuro a rampa é ESCOLHIDA, não invertida: sobre fundo escuro a ordem
+     útil vai de menos para mais claro, e os três degraus foram revalidados
+     contra o --card escuro. */
+  --forecast-low: oklch(0.62 0.12 250);
+  --forecast-mid: oklch(0.68 0.15 250);
+  --forecast-high: oklch(0.8 0.11 250);
 }
 
 @theme inline {
@@ -73,6 +89,9 @@
   --color-income: var(--income);
   --color-expense: var(--expense);
   --color-warning: var(--warning);
+  --color-forecast-low: var(--forecast-low);
+  --color-forecast-mid: var(--forecast-mid);
+  --color-forecast-high: var(--forecast-high);
   --radius-lg: var(--radius);
   --radius-md: calc(var(--radius) - 2px);
   --radius-sm: calc(var(--radius) - 4px);

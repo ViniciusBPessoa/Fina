@@ -26,3 +26,7 @@ export * from './transaction-rules';
 
 // etapa 4: ocorrências previstas
 export * from './planned';
+
+// etapa 5: previsão, poupança e metas
+export * from './forecast';
+export * from './goals';

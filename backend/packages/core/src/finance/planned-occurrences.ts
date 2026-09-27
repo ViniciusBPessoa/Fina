@@ -34,6 +34,7 @@ import { readSettings } from '../auth/profile';
 import { ConflictError, NotFoundError, requireWorkspace, type Ctx } from '../ctx';
 import { isUniqueViolation, withTransaction } from '../transaction';
 import { fromDbDate, toDbDate } from './db-dates';
+import { contributeToGoal } from './goals';
 import { emitOccurrenceConfirmed, emitOccurrenceReminder } from './planned-events';
 import { toSpec } from './planned-items';
 import { assertPostable } from './postable';
@@ -189,7 +190,7 @@ async function estimatesFor(
   return estimates;
 }
 
-interface Expansion {
+export interface Expansion {
   items: ItemRow[];
   /** Por item, as ocorrências já com situação e valor. */
   byItem: Map<string, ComputedOccurrence[]>;
@@ -200,11 +201,11 @@ interface Expansion {
 }
 
 /**
- * O núcleo compartilhado por tudo que lê ocorrências: a tela, o relatório e os
- * dois crons. Ter um caminho só é o que garante que o cron e a tela nunca
- * discordem sobre o que existe.
+ * O núcleo compartilhado por tudo que lê ocorrências: a tela, o relatório, os
+ * dois crons e a previsão da etapa 5. Ter um caminho só é o que garante que
+ * eles nunca discordem sobre o que existe.
  */
-async function expand(
+export async function expand(
   prisma: PrismaClient | PrismaTx,
   workspaceId: string,
   from: ISODate,
@@ -598,18 +599,21 @@ export async function confirmOccurrence(
       throw error;
     }
 
-    // UC-104: o aporte na meta nasce junto com a transação, na mesma escrita.
+    // UC-104: o aporte na meta nasce junto com a transação, na mesma escrita —
+    // e por `contributeToGoal`, não por um create solto, para que a conclusão
+    // da meta (UC-103) seja detectada também quando quem confirmou foi o cron.
     if (item.goalId) {
-      await tx.goalContribution.create({
-        data: {
-          id: uuidv7(),
-          goalId: item.goalId,
-          transactionId: id,
+      await contributeToGoal(
+        txCtx,
+        item.goalId,
+        {
           amountCents: input.amountCents,
-          date: toDbDate(paidDate),
+          date: paidDate,
           note: `Previsto: ${item.name}`,
+          transactionId: id,
         },
-      });
+        { automatic: options.automatic ?? false },
+      );
     }
 
     const month = paidDate.slice(0, 7);

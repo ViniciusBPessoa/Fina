@@ -50,4 +50,22 @@ export const queryKeys = {
     ['workspaces', wsId, 'planned', 'occurrences', range] as const,
   plannedVsActual: (wsId: string, month: string) =>
     ['workspaces', wsId, 'planned', 'vs-actual', month] as const,
+
+  // ------------------------------------------- previsão, poupança e metas
+  //
+  // `forecast` e `goals` são prefixos separados, mas quase tudo invalida os
+  // dois: um aporte muda a meta E o plano de poupança, e confirmar um previsto
+  // muda a previsão E possivelmente uma meta. Quem escreve invalida ambos.
+  forecast: (wsId: string) => ['workspaces', wsId, 'forecast'] as const,
+  forecastComparison: (wsId: string, months: number, from?: string) =>
+    ['workspaces', wsId, 'forecast', 'comparison', { months, from }] as const,
+  savingsPlan: (wsId: string) => ['workspaces', wsId, 'forecast', 'savings-plan'] as const,
+  savingsStatus: (wsId: string, months: number) =>
+    ['workspaces', wsId, 'forecast', 'savings-status', { months }] as const,
+
+  goals: (wsId: string) => ['workspaces', wsId, 'goals'] as const,
+  goalsList: (wsId: string, includeCompleted: boolean) =>
+    ['workspaces', wsId, 'goals', 'list', { includeCompleted }] as const,
+  goalProjection: (wsId: string, goalId: string) =>
+    ['workspaces', wsId, 'goals', goalId, 'projection'] as const,
 } as const;

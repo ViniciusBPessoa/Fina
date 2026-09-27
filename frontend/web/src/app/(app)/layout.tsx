@@ -14,7 +14,7 @@
 
 import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useMemo } from 'react';
-import { CalendarClock, Home, Receipt, Tags, Wallet } from 'lucide-react';
+import { CalendarClock, Target, TrendingUp, Home, Receipt, Tags, Wallet } from 'lucide-react';
 import { useMe } from '@/features/auth/api';
 import { AppShell, type NavItem } from '@/components/app-shell';
 import { ThemeToggle } from '@/components/theme-toggle';
@@ -34,6 +34,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       { href: `/w/${wsId}`, label: 'Início', icon: Home },
       { href: `/w/${wsId}/transacoes`, label: 'Lançamentos', icon: Receipt },
       { href: `/w/${wsId}/planejamento`, label: 'Planejamento', icon: CalendarClock },
+      { href: `/w/${wsId}/previsao`, label: 'Previsão', icon: TrendingUp },
+      { href: `/w/${wsId}/metas`, label: 'Metas', icon: Target },
       { href: `/w/${wsId}/contas`, label: 'Contas', icon: Wallet },
       { href: `/w/${wsId}/categorias`, label: 'Categorias', icon: Tags },
     ];

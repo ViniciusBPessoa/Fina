@@ -209,6 +209,64 @@ export const PlannedItemChanged = defineEvent(
 );
 
 /**
+ * A previsão de um workspace mostra mês negativo (UC-094).
+ *
+ * O cenário vai no payload porque "negativo no conservador" e "negativo no
+ * esperado" são notícias de gravidade muito diferente: a primeira é um aviso,
+ * a segunda é um problema. Quem escreve a notificação precisa saber qual das
+ * duas está entregando.
+ */
+export const ForecastNegativeBalance = defineEvent(
+  'forecast.negative_balance',
+  'ws',
+  z.object({
+    scenario: z.enum(['conservative', 'expected', 'optimistic']),
+    /** O primeiro mês que fecha negativo, `YYYY-MM`. */
+    month: z.string(),
+    closingBalanceCents: z.number().int(),
+    /** Quantos meses à frente o cron olhou. */
+    horizonMonths: z.number().int(),
+  }),
+);
+
+/** A sobra prevista não cobre o plano de poupança (UC-095). */
+export const ForecastSavingsAtRisk = defineEvent(
+  'forecast.savings_at_risk',
+  'ws',
+  z.object({
+    /** Primeiro mês em que o plano não fecha. */
+    month: z.string(),
+    targetCents: z.number().int(),
+    coveredCents: z.number().int(),
+    shortfallCents: z.number().int(),
+    /** As metas que ficam descobertas (UC-105). */
+    uncoveredGoalIds: z.array(z.string().uuid()),
+  }),
+);
+
+/**
+ * A meta bateu o alvo (UC-103).
+ *
+ * `automatic` distingue o aporte feito na tela do que veio junto com a
+ * confirmação de um previsto — inclusive pelo cron (UC-104). É a mesma regra
+ * de `planned.occurrence_confirmed`: quem agiu não precisa ser avisado do que
+ * acabou de fazer (§9.2).
+ */
+export const GoalCompleted = defineEvent(
+  'goal.completed',
+  'ws',
+  z.object({
+    goalId: z.string().uuid(),
+    goalName: z.string(),
+    targetCents: z.number().int(),
+    accumulatedCents: z.number().int(),
+    /** O aporte que fechou a meta. */
+    contributionId: z.string().uuid(),
+    automatic: z.boolean(),
+  }),
+);
+
+/**
  * Todos os eventos conhecidos. O worker usa para validar, o admin para listar.
  * Cada etapa registra os seus aqui.
  */
@@ -224,6 +282,9 @@ export const EVENTS = {
   PlannedOccurrenceDue,
   PlannedOccurrenceOverdue,
   PlannedItemChanged,
+  ForecastNegativeBalance,
+  ForecastSavingsAtRisk,
+  GoalCompleted,
 } as const;
 
 export type KnownEvent = (typeof EVENTS)[keyof typeof EVENTS];

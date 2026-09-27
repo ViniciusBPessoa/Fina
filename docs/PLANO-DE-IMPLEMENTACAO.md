@@ -40,7 +40,7 @@ O `schema.prisma` entra **completo na etapa 1**, com todas as tabelas da §8 e u
 - [x] 2 · Identidade + Workspaces — **concluída**
 - [x] 3 · Contas + Transações — **concluída**
 - [x] 4 · Planejamento — **concluída**
-- [ ] 5 · Previsão + Poupança + Metas
+- [x] 5 · Previsão + Poupança + Metas — **concluída**
 - [ ] 6 · Notificações + SSE
 - [ ] 7 · Orçamentos + Dashboard + Relatórios
 - [ ] 8 · Cartão
@@ -326,16 +326,44 @@ Tudo verde: `format:check`, `lint`, `typecheck` (17 tarefas), `test` (17 tarefas
 
 ### Critério de aceite
 
-- [ ] Cenário conservador usa só `CONFIRMED` e os valores mínimos; otimista inclui `UNCERTAIN` e os máximos (UC-090)
-- [ ] O primeiro mês negativo é apontado corretamente em cada cenário (UC-091)
-- [ ] Quando a sobra não cobre todas as metas, `savingsPlan` distribui por prioridade e diz **quais metas ficam descobertas** (UC-105)
-- [ ] Meta com prazo vencido não gera divisão por zero nem aporte negativo — teste unitário
-- [ ] O aporte que atinge o alvo grava `completedAt` e publica `goal.completed` (UC-103)
-- [ ] Previsto vinculado a meta cria o aporte junto com a transação ao ser confirmado (UC-104)
+- [x] ~~Cenário conservador usa só `CONFIRMED` e os valores mínimos; otimista inclui `UNCERTAIN` e os máximos~~ → **reescrito**: conservador = PIOR caso (receita só `CONFIRMED` e no mínimo, despesa TODA e no máximo); otimista = MELHOR caso (o espelho). O porquê está no Resultado (UC-090)
+- [x] O primeiro mês negativo é apontado corretamente em cada cenário (UC-091)
+- [x] Quando a sobra não cobre todas as metas, `savingsPlan` distribui por prioridade e diz **quais metas ficam descobertas** (UC-105)
+- [x] Meta com prazo vencido não gera divisão por zero nem aporte negativo — teste unitário
+- [x] O aporte que atinge o alvo grava `completedAt` e publica `goal.completed` (UC-103)
+- [x] Previsto vinculado a meta cria o aporte junto com a transação ao ser confirmado (UC-104)
 
 ### Pendências assumidas
 
 `computeForecast` já recebe **parâmetros para parcelas de cartão e faturas em aberto**, mas na etapa 5 eles chegam vazios; a **etapa 8** os preenche. Orçamento de categoria variável como despesa prevista entra na **etapa 7**. Os alertas publicados aqui só viram aviso na etapa 6.
+
+### Resultado (concluída)
+
+**A decisão que mudou a especificação.** O critério dizia "conservador = só `CONFIRMED` e os valores mínimos". Lido ao pé da letra, o conservador descartaria as despesas incertas junto com as receitas incertas — e mostraria MAIS dinheiro sobrando que o esperado. Quem tem R$ 3.000 de conserto de carro marcado como incerto veria o risco sumir justo no cenário que existe para mostrá-lo. Como o título do UC-090 é "ver o melhor e o **pior** caso", o que foi implementado é a leitura assimétrica:
+
+|                         | receita                                 | despesa                   |
+| ----------------------- | --------------------------------------- | ------------------------- |
+| conservador (pior caso) | só `CONFIRMED`, no mínimo               | TODA, no máximo           |
+| esperado                | `CONFIRMED` + `PROBABLE`, valor do meio | idem                      |
+| otimista (melhor caso)  | TODA, no máximo                         | só `CONFIRMED`, no mínimo |
+
+Há um teste unitário dedicado a isso — "despesa incerta APARECE no conservador" — e outro que trava a ordem `conservador < esperado < otimista`.
+
+**O que a previsão NÃO conta duas vezes.** O saldo de abertura é o patrimônio projetado de hoje, então ocorrência já confirmada não entra de novo: ela virou transação e já está no saldo. A ocorrência adiada pesa no mês em que o dinheiro move, não na data original — a identidade continua sendo a original, mas o fluxo de caixa acompanha o calendário.
+
+**Uma lacuna da etapa 4 fechada.** A etapa 4 criava o `GoalContribution` ao confirmar um previsto, mas não detectava a conclusão da meta. Agora existe um caminho único (`contributeToGoal`) por onde passam o aporte da tela, o da confirmação e o do cron — e é lá que `completedAt` é gravado e `goal.completed` publicado. Sem isso, uma meta fechada por previsto automático nunca avisaria ninguém.
+
+**Idempotência do alerta sem tabela nova.** O "no máximo um aviso por mês por workspace" é resolvido consultando o próprio `Outbox`: o subject já carrega o workspace e a linha permanece depois de publicada. Uma tabela de controle seria um segundo lugar para a mesma verdade ficar desatualizada.
+
+**O gráfico foi escrito à mão, e por quê.** Três cenários são uma escala ordinal de uma coisa só, não três categorias — então é um matiz só (`--forecast-*`) em três claridades, validadas nos dois temas para claridade monótona, degrau visível e contraste. A forma é uma faixa entre o pior e o melhor caso com a linha do esperado por cima: três linhas de peso igual fariam o olho procurar qual é a resposta. SVG inline em vez de biblioteca porque é um gráfico só — a tela inteira ficou em **5,45 kB**. Se a etapa 7 trouxer cinco tipos de gráfico, a conta inverte.
+
+**Três defeitos encontrados olhando a tela, não os testes:**
+
+1. O eixo forçava o zero sempre. Com saldo entre 35 e 50 mil, a faixa vivia espremida no terço de cima e os três cenários viravam uma linha só. Agora o zero entra quando há mês negativo ou quando o saldo chega perto dele — truncar sempre esconderia o que o UC-091 pergunta, e forçar sempre achatava o gráfico.
+2. Apagar uma meta não pedia confirmação, enquanto o planejamento pedia para o previsto. Inconsistente e perigoso: some com o histórico de aportes da tela.
+3. Meta coberta exibia "R$ 1.875,00 de R$ 1.875,00". O "de" agora só aparece quando falta algo.
+
+**Verificação.** 381 testes (eram 277): 68 unitários novos no domínio, escritos antes da implementação, e 36 de integração contra Postgres real. Pipeline completo sem cache — `format:check`, `lint`, `typecheck` 17/17, `test` 17/17, `build` 10/10 — mais 31 verificações num Chrome de verdade, sem erro de console.
 
 ---
 

@@ -7,6 +7,7 @@ import { OutboxFallbackJob } from './jobs/outbox-fallback.job';
 import { CleanupJob } from './jobs/cleanup.job';
 import { PlannedAutoConfirmJob } from './jobs/planned-auto-confirm.job';
 import { PlannedRemindersJob } from './jobs/planned-reminders.job';
+import { ForecastAlertsJob } from './jobs/forecast-alerts.job';
 import { HealthController } from './health/health.controller';
 
 /**
@@ -26,6 +27,7 @@ import { HealthController } from './health/health.controller';
     CleanupJob,
     PlannedAutoConfirmJob,
     PlannedRemindersJob,
+    ForecastAlertsJob,
   ],
 })
 export class AppModule {}
