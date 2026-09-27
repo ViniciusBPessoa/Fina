@@ -37,4 +37,17 @@ export const queryKeys = {
     ['workspaces', wsId, 'transactions', filter] as const,
   transactionHistory: (wsId: string, id: string) =>
     ['workspaces', wsId, 'transactions', id, 'history'] as const,
+
+  // ----------------------------------------------------------- planejamento
+  //
+  // `planned` é o prefixo de TUDO do planejamento: itens, ocorrências e
+  // relatório. Confirmar uma ocorrência muda os três, e invalidar o prefixo
+  // inteiro numa chamada é mais simples que lembrar de cada folha.
+  planned: (wsId: string) => ['workspaces', wsId, 'planned'] as const,
+  plannedItems: (wsId: string, includeInactive: boolean) =>
+    ['workspaces', wsId, 'planned', 'items', { includeInactive }] as const,
+  plannedOccurrences: (wsId: string, range: { from: string; to: string }) =>
+    ['workspaces', wsId, 'planned', 'occurrences', range] as const,
+  plannedVsActual: (wsId: string, month: string) =>
+    ['workspaces', wsId, 'planned', 'vs-actual', month] as const,
 } as const;

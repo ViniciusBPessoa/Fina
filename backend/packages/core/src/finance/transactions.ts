@@ -40,6 +40,7 @@ import { audit, auditBulk } from '../audit';
 import { ConflictError, NotFoundError, ValidationError, requireWorkspace, type Ctx } from '../ctx';
 import { isUniqueViolation, withTransaction } from '../transaction';
 import { fromDbDate, toDbDate } from './db-dates';
+import { assertPostable } from './postable';
 import { emitTransactionEvent } from './transaction-events';
 
 const transactionSelect = {
@@ -55,6 +56,7 @@ const transactionSelect = {
   categoryId: true,
   isAdjustment: true,
   plannedItemId: true,
+  plannedDate: true,
   createdAt: true,
   updatedAt: true,
   deletedAt: true,
@@ -85,6 +87,7 @@ function toDto(row: TransactionRow): Transaction {
     tags: row.tags.map((link) => link.tag),
     isAdjustment: row.isAdjustment,
     plannedItemId: row.plannedItemId,
+    plannedDate: row.plannedDate ? fromDbDate(row.plannedDate) : null,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
     deletedAt: row.deletedAt?.toISOString() ?? null,
@@ -261,29 +264,6 @@ interface PreparedData {
   accountId: string;
   toAccountId: string | null;
   categoryId: string | null;
-}
-
-/**
- * A pendência declarada da etapa 3.
- *
- * Cartão pode ser CADASTRADO agora (UC-031), mas lançar nele fica bloqueado até
- * a etapa 8, que é onde mora a resolução de fatura. Sem ela, a compra nasceria
- * sem `invoiceId` e o cartão mostraria um saldo que não corresponde a fatura
- * nenhuma — um dado errado é pior que uma função ausente.
- */
-function assertPostable(account: { type: string; name: string; archivedAt: Date | null }): void {
-  if (account.type === 'CREDIT_CARD') {
-    throw new ConflictError(
-      `"${account.name}" é um cartão de crédito. Lançar em cartão chega na etapa 8, junto com a fatura.`,
-      'CREDIT_CARD_NOT_READY',
-    );
-  }
-  if (account.archivedAt) {
-    throw new ConflictError(
-      `"${account.name}" está arquivada e não recebe lançamento. Desarquive para usá-la.`,
-      'ACCOUNT_ARCHIVED',
-    );
-  }
 }
 
 /**
@@ -727,6 +707,18 @@ export async function bulkTransactions(ctx: Ctx, input: BulkTransactionInput): P
 }
 
 // ------------------------------------------------------------------ auxiliares
+
+/**
+ * Exportada para a confirmação de previsto (etapa 4), que cria uma transação e
+ * precisa devolvê-la no mesmo formato. Uma segunda cópia do mapeamento é a
+ * garantia de que os dois formatos divergem no primeiro campo novo.
+ */
+export async function readTransactionInTx(
+  tx: PrismaTx,
+  transactionId: string,
+): Promise<Transaction> {
+  return readInTx(tx, transactionId);
+}
 
 async function readInTx(tx: PrismaTx, transactionId: string): Promise<Transaction> {
   const row = await tx.transaction.findUniqueOrThrow({

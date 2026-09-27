@@ -23,3 +23,6 @@ export * from './assert';
 // etapa 3: saldo e regras de lançamento
 export * from './balance';
 export * from './transaction-rules';
+
+// etapa 4: ocorrências previstas
+export * from './planned';

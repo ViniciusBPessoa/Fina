@@ -39,7 +39,7 @@ O `schema.prisma` entra **completo na etapa 1**, com todas as tabelas da §8 e u
 - [x] 1 · Fundação — **concluída**
 - [x] 2 · Identidade + Workspaces — **concluída**
 - [x] 3 · Contas + Transações — **concluída**
-- [ ] 4 · Planejamento
+- [x] 4 · Planejamento — **concluída**
 - [ ] 5 · Previsão + Poupança + Metas
 - [ ] 6 · Notificações + SSE
 - [ ] 7 · Orçamentos + Dashboard + Relatórios
@@ -263,17 +263,46 @@ Lançar em conta de cartão (etapa 8), parcelamento (etapa 8), anexos (etapa 10)
 
 ### Critério de aceite
 
-- [ ] Item mensal com `dayOfMonth=31` gera 28/29 de fevereiro e **não pula o mês** (UC-081)
-- [ ] Confirmar a mesma ocorrência duas vezes → 409 pelo unique parcial (UC-082) — teste de integração
-- [ ] Ocorrência adiada mantém `plannedDate` na data original e continua idempotente (UC-084)
-- [ ] `SKIPPED` some da previsão e aparece como "não ocorreu" no previsto × realizado (UC-085)
-- [ ] Rodar o cron `auto_confirm` duas vezes no mesmo dia não duplica transação (UC-086) — teste com duas réplicas
-- [ ] Item `VARIABLE` sem valor no mês usa a média das últimas N realizações; sem histórico, o valor padrão (UC-075)
-- [ ] Confirmar com valor diferente do previsto grava o valor **real** e a diferença aparece no relatório (UC-088)
+- [x] Item mensal com `dayOfMonth=31` gera 28/29 de fevereiro e **não pula o mês** (UC-081)
+- [x] Confirmar a mesma ocorrência duas vezes → 409 pelo unique parcial (UC-082) — teste de integração
+- [x] Ocorrência adiada mantém `plannedDate` na data original e continua idempotente (UC-084)
+- [x] `SKIPPED` some da previsão e aparece como "não ocorreu" no previsto × realizado (UC-085)
+- [x] Rodar o cron `auto_confirm` duas vezes no mesmo dia não duplica transação (UC-086) — teste com duas réplicas
+- [x] Item `VARIABLE` sem valor no mês usa a média das últimas N realizações; sem histórico, o valor padrão (UC-075)
+- [x] Confirmar com valor diferente do previsto grava o valor **real** e a diferença aparece no relatório (UC-088)
 
 ### Pendências assumidas
 
 Os eventos `planned.occurrence_due/overdue` são publicados, mas ninguém consome — o aviso chega na **etapa 6**. Itens com `goalId` só aparecem quando metas existirem (**etapa 5**); até lá o campo fica oculto na tela.
+
+### Resultado (concluída)
+
+Tudo verde: `format:check`, `lint`, `typecheck` (17 tarefas), `test` (17 tarefas — **277 testes**, contra 179 ao fim da etapa 3: 51 unitários novos em `expandOccurrences` e 47 de integração contra Postgres de verdade) e `build` (10 pacotes). A tela foi percorrida num Chrome de verdade, com 33 verificações e nenhum erro de console.
+
+**Os testes do domínio vieram antes da implementação, e foi a decisão certa.** `expandOccurrences` é a função com mais combinações do projeto e todas as respostas erradas dela são plausíveis. Os 41 primeiros testes passaram na primeira execução justamente porque as regras estavam escritas antes do código — o contrário teria produzido código que passa nos casos que eu lembrasse de testar depois.
+
+**Quatro decisões de modelagem que valem para as próximas etapas:**
+
+| O que apareceu                                                                                         | Decisão                                                                                                                                                                                                                                                                                                                  |
+| ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| A ocorrência adiada precisa aparecer na data nova, mas a janela `[from, to]` é filtrada por qual data? | Pela data em que ela **aparece**. Para achar as que entram na janela vindas de fora, a geração é alargada até a data original das adiadas para dentro dela. Filtrar pela data original faria adiar de 31/01 para 02/02 sumir de fevereiro e continuar em janeiro.                                                        |
+| `POSTPONED` é um status de ocorrência ou outra coisa?                                                  | Outra coisa. Adiar é um **deslocamento**, não um destino: a ocorrência adiada continua `PENDING` e diz `postponed: true`. Misturar as duas coisas obrigaria toda contagem de "o que ainda vai acontecer" a listar dois status em vez de um.                                                                              |
+| A leitura precisa saber o que já virou transação, mas a janela de datas só existe depois de expandir   | **Duas passadas pela mesma função pura.** A primeira descobre as datas, o banco responde quais já existem, a segunda deixa o `domain` decidir a situação — inclusive a regra de que existir transação vence o "não vai acontecer". Uma função pura chamada duas vezes custa nada; a regra em dois lugares custaria caro. |
+| Confirmar cria transação, e quem escuta transação não é quem escuta confirmação                        | **Dois eventos na mesma escrita.** `transaction.created` para orçamento e dashboard (etapa 7), que veem uma transação como outra qualquer; `planned.occurrence_confirmed` para notificação e previsão, carregando o que só a confirmação sabe — quanto estava previsto e se foi o cron que agiu.                         |
+
+**A idempotência do cron tem duas camadas, e só uma é garantia.** A de cima é a leitura: a expansão enxerga o que já virou transação e o cron nem tenta. A de baixo é o unique parcial `(plannedItemId, plannedDate)`. Descobri a diferença ao escrever o teste: a segunda execução no mesmo dia devolve `confirmed: 0, alreadyDone: 0` — não bate no banco. O contador `alreadyDone` só sobe na corrida de verdade, e por isso existe um teste com as duas execuções **em paralelo**, que é o que o critério de aceite pede por "duas réplicas".
+
+**Uma decisão de produto que precisa ficar registrada:** o cron de confirmação automática só volta **60 dias** no tempo. Sem o limite, cadastrar hoje um item com `autoConfirm` e início há dois anos criaria 24 transações na primeira execução. Com ele, o cron confirma o recente e o resto espera confirmação manual.
+
+**Três defeitos encontrados, e como:**
+
+| Defeito                                                                                                                                                            | Como apareceu                                                                                                                                                                                                             |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **`Transaction` não expunha `plannedDate`.** A etapa 3 expôs só `plannedItemId`, e sem a data não há como voltar do lançamento para a ocorrência que ele realizou. | Um teste de integração da confirmação. O campo entrou no DTO — é a outra metade da chave de identidade.                                                                                                                   |
+| **"1 confirmadas".** O contador de ocorrências e o cartão do item não concordavam no singular.                                                                     | Lendo a captura de tela. Nenhuma asserção olhava para isso; agora o roteiro do browser verifica a concordância, além de existir um `plural()` em `lib/format.ts`.                                                         |
+| **A cor da diferença entre previsto e realizado era ilegível no código.** O acerto dependia de precedência de operadores numa expressão aninhada.                  | Revisão da própria captura: as cores estavam **certas**, mas a expressão era do tipo que erra na próxima edição. Virou `differenceTone()`, com o porquê escrito: gastar menos que o previsto é bom, receber menos é ruim. |
+
+**Sobre a verificação no browser.** A proposta de antecipar o Playwright continua de pé e ficou mais forte: a grade tem célula digitável, painel com quatro ações e duas abas com estado na URL. O roteiro de Chrome headless dirigido por script achou o defeito de concordância e confirmou as 33 asserções, mas ele vive na pasta temporária — não é versionado, não roda na CI e some quando a sessão acaba.
 
 ---
 

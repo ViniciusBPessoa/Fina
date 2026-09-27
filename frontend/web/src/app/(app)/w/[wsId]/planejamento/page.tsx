@@ -1,0 +1,486 @@
+'use client';
+
+/**
+ * UC-074 a UC-088 — o que VAI acontecer.
+ *
+ * A tela tem duas visões porque as perguntas são duas: a GRADE responde "o que
+ * vem por aí e quanto", e o PREVISTO × REALIZADO responde "o que eu planejei
+ * aconteceu?". A segunda só faz sentido olhando para o passado, e por isso tem
+ * navegação de mês própria em vez de compartilhar a janela da grade.
+ *
+ * O mês inicial vive na URL: recarregar a página, colar o link num chat ou
+ * voltar no browser tinham que manter o recorte, e `useState` perderia os três.
+ */
+
+import { useMemo, useState } from 'react';
+import { parseAsString, parseAsStringLiteral, useQueryStates } from 'nuqs';
+import { CalendarClock, Pause, Pencil, Play, Plus, Trash2 } from 'lucide-react';
+import type { PlannedItem } from '@fina/contracts';
+import { useWorkspace } from '@/providers/workspace-provider';
+import { ApiError } from '@/lib/api-client';
+import {
+  AMOUNT_MODE_LABEL,
+  CERTAINTY_LABEL,
+  FREQUENCY_LABEL,
+  addMonthsToKey,
+  currentMonth,
+  formatCents,
+  formatDate,
+  formatMonthLong,
+  monthBounds,
+  monthSequence,
+  plural,
+} from '@/lib/format';
+import { cn } from '@/lib/utils';
+import { Alert } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardDescription, CardTitle } from '@/components/ui/card';
+import { ConfirmDialog } from '@/components/ui/dialog';
+import { EmptyState } from '@/components/ui/empty-state';
+import { useAccounts } from '@/features/accounts/api';
+import { useCategoryTree } from '@/features/categories/api';
+import {
+  useDeletePlannedItem,
+  useOccurrences,
+  usePausePlannedItem,
+  usePlannedItems,
+  usePlannedVsActual,
+} from '@/features/planned/api';
+import { GridLegend, PlannedGrid } from '@/features/planned/components/planned-grid';
+import { PlannedItemSheet } from '@/features/planned/components/planned-item-sheet';
+
+/** Seis colunas: um semestre cabe na tela e ainda dá contexto suficiente. */
+const MONTHS_VISIBLE = 6;
+
+/**
+ * A cor da diferença entre previsto e realizado.
+ *
+ * O sinal sozinho não decide: receber MAIS que o previsto é bom, gastar mais é
+ * ruim, e gastar MENOS é bom. Quem pinta por `differenceCents > 0` acerta a
+ * receita e erra a despesa — e é um erro que passa despercebido porque metade
+ * das linhas fica certa.
+ */
+function differenceTone(type: 'INCOME' | 'EXPENSE', differenceCents: number): string {
+  if (differenceCents === 0) return '';
+  const favoravel = type === 'INCOME' ? differenceCents > 0 : differenceCents < 0;
+  return favoravel ? 'text-income' : 'text-expense';
+}
+
+const VIEWS = ['grade', 'comparar'] as const;
+
+export default function PlanningPage() {
+  const ws = useWorkspace();
+
+  const [{ view, start, month }, setState] = useQueryStates(
+    {
+      view: parseAsStringLiteral(VIEWS).withDefault('grade'),
+      start: parseAsString,
+      month: parseAsString,
+    },
+    { history: 'replace' },
+  );
+
+  const firstMonth = start ?? currentMonth();
+  const compareMonth = month ?? addMonthsToKey(currentMonth(), -1);
+
+  const months = useMemo(() => monthSequence(firstMonth, MONTHS_VISIBLE), [firstMonth]);
+  const range = useMemo(
+    () => ({
+      from: monthBounds(months[0] ?? firstMonth).from,
+      to: monthBounds(months[months.length - 1] ?? firstMonth).to,
+    }),
+    [months, firstMonth],
+  );
+
+  const items = usePlannedItems(ws.workspaceId, true);
+  const occurrences = useOccurrences(ws.workspaceId, range);
+  const accounts = useAccounts(ws.workspaceId, false);
+  const tree = useCategoryTree(ws.workspaceId);
+  const comparison = usePlannedVsActual(ws.workspaceId, compareMonth, view === 'comparar');
+
+  const [error, setError] = useState<string | null>(null);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [editing, setEditing] = useState<PlannedItem | null>(null);
+  const [deleting, setDeleting] = useState<PlannedItem | null>(null);
+
+  const pause = usePausePlannedItem(ws.workspaceId);
+  const remove = useDeletePlannedItem(ws.workspaceId);
+
+  const report = (err: unknown) =>
+    setError(err instanceof ApiError ? err.message : 'Algo deu errado.');
+
+  const all = items.data?.items ?? [];
+  const active = all.filter((item) => item.active);
+
+  return (
+    <div className="space-y-6">
+      <header className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight">Planejamento</h1>
+          <p className="text-muted-foreground mt-1 text-sm">
+            O que você já sabe que vai entrar e sair.
+          </p>
+        </div>
+
+        <Button
+          onClick={() => {
+            setEditing(null);
+            setSheetOpen(true);
+          }}
+          disabled={!ws.canEdit}
+          title={ws.canEdit ? undefined : 'Somente leitura neste espaço'}
+        >
+          <Plus className="size-4" />
+          Novo previsto
+        </Button>
+      </header>
+
+      {error && <Alert tone="error">{error}</Alert>}
+
+      <div className="border-border flex gap-1 border-b">
+        {(
+          [
+            ['grade', 'Grade'],
+            ['comparar', 'Previsto × realizado'],
+          ] as const
+        ).map(([value, label]) => (
+          <button
+            key={value}
+            type="button"
+            onClick={() => void setState({ view: value })}
+            aria-current={view === value ? 'page' : undefined}
+            className={cn(
+              '-mb-px border-b-2 px-3 py-2 text-sm transition',
+              view === value
+                ? 'border-foreground font-medium'
+                : 'text-muted-foreground hover:text-foreground border-transparent',
+            )}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {items.isPending && <p className="text-muted-foreground text-sm">Carregando previstos…</p>}
+
+      {items.data && all.length === 0 && (
+        <EmptyState
+          icon={CalendarClock}
+          title="Nada previsto ainda"
+          description="Cadastre o aluguel, o salário, a assinatura — o que você já sabe que vem. A partir daí a Fina consegue dizer quanto vai sobrar."
+          action={
+            ws.canEdit && (
+              <Button
+                onClick={() => {
+                  setEditing(null);
+                  setSheetOpen(true);
+                }}
+              >
+                <Plus className="size-4" />
+                Criar o primeiro previsto
+              </Button>
+            )
+          }
+        />
+      )}
+
+      {view === 'grade' && active.length > 0 && (
+        <section className="space-y-3">
+          {occurrences.data && (
+            <div className="grid gap-3 sm:grid-cols-3">
+              <Card>
+                <CardDescription>Ainda vai entrar</CardDescription>
+                <CardTitle className="text-income mt-1 tabular-nums">
+                  {formatCents(occurrences.data.totals.plannedIncomeCents, ws.currency)}
+                </CardTitle>
+              </Card>
+              <Card>
+                <CardDescription>Ainda vai sair</CardDescription>
+                <CardTitle className="text-expense mt-1 tabular-nums">
+                  {formatCents(occurrences.data.totals.plannedExpenseCents, ws.currency)}
+                </CardTitle>
+              </Card>
+              <Card>
+                <CardDescription>No período</CardDescription>
+                <CardTitle className="mt-1 text-base font-normal">
+                  {plural(occurrences.data.totals.pendingCount, 'pendente', 'pendentes')} ·{' '}
+                  {plural(occurrences.data.totals.realizedCount, 'confirmada', 'confirmadas')}
+                  {occurrences.data.totals.skippedCount > 0 &&
+                    ` · ${plural(occurrences.data.totals.skippedCount, 'cancelada', 'canceladas')}`}
+                </CardTitle>
+              </Card>
+            </div>
+          )}
+
+          <PlannedGrid
+            wsId={ws.workspaceId}
+            items={active}
+            occurrences={occurrences.data?.occurrences ?? []}
+            months={months}
+            canEdit={ws.canEdit}
+            onPrev={() => void setState({ start: addMonthsToKey(firstMonth, -MONTHS_VISIBLE) })}
+            onNext={() => void setState({ start: addMonthsToKey(firstMonth, MONTHS_VISIBLE) })}
+          />
+
+          <GridLegend />
+        </section>
+      )}
+
+      {view === 'comparar' && (
+        <section className="space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => void setState({ month: addMonthsToKey(compareMonth, -1) })}
+            >
+              Mês anterior
+            </Button>
+            <p className="text-sm font-medium">{formatMonthLong(compareMonth)}</p>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => void setState({ month: addMonthsToKey(compareMonth, 1) })}
+            >
+              Mês seguinte
+            </Button>
+          </div>
+
+          {comparison.isPending && (
+            <p className="text-muted-foreground text-sm">Carregando comparação…</p>
+          )}
+
+          {comparison.data && comparison.data.rows.length === 0 && (
+            <Alert tone="info">Nada estava previsto em {formatMonthLong(compareMonth)}.</Alert>
+          )}
+
+          {comparison.data && comparison.data.rows.length > 0 && (
+            <>
+              <p className="text-muted-foreground text-xs">
+                De {formatDate(comparison.data.from)} a {formatDate(comparison.data.to)} — o seu mês
+                financeiro.
+              </p>
+
+              <div className="border-border overflow-x-auto rounded-lg border">
+                <table className="w-full min-w-[42rem] text-sm">
+                  <thead className="border-border bg-muted/40 border-b">
+                    <tr>
+                      <th className="px-3 py-2 text-left font-medium">Previsto</th>
+                      <th className="px-3 py-2 text-right font-medium">Planejado</th>
+                      <th className="px-3 py-2 text-right font-medium">Realizado</th>
+                      <th className="px-3 py-2 text-right font-medium">Diferença</th>
+                      <th className="px-3 py-2 text-right font-medium">Pendente</th>
+                      <th className="px-3 py-2 text-right font-medium">Não ocorreu</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {comparison.data.rows.map((row) => (
+                      <tr key={row.plannedItemId} className="border-border border-b last:border-0">
+                        <td className="px-3 py-2">
+                          <span className="block">{row.itemName}</span>
+                          <span className="text-muted-foreground text-xs">
+                            {row.categoryName} · {row.type === 'INCOME' ? 'entra' : 'sai'}
+                          </span>
+                        </td>
+                        <td className="px-3 py-2 text-right tabular-nums">
+                          {formatCents(row.plannedCents, ws.currency)}
+                        </td>
+                        <td className="px-3 py-2 text-right tabular-nums">
+                          {row.realized > 0 ? formatCents(row.actualCents, ws.currency) : '—'}
+                        </td>
+                        <td
+                          className={cn(
+                            'px-3 py-2 text-right tabular-nums',
+                            differenceTone(row.type, row.differenceCents),
+                          )}
+                        >
+                          {row.realized === 0
+                            ? '—'
+                            : row.differenceCents === 0
+                              ? 'no previsto'
+                              : `${row.differenceCents > 0 ? '+' : '−'}${formatCents(
+                                  Math.abs(row.differenceCents),
+                                  ws.currency,
+                                )}`}
+                        </td>
+                        <td className="text-muted-foreground px-3 py-2 text-right tabular-nums">
+                          {row.pending > 0 ? formatCents(row.pendingCents, ws.currency) : '—'}
+                        </td>
+                        <td className="text-muted-foreground px-3 py-2 text-right tabular-nums">
+                          {row.skipped > 0 ? formatCents(row.skippedCents, ws.currency) : '—'}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                  <tfoot className="border-border bg-muted/40 border-t">
+                    <tr>
+                      <th className="px-3 py-2 text-left font-medium">Entradas</th>
+                      <td className="px-3 py-2 text-right tabular-nums">
+                        {formatCents(comparison.data.totals.plannedIncomeCents, ws.currency)}
+                      </td>
+                      <td className="px-3 py-2 text-right tabular-nums">
+                        {formatCents(comparison.data.totals.actualIncomeCents, ws.currency)}
+                      </td>
+                      {/* A diferença fica vazia no rodapé: somar diferenças de
+                          linhas que ainda têm pendência daria um número que não
+                          significa nada. O pendente vai na coluna dele. */}
+                      <td />
+                      <td className="px-3 py-2 text-right tabular-nums">
+                        {formatCents(comparison.data.totals.pendingIncomeCents, ws.currency)}
+                      </td>
+                      <td />
+                    </tr>
+                    <tr className="border-border border-t">
+                      <th className="px-3 py-2 text-left font-medium">Saídas</th>
+                      <td className="px-3 py-2 text-right tabular-nums">
+                        {formatCents(comparison.data.totals.plannedExpenseCents, ws.currency)}
+                      </td>
+                      <td className="px-3 py-2 text-right tabular-nums">
+                        {formatCents(comparison.data.totals.actualExpenseCents, ws.currency)}
+                      </td>
+                      <td />
+                      <td className="px-3 py-2 text-right tabular-nums">
+                        {formatCents(comparison.data.totals.pendingExpenseCents, ws.currency)}
+                      </td>
+                      <td />
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+            </>
+          )}
+        </section>
+      )}
+
+      {all.length > 0 && (
+        <section className="space-y-3">
+          <h2 className="text-lg font-semibold tracking-tight">Os previstos cadastrados</h2>
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            {all.map((item) => (
+              <Card key={item.id} className={item.active ? undefined : 'opacity-60'}>
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <CardTitle className="truncate text-base">{item.name}</CardTitle>
+                    <CardDescription className="mt-0.5 text-xs">
+                      {FREQUENCY_LABEL[item.frequency]}
+                      {item.interval > 1 && ` (a cada ${item.interval})`}
+                      {' · '}
+                      {AMOUNT_MODE_LABEL[item.amountMode]}
+                      {!item.active && ' · pausado'}
+                    </CardDescription>
+                  </div>
+                  <div className="text-right">
+                    <p className="font-semibold tabular-nums">
+                      {item.amountMode === 'RANGE'
+                        ? `${formatCents(item.minCents ?? 0, ws.currency)} – ${formatCents(
+                            item.maxCents ?? 0,
+                            ws.currency,
+                          )}`
+                        : formatCents(item.amountCents ?? 0, ws.currency)}
+                    </p>
+                    <Badge tone={item.type === 'INCOME' ? 'income' : 'expense'}>
+                      {item.type === 'INCOME' ? 'entra' : 'sai'}
+                    </Badge>
+                  </div>
+                </div>
+
+                <p className="text-muted-foreground mt-3 text-xs">
+                  {item.accountName} · {item.categoryName} · {CERTAINTY_LABEL[item.certainty]}
+                  {item.autoConfirm && ' · confirma sozinho'}
+                  {item.realizedCount > 0 &&
+                    ` · ${plural(item.realizedCount, 'já confirmada', 'já confirmadas')}`}
+                </p>
+
+                {ws.canEdit && (
+                  <div className="mt-4 flex flex-wrap gap-1">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => {
+                        setEditing(item);
+                        setSheetOpen(true);
+                      }}
+                    >
+                      <Pencil className="size-4" />
+                      Editar
+                    </Button>
+
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={async () => {
+                        try {
+                          await pause.mutateAsync({ id: item.id, active: !item.active });
+                        } catch (err) {
+                          report(err);
+                        }
+                      }}
+                    >
+                      {item.active ? (
+                        <>
+                          <Pause className="size-4" />
+                          Pausar
+                        </>
+                      ) : (
+                        <>
+                          <Play className="size-4" />
+                          Retomar
+                        </>
+                      )}
+                    </Button>
+
+                    <Button variant="ghost" size="sm" onClick={() => setDeleting(item)}>
+                      <Trash2 className="size-4" />
+                      Apagar
+                    </Button>
+                  </div>
+                )}
+              </Card>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {sheetOpen && (
+        <PlannedItemSheet
+          wsId={ws.workspaceId}
+          open={sheetOpen}
+          onClose={() => setSheetOpen(false)}
+          item={editing}
+          accounts={accounts.data?.accounts ?? []}
+          incomeCategories={tree.data?.income ?? []}
+          expenseCategories={tree.data?.expense ?? []}
+          // Remonta o formulário ao trocar de item: sem a `key`, o estado dos
+          // campos do item anterior ficaria na tela.
+          key={editing?.id ?? 'novo'}
+        />
+      )}
+
+      <ConfirmDialog
+        open={deleting !== null}
+        onClose={() => setDeleting(null)}
+        title="Apagar previsto"
+        message={
+          <p>
+            <strong>{deleting?.name}</strong> sai do planejamento. Os lançamentos que ele já gerou
+            continuam onde estão.
+          </p>
+        }
+        confirmLabel="Apagar"
+        pending={remove.isPending}
+        onConfirm={async () => {
+          if (!deleting) return;
+          try {
+            await remove.mutateAsync(deleting.id);
+          } catch (err) {
+            report(err);
+          } finally {
+            setDeleting(null);
+          }
+        }}
+      />
+    </div>
+  );
+}

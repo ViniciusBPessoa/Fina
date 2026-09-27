@@ -7,7 +7,13 @@
  */
 
 import { formatCents, partsOf, today, type ISODate } from '@fina/utils';
-import type { AccountType, TransactionType } from '@fina/contracts';
+import type {
+  AccountType,
+  PlannedAmountMode,
+  PlannedCertainty,
+  PlannedFrequency,
+  TransactionType,
+} from '@fina/contracts';
 
 export { formatCents };
 
@@ -71,6 +77,121 @@ export const NATURE_LABEL = {
   VARIABLE: 'Variável',
   OCCASIONAL: 'Eventual',
 } as const;
+
+// ------------------------------------------------------------- planejamento
+
+export const FREQUENCY_LABEL: Record<PlannedFrequency, string> = {
+  ONCE: 'Uma vez',
+  WEEKLY: 'Semanal',
+  MONTHLY: 'Mensal',
+  YEARLY: 'Anual',
+};
+
+export const AMOUNT_MODE_LABEL: Record<PlannedAmountMode, string> = {
+  FIXED: 'Valor fixo',
+  VARIABLE: 'Valor que varia',
+  RANGE: 'Entre um mínimo e um máximo',
+};
+
+/**
+ * A certeza em palavras do usuário, não do banco. `CONFIRMED` não é "confirmado"
+ * no sentido de "já aconteceu" — é "tenho certeza que vai acontecer", e chamar
+ * de "confirmado" na tela faria confundir com a ocorrência confirmada (UC-082).
+ */
+export const CERTAINTY_LABEL: Record<PlannedCertainty, string> = {
+  CONFIRMED: 'Tenho certeza',
+  PROBABLE: 'Provável',
+  UNCERTAIN: 'Incerto',
+};
+
+export const WEEKDAY_LABEL = [
+  'Domingo',
+  'Segunda',
+  'Terça',
+  'Quarta',
+  'Quinta',
+  'Sexta',
+  'Sábado',
+] as const;
+
+const MONTH_SHORT = [
+  'jan',
+  'fev',
+  'mar',
+  'abr',
+  'mai',
+  'jun',
+  'jul',
+  'ago',
+  'set',
+  'out',
+  'nov',
+  'dez',
+] as const;
+
+/**
+ * `1 confirmada` · `2 confirmadas`.
+ *
+ * Existe porque a tela é em português e "1 confirmadas" salta aos olhos de
+ * quem lê. Interpolar o `s` direto no texto não resolveria: as palavras aqui
+ * são adjetivos que concordam em gênero, e cada chamada escolhe as duas formas.
+ */
+export function plural(count: number, singular: string, many: string): string {
+  return `${count} ${count === 1 ? singular : many}`;
+}
+
+/** `2026-02` → `fev 26`. Cabeçalho de coluna da grade. */
+export function formatMonthShort(month: string): string {
+  const year = month.slice(2, 4);
+  const index = Number(month.slice(5, 7)) - 1;
+  return `${MONTH_SHORT[index] ?? '?'} ${year}`;
+}
+
+/** `2026-02` → `fevereiro de 2026`. */
+export function formatMonthLong(month: string): string {
+  const MESES = [
+    'janeiro',
+    'fevereiro',
+    'março',
+    'abril',
+    'maio',
+    'junho',
+    'julho',
+    'agosto',
+    'setembro',
+    'outubro',
+    'novembro',
+    'dezembro',
+  ];
+  const index = Number(month.slice(5, 7)) - 1;
+  return `${MESES[index] ?? '?'} de ${month.slice(0, 4)}`;
+}
+
+/** O mês de hoje, `YYYY-MM`. */
+export function currentMonth(): string {
+  return today().slice(0, 7);
+}
+
+/** `2026-01` + 2 → `2026-03`. Navegação da grade, sem passar por `Date`. */
+export function addMonthsToKey(month: string, delta: number): string {
+  const total = Number(month.slice(0, 4)) * 12 + (Number(month.slice(5, 7)) - 1) + delta;
+  const year = Math.floor(total / 12);
+  const m = (total % 12) + 1;
+  return `${year}-${String(m).padStart(2, '0')}`;
+}
+
+/** Os N meses a partir de `start`, inclusive — as colunas da grade. */
+export function monthSequence(start: string, count: number): string[] {
+  return Array.from({ length: count }, (_, i) => addMonthsToKey(start, i));
+}
+
+/** Primeiro e último dia de um mês `YYYY-MM`, para pedir à API. */
+export function monthBounds(month: string): { from: ISODate; to: ISODate } {
+  const year = Number(month.slice(0, 4));
+  const m = Number(month.slice(5, 7));
+  const last = new Date(Date.UTC(year, m, 0)).getUTCDate();
+  return { from: `${month}-01`, to: `${month}-${String(last).padStart(2, '0')}` };
+}
 
 /** Primeiro e último dia do mês corrente — o recorte padrão da tela. */
 export function currentMonthRange(): { from: ISODate; to: ISODate } {

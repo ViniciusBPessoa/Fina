@@ -7,3 +7,6 @@ export * from './workspaces';
 export * from './accounts';
 export * from './categories';
 export * from './transactions';
+
+// planejamento (UC-074 a UC-088)
+export * from './planned';

@@ -21,8 +21,14 @@ export * from './workspaces/export';
 
 // financeiro: contas, categorias, etiquetas e lançamentos (UC-030 a UC-059)
 export * from './finance/db-dates';
+export * from './finance/postable';
 export * from './finance/transaction-events';
 export * from './finance/accounts';
 export * from './finance/categories';
 export * from './finance/tags';
 export * from './finance/transactions';
+
+// planejamento: previstos, ocorrências e confirmação (UC-074 a UC-088)
+export * from './finance/planned-events';
+export * from './finance/planned-items';
+export * from './finance/planned-occurrences';

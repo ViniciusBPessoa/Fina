@@ -134,6 +134,12 @@ export const transactionSchema = z.object({
   isAdjustment: z.boolean(),
   /** Presente quando o lançamento nasceu de um previsto (etapa 4). */
   plannedItemId: z.string().nullable(),
+  /**
+   * QUAL ocorrência este lançamento realizou: a data ORIGINAL dela, mesmo que
+   * tenha sido adiada. Sem este campo não há como voltar do lançamento para a
+   * ocorrência — e é o par `(plannedItemId, plannedDate)` que a identifica.
+   */
+  plannedDate: isoDateSchema.nullable(),
   createdAt: z.string(),
   updatedAt: z.string(),
   deletedAt: z.string().nullable(),

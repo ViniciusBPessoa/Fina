@@ -129,6 +129,85 @@ export const TransactionCreated = defineEvent('transaction.created', 'ws', trans
 export const TransactionUpdated = defineEvent('transaction.updated', 'ws', transactionChange);
 export const TransactionDeleted = defineEvent('transaction.deleted', 'ws', transactionChange);
 
+// -------------------------------------------------- etapa 4: planejamento
+
+/**
+ * `automatic` é o campo que decide se o usuário recebe aviso.
+ *
+ * A §6.2 promete notificar só a confirmação feita pelo cron: avisar alguém do
+ * que ele acabou de fazer na tela é ruído. O SSE, ao contrário, reage sempre —
+ * a outra aba precisa se atualizar nos dois casos. Um evento só com um booleano
+ * resolve as duas necessidades; dois eventos diferentes obrigariam o gateway de
+ * SSE a assinar os dois para sempre.
+ */
+export const PlannedOccurrenceConfirmed = defineEvent(
+  'planned.occurrence_confirmed',
+  'ws',
+  z.object({
+    plannedItemId: z.string().uuid(),
+    itemName: z.string(),
+    /** A data ORIGINAL da ocorrência — a identidade (UC-084). */
+    occurrenceDate: z.string(),
+    transactionId: z.string().uuid(),
+    amountCents: z.number().int(),
+    /** Quanto estava previsto, para o consumer poder dizer a diferença. */
+    plannedAmountCents: z.number().int(),
+    accountId: z.string().uuid(),
+    categoryId: z.string().uuid(),
+    /** Mês de competência da transação criada, `YYYY-MM`. */
+    month: z.string(),
+    /** `true` = veio do cron `planned.auto_confirm` (UC-086). */
+    automatic: z.boolean(),
+  }),
+);
+
+/**
+ * Lembrete e atraso compartilham o payload, e ele carrega uma LISTA.
+ *
+ * O cron roda uma vez por dia por workspace: publicar um evento por ocorrência
+ * faria o usuário receber cinco e-mails de manhã em vez de um resumo. É a mesma
+ * decisão do evento de lote da etapa 3.
+ */
+const occurrenceReminder = z.object({
+  occurrences: z
+    .array(
+      z.object({
+        plannedItemId: z.string().uuid(),
+        itemName: z.string(),
+        occurrenceDate: z.string(),
+        /** Onde ela aparece: difere de `occurrenceDate` quando foi adiada. */
+        date: z.string(),
+        amountCents: z.number().int(),
+        type: z.enum(['INCOME', 'EXPENSE']),
+      }),
+    )
+    .min(1),
+});
+
+export const PlannedOccurrenceDue = defineEvent('planned.occurrence_due', 'ws', occurrenceReminder);
+
+export const PlannedOccurrenceOverdue = defineEvent(
+  'planned.occurrence_overdue',
+  'ws',
+  occurrenceReminder,
+);
+
+/**
+ * Criar, editar, pausar ou apagar um previsto — e também mexer nos overrides.
+ *
+ * Um evento só porque o que interessa a quem escuta é sempre a mesma coisa: a
+ * previsão daquele workspace mudou, recalcule. Distinguir a ação seria detalhe
+ * que nenhum consumer usaria.
+ */
+export const PlannedItemChanged = defineEvent(
+  'planned.item_changed',
+  'ws',
+  z.object({
+    plannedItemIds: z.array(z.string().uuid()).min(1),
+    action: z.enum(['created', 'updated', 'paused', 'deleted', 'overrides']),
+  }),
+);
+
 /**
  * Todos os eventos conhecidos. O worker usa para validar, o admin para listar.
  * Cada etapa registra os seus aqui.
@@ -141,6 +220,10 @@ export const EVENTS = {
   TransactionCreated,
   TransactionUpdated,
   TransactionDeleted,
+  PlannedOccurrenceConfirmed,
+  PlannedOccurrenceDue,
+  PlannedOccurrenceOverdue,
+  PlannedItemChanged,
 } as const;
 
 export type KnownEvent = (typeof EVENTS)[keyof typeof EVENTS];
