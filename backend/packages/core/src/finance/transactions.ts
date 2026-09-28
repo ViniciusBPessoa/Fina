@@ -40,7 +40,8 @@ import { audit, auditBulk } from '../audit';
 import { ConflictError, NotFoundError, ValidationError, requireWorkspace, type Ctx } from '../ctx';
 import { isUniqueViolation, withTransaction } from '../transaction';
 import { fromDbDate, toDbDate } from './db-dates';
-import { assertPostable } from './postable';
+import { assertNotCardSource, assertPostable } from './postable';
+import { assertInvoiceUnlocked, resolveInvoiceFor } from './invoice-resolution';
 import { emitTransactionEvent } from './transaction-events';
 
 const transactionSelect = {
@@ -57,6 +58,11 @@ const transactionSelect = {
   isAdjustment: true,
   plannedItemId: true,
   plannedDate: true,
+  invoiceId: true,
+  paysInvoiceId: true,
+  installmentGroupId: true,
+  installmentNumber: true,
+  installmentGroup: { select: { installmentCount: true } },
   createdAt: true,
   updatedAt: true,
   deletedAt: true,
@@ -88,6 +94,11 @@ function toDto(row: TransactionRow): Transaction {
     isAdjustment: row.isAdjustment,
     plannedItemId: row.plannedItemId,
     plannedDate: row.plannedDate ? fromDbDate(row.plannedDate) : null,
+    invoiceId: row.invoiceId,
+    paysInvoiceId: row.paysInvoiceId,
+    installmentGroupId: row.installmentGroupId,
+    installmentNumber: row.installmentNumber,
+    installmentCount: row.installmentGroup?.installmentCount ?? null,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
     deletedAt: row.deletedAt?.toISOString() ?? null,
@@ -161,6 +172,28 @@ export interface TransactionList extends Paginated<Transaction> {
 }
 
 /** UC-055. */
+/**
+ * Lançamentos por um `where` do Prisma, já no formato da API.
+ *
+ * Existe para a fatura (etapa 8), que lista por `invoiceId` — um recorte que
+ * não é filtro de tela e por isso não entra no `TransactionFilter` da URL. O
+ * que ela garante é que a fatura devolva EXATAMENTE o mesmo DTO da tela de
+ * lançamentos, com etiqueta, categoria e parcela, sem uma segunda montagem.
+ */
+export async function readTransactionsBy(
+  prisma: PrismaClient,
+  where: Prisma.TransactionWhereInput,
+  take = 500,
+): Promise<Transaction[]> {
+  const rows = await prisma.transaction.findMany({
+    where,
+    select: transactionSelect,
+    orderBy: [{ date: 'asc' }, { createdAt: 'asc' }],
+    take,
+  });
+  return rows.map(toDto);
+}
+
 export async function listTransactions(
   prisma: PrismaClient,
   workspaceId: string,
@@ -278,28 +311,25 @@ async function prepare(
   workspaceId: string,
   data: PreparedData,
   previous?: { accountId: string; toAccountId: string | null },
-): Promise<void> {
+): Promise<{ invoiceId: string | null }> {
   const account = await tx.account.findFirst({
     where: { id: data.accountId, workspaceId, deletedAt: null },
   });
   if (!account) throw new NotFoundError('Conta');
 
   // Conta arquivada só barra quando ela MUDOU: corrigir um lançamento antigo
-  // de uma conta já arquivada continua sendo possível (UC-049). Cartão barra
-  // sempre, porque a compra ficaria sem fatura de qualquer jeito.
-  if (data.accountId !== previous?.accountId || account.type === 'CREDIT_CARD') {
-    assertPostable(account);
-  }
+  // de uma conta já arquivada continua sendo possível (UC-049).
+  if (data.accountId !== previous?.accountId) assertPostable(account);
 
   if (data.type === 'TRANSFER') {
+    assertNotCardSource(account);
+
     const target = await tx.account.findFirst({
       where: { id: data.toAccountId ?? '', workspaceId, deletedAt: null },
     });
     if (!target) throw new NotFoundError('Conta de destino');
 
-    if (data.toAccountId !== previous?.toAccountId || target.type === 'CREDIT_CARD') {
-      assertPostable(target);
-    }
+    if (data.toAccountId !== previous?.toAccountId) assertPostable(target);
 
     assertTransferAccounts(account, target);
   }
@@ -314,6 +344,20 @@ async function prepare(
   }
 
   assertTransactionShape(data);
+
+  // Compra ou estorno em conta de cartão: a fatura é resolvida aqui, no mesmo
+  // lugar em que a forma é validada (UC-060). Fica AQUI e não no chamador
+  // porque criar, editar, confirmar um previsto e importar passam todos por
+  // esta função — e nenhum deles pode produzir compra sem fatura.
+  //
+  // Vale para os dois tipos: o estorno (UC-064) é uma RECEITA na conta do
+  // cartão, e ele só abate a fatura por estar dentro dela. Tratado como
+  // receita comum, viraria dinheiro que entrou no mês.
+  if (data.type !== 'TRANSFER' && account.type === 'CREDIT_CARD') {
+    return { invoiceId: await resolveInvoiceFor(tx, workspaceId, data.accountId, data.date) };
+  }
+
+  return { invoiceId: null };
 }
 
 /** As etiquetas precisam existir e ser deste workspace. */
@@ -329,10 +373,25 @@ const monthOf = (date: string): string => date.slice(0, 7);
 
 // -------------------------------------------------------------------- escrita
 
+/**
+ * O que só o próprio `core` informa: ligações que a API nunca aceita no corpo.
+ *
+ * `paysInvoiceId` vem de `payInvoice` e as parcelas vêm de
+ * `createInstallments`. Deixar isso entrar pelo `POST /transactions` abriria
+ * caminho para um pagamento apontar para a fatura de outro cartão, ou para uma
+ * transação órfã dizer que é a parcela 3 de um carnê que não existe.
+ */
+export interface TransactionExtras {
+  paysInvoiceId?: string | null;
+  installmentGroupId?: string | null;
+  installmentNumber?: number | null;
+}
+
 /** UC-046, UC-047, UC-048. */
 export async function createTransaction(
   ctx: Ctx,
   input: CreateTransactionInput,
+  extras: TransactionExtras = {},
 ): Promise<Transaction> {
   const workspaceId = requireWorkspace(ctx);
 
@@ -351,8 +410,12 @@ export async function createTransaction(
       categoryId: input.type === 'TRANSFER' ? null : (input.categoryId ?? null),
     };
 
-    await prepare(tx, workspaceId, data);
+    const { invoiceId } = await prepare(tx, workspaceId, data);
     await assertTags(tx, workspaceId, input.tagIds);
+
+    // Pagar uma fatura já quitada seria criar dinheiro em cima de uma fatura
+    // trancada; comprar numa fatura paga é o UC-071.
+    await assertInvoiceUnlocked(tx, workspaceId, invoiceId ?? extras.paysInvoiceId);
 
     const id = uuidv7();
     await tx.transaction.create({
@@ -361,6 +424,10 @@ export async function createTransaction(
         workspaceId,
         ...data,
         date: toDbDate(data.date),
+        invoiceId,
+        paysInvoiceId: extras.paysInvoiceId ?? null,
+        installmentGroupId: extras.installmentGroupId ?? null,
+        installmentNumber: extras.installmentNumber ?? null,
         createdById: ctx.actorId,
         ...(input.tagIds.length > 0
           ? { tags: { create: input.tagIds.map((tagId) => ({ tagId })) } }
@@ -368,7 +435,7 @@ export async function createTransaction(
       },
     });
 
-    await audit(tx, ctx, 'Transaction', id, 'CREATE', null, data);
+    await audit(tx, ctx, 'Transaction', id, 'CREATE', null, { ...data, invoiceId });
     await emitTransactionEvent(txCtx, 'created', {
       transactionIds: [id],
       accountIds: [data.accountId, data.toAccountId],
@@ -424,17 +491,30 @@ export async function updateTransaction(
             : (input.categoryId ?? null),
     };
 
-    await prepare(tx, workspaceId, data, {
+    // UC-071, ANTES de qualquer coisa: o que está numa fatura paga não muda.
+    // A checagem é sobre a fatura de ORIGEM — mesmo que a edição fosse tirar o
+    // lançamento dela, a fatura paga já foi conferida e quitada daquele jeito.
+    await assertInvoiceUnlocked(tx, workspaceId, before.invoiceId);
+
+    const { invoiceId } = await prepare(tx, workspaceId, data, {
       accountId: before.accountId,
       toAccountId: before.toAccountId,
     });
     if (input.tagIds) await assertTags(tx, workspaceId, input.tagIds);
+
+    // Mudar a data ou a conta RE-RESOLVE a fatura (UC-049), e a fatura de
+    // destino também não pode estar paga: empurrar uma compra para dentro de
+    // uma fatura já quitada mudaria um total que a pessoa já pagou.
+    if (invoiceId !== before.invoiceId) {
+      await assertInvoiceUnlocked(tx, workspaceId, invoiceId);
+    }
 
     await tx.transaction.update({
       where: { id: transactionId },
       data: {
         ...data,
         date: toDbDate(data.date),
+        invoiceId,
         updatedById: ctx.actorId,
         ...(input.tagIds
           ? {
@@ -449,7 +529,10 @@ export async function updateTransaction(
       },
     });
 
-    await audit(tx, ctx, 'Transaction', transactionId, 'UPDATE', toAuditShape(before), data);
+    await audit(tx, ctx, 'Transaction', transactionId, 'UPDATE', toAuditShape(before), {
+      ...data,
+      invoiceId,
+    });
     await emitTransactionEvent(txCtx, 'updated', {
       transactionIds: [transactionId],
       // As duas pontas: a conta de onde saiu e a conta para onde foi
@@ -473,6 +556,10 @@ export async function deleteTransaction(ctx: Ctx, transactionId: string): Promis
       where: { id: transactionId, workspaceId, deletedAt: null },
     });
     if (!before) throw new NotFoundError('Lançamento');
+
+    // UC-071. Apagar uma compra de fatura paga mudaria o total que já foi
+    // quitado — e a fatura passaria a mostrar crédito que o banco não deu.
+    await assertInvoiceUnlocked(tx, workspaceId, before.invoiceId);
 
     await tx.transaction.update({
       where: { id: transactionId },
@@ -604,9 +691,16 @@ export async function bulkTransactions(ctx: Ctx, input: BulkTransactionInput): P
         accountId: true,
         toAccountId: true,
         categoryId: true,
+        invoiceId: true,
       },
     });
     if (rows.length === 0) throw new NotFoundError('Lançamento');
+
+    // UC-071 vale para o lote inteiro, e recusa o lote inteiro: aplicar em
+    // 48 de 50 deixaria a pessoa achando que recategorizou tudo.
+    for (const invoiceId of new Set(rows.map((r) => r.invoiceId))) {
+      await assertInvoiceUnlocked(tx, workspaceId, invoiceId);
+    }
 
     const ids = rows.map((r) => r.id);
     let affected = 0;

@@ -727,11 +727,9 @@ describe('UC-058 — o que mudou num lançamento', () => {
   });
 });
 
-describe('pendência declarada — cartão até a etapa 8', () => {
-  it('cartão pode ser criado, mas lançar nele fica bloqueado com mensagem clara', async () => {
-    const s = await scenario();
-
-    const { id: cartaoId } = await createAccount(s.ctx, {
+describe('cartão — o que a etapa 8 destravou e o que continua barrado', () => {
+  async function cartao(s: Awaited<ReturnType<typeof scenario>>) {
+    const { id } = await createAccount(s.ctx, {
       name: 'Cartão Roxo',
       type: 'CREDIT_CARD',
       initialBalanceCents: 0,
@@ -740,21 +738,49 @@ describe('pendência declarada — cartão até a etapa 8', () => {
       includeInTotal: true,
       creditCard: { closingDay: 30, dueDay: 7, limitCents: 500_000 },
     });
+    return id;
+  }
+
+  it('a compra no cartão é criada e já nasce dentro de uma fatura', async () => {
+    const s = await scenario();
+    const cartaoId = await cartao(s);
 
     const { accounts } = await listAccounts(prisma, s.workspaceId);
     expect(accounts.find((a) => a.id === cartaoId)?.creditCard?.closingDay).toBe(30);
 
+    const compra = await createTransaction(s.ctx, {
+      type: 'EXPENSE',
+      status: 'CLEARED',
+      date: '2026-02-01',
+      amountCents: 4_000,
+      description: 'Compra no cartão',
+      accountId: cartaoId,
+      categoryId: s.expenseCategoryId,
+      tagIds: [],
+    });
+
+    expect(compra.invoiceId).not.toBeNull();
+  });
+
+  /**
+   * Sair dinheiro DE um cartão é saque em cartão de crédito, que está fora do
+   * MVP (§6.3). Continua barrado, agora com a mensagem certa.
+   */
+  it('transferência SAINDO do cartão continua recusada', async () => {
+    const s = await scenario();
+    const cartaoId = await cartao(s);
+
     await expect(
       createTransaction(s.ctx, {
-        type: 'EXPENSE',
+        type: 'TRANSFER',
         status: 'CLEARED',
         date: '2026-02-01',
         amountCents: 4_000,
-        description: 'Compra no cartão',
+        description: 'Saque',
         accountId: cartaoId,
-        categoryId: s.expenseCategoryId,
+        toAccountId: s.accountId,
         tagIds: [],
       }),
-    ).rejects.toThrow(/etapa 8/i);
+    ).rejects.toMatchObject({ code: 'CARD_CANNOT_SEND_TRANSFER' });
   });
 });

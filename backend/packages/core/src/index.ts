@@ -42,3 +42,8 @@ export * from './notifications/notifications';
 
 export * from './finance/budgets';
 export * from './finance/reports';
+
+// cartão de crédito: faturas e parcelamento (UC-060 a UC-073)
+export * from './finance/invoice-resolution';
+export * from './finance/invoices';
+export * from './finance/installments';

@@ -21,6 +21,7 @@ import type {
 } from '@fina/contracts';
 import { today } from '@fina/utils';
 import { ApiError } from '@/lib/api-client';
+import { formatCents } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -29,6 +30,7 @@ import { MoneyInput } from '@/components/ui/money-input';
 import { Select } from '@/components/ui/select';
 import { Sheet } from '@/components/ui/sheet';
 import { Textarea } from '@/components/ui/textarea';
+import { useCreateInstallments } from '@/features/credit-cards/api';
 import { useCreateTransaction, useUpdateTransaction } from '../api';
 
 const TYPES: Array<{ value: TransactionType; label: string }> = [
@@ -61,6 +63,7 @@ export function TransactionSheet({
 }: TransactionSheetProps) {
   const create = useCreateTransaction(wsId);
   const update = useUpdateTransaction(wsId);
+  const installments = useCreateInstallments(wsId);
   const editing = transaction !== null;
 
   const [error, setError] = useState<string | null>(null);
@@ -74,12 +77,29 @@ export function TransactionSheet({
   const [toAccountId, setToAccountId] = useState(transaction?.toAccountId ?? '');
   const [categoryId, setCategoryId] = useState(transaction?.categoryId ?? '');
   const [tagIds, setTagIds] = useState<string[]>(transaction?.tags.map((t) => t.id) ?? []);
+  const [installmentCount, setInstallmentCount] = useState(1);
 
-  // Cartão só recebe lançamento na etapa 8 (pendência declarada), então ele
-  // nem aparece no seletor: melhor não oferecer do que oferecer e recusar.
-  const postable = accounts.filter((a) => a.type !== 'CREDIT_CARD' && !a.archivedAt);
+  const active = accounts.filter((a) => !a.archivedAt);
+  /**
+   * Transferência não sai de cartão (é saque em cartão de crédito, fora do
+   * MVP), mas ENTRA nele — é assim que a fatura é paga. Por isso o filtro é
+   * diferente nas duas pontas, em vez de esconder o cartão de todas.
+   */
+  const sourceAccounts =
+    type === 'TRANSFER' ? active.filter((a) => a.type !== 'CREDIT_CARD') : active;
   const availableCategories = categories.filter((c) => c.type === type);
-  const pending = create.isPending || update.isPending;
+  const pending = create.isPending || update.isPending || installments.isPending;
+
+  const selectedAccount = accounts.find((a) => a.id === accountId);
+  /**
+   * Parcelar só aparece onde existe: despesa nova, em cartão.
+   *
+   * Na EDIÇÃO não aparece porque transformar um lançamento em carnê não é
+   * editar — são N transações novas, cada uma numa fatura diferente. Quem
+   * errou apaga e lança de novo.
+   */
+  const canSplit = !editing && type === 'EXPENSE' && selectedAccount?.type === 'CREDIT_CARD';
+  const splitting = canSplit && installmentCount > 1;
 
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
@@ -101,6 +121,20 @@ export function TransactionSheet({
     try {
       if (editing) {
         await update.mutateAsync({ id: transaction.id, input: payload });
+      } else if (splitting) {
+        // O valor digitado é o TOTAL da compra, não o da parcela: é o número
+        // que está no cupom, e é ele que a pessoa tem em mãos.
+        await installments.mutateAsync({
+          totalCents: amountCents ?? 0,
+          count: installmentCount,
+          date,
+          description,
+          notes: notes || null,
+          accountId,
+          categoryId: categoryId || null,
+          status,
+          tagIds,
+        });
       } else {
         await create.mutateAsync(payload);
       }
@@ -192,12 +226,44 @@ export function TransactionSheet({
           onChange={(e) => setAccountId(e.target.value)}
         >
           <option value="">Escolha a conta</option>
-          {postable.map((account) => (
+          {sourceAccounts.map((account) => (
             <option key={account.id} value={account.id}>
               {account.name}
+              {account.type === 'CREDIT_CARD' ? ' (cartão)' : ''}
             </option>
           ))}
         </Select>
+
+        {canSplit && (
+          <div className="space-y-1.5">
+            <label className="text-sm font-medium" htmlFor="installment-count">
+              Parcelar em
+            </label>
+            <select
+              id="installment-count"
+              value={installmentCount}
+              onChange={(e) => setInstallmentCount(Number(e.target.value))}
+              className="border-border bg-card h-10 w-full rounded-md border px-3 text-sm"
+            >
+              <option value={1}>À vista</option>
+              {Array.from({ length: 23 }, (_, i) => i + 2).map((n) => (
+                <option key={n} value={n}>
+                  {n}×
+                </option>
+              ))}
+            </select>
+            {splitting && amountCents !== null && amountCents > 0 && (
+              <p className="text-muted-foreground text-xs">
+                {installmentCount}× de {formatCents(Math.floor(amountCents / installmentCount))}
+                {amountCents % installmentCount !== 0 &&
+                  `, com a primeira de ${formatCents(
+                    Math.floor(amountCents / installmentCount) + (amountCents % installmentCount),
+                  )}`}
+                . Cada parcela entra na fatura do próprio mês.
+              </p>
+            )}
+          </div>
+        )}
 
         {type === 'TRANSFER' ? (
           <Select
@@ -207,7 +273,7 @@ export function TransactionSheet({
             hint="Transferência é um registro só, que sai de uma conta e entra na outra."
           >
             <option value="">Escolha a conta de destino</option>
-            {postable
+            {active
               .filter((account) => account.id !== accountId)
               .map((account) => (
                 <option key={account.id} value={account.id}>

@@ -129,7 +129,7 @@ export const NOTIFICATION_TYPES: readonly NotificationTypeSpec[] = [
     defaultInApp: true,
     defaultEmail: false,
     transactional: false,
-    available: false,
+    available: true,
   },
   {
     type: 'INVOICE_DUE_SOON',
@@ -138,7 +138,7 @@ export const NOTIFICATION_TYPES: readonly NotificationTypeSpec[] = [
     defaultInApp: true,
     defaultEmail: true,
     transactional: false,
-    available: false,
+    available: true,
   },
   {
     type: 'IMPORT_READY',

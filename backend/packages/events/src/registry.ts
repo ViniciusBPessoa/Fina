@@ -289,6 +289,39 @@ export const BudgetThresholdReached = defineEvent(
 );
 
 /**
+ * A fatura fechou (UC-067) e a fatura vence em breve (UC-073).
+ *
+ * Dois eventos e não um com um campo `kind`: os dois dizem coisas diferentes
+ * ("chegou a conta" e "o prazo está acabando"), o usuário liga e desliga cada
+ * um por conta própria em `NotificationPreference`, e um campo discriminador
+ * obrigaria a preferência a olhar dentro do payload para decidir se entrega.
+ *
+ * `situation` viaja no payload do vencimento porque quem publica é quem já
+ * calculou a corrente inteira: obrigar o consumer a recalcular a fatura para
+ * descobrir se ela já está paga seria refazer no worker um trabalho que o
+ * `core` acabou de fazer.
+ */
+const invoiceNotice = z.object({
+  invoiceId: z.string().uuid(),
+  accountId: z.string().uuid(),
+  accountName: z.string(),
+  /** `YYYY-MM`. */
+  referenceMonth: z.string(),
+  dueDate: z.string(),
+  totalDueCents: z.number().int(),
+  remainingCents: z.number().int(),
+  situation: z.enum(['OPEN', 'CLOSED', 'PARTIAL', 'PAID']),
+});
+
+export const InvoiceClosed = defineEvent('invoice.closed', 'ws', invoiceNotice);
+
+export const InvoiceDueSoon = defineEvent(
+  'invoice.due_soon',
+  'ws',
+  invoiceNotice.extend({ daysUntilDue: z.number().int() }),
+);
+
+/**
  * Uma notificação foi criada para UM usuário (UC-123).
  *
  * Escopo `user`, não `ws`: o sino é pessoal. Um evento de workspace faria a
@@ -331,6 +364,8 @@ export const EVENTS = {
   ForecastSavingsAtRisk,
   GoalCompleted,
   BudgetThresholdReached,
+  InvoiceClosed,
+  InvoiceDueSoon,
   NotificationCreated,
 } as const;
 

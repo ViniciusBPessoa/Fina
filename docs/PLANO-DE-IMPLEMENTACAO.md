@@ -43,7 +43,7 @@ O `schema.prisma` entra **completo na etapa 1**, com todas as tabelas da §8 e u
 - [x] 5 · Previsão + Poupança + Metas — **concluída**
 - [x] 6 · Notificações + SSE — **concluída**
 - [x] 7 · Orçamentos + Dashboard + Relatórios — **concluída**
-- [ ] 8 · Cartão
+- [x] 8 · Cartão — **concluída**
 - [ ] 9 · Importação
 - [ ] 10 · Anexos, operação e fechamento
 
@@ -473,15 +473,39 @@ Há um teste unitário dedicado a isso — "despesa incerta APARECE no conservad
 
 ### Critério de aceite
 
-- [ ] Compra no dia do fechamento entra na fatura do mês; no dia seguinte, na próxima (UC-060)
-- [ ] `closingDay=31` em fevereiro cai no último dia (UC-031)
-- [ ] R$ 100,00 em 3× = 33,34 + 33,33 + 33,33, e a soma das parcelas **sempre** bate com o total (UC-061)
-- [ ] Estorno lançado no cartão abate a fatura e **não** vira receita do mês (UC-064)
-- [ ] Pagamento parcial deixa a fatura `PARTIAL` e carrega o restante como saldo anterior da seguinte (UC-069) — teste de integração
-- [ ] Pagamento `PENDING` **não** marca a fatura como paga (§8.4)
-- [ ] Remover o pagamento recalcula situação e saldo carregado sozinho, sem nenhuma escrita de correção (UC-070)
-- [ ] Editar transação de fatura `PAID` → 409 com a instrução de reabrir (UC-071)
-- [ ] Mudar o `closingDay` do cartão não altera fatura já criada (UC-032)
+- [x] Compra no dia do fechamento entra na fatura do mês; no dia seguinte, na próxima (UC-060)
+- [x] `closingDay=31` em fevereiro cai no último dia (UC-031)
+- [x] R$ 100,00 em 3× = 33,34 + 33,33 + 33,33, e a soma das parcelas **sempre** bate com o total (UC-061) — provado para **todos** os totais de 1 a 400 centavos em 1× a 12×, não só para o do exemplo
+- [x] Estorno lançado no cartão abate a fatura e **não** vira receita do mês (UC-064)
+- [x] Pagamento parcial deixa a fatura `PARTIAL` e carrega o restante como saldo anterior da seguinte (UC-069) — teste de integração
+- [x] Pagamento `PENDING` **não** marca a fatura como paga (§8.4)
+- [x] Remover o pagamento recalcula situação e saldo carregado sozinho, sem nenhuma escrita de correção (UC-070) — o teste compara o `updatedAt` da fatura antes e depois, que é a prova de que nada foi gravado
+- [x] Editar transação de fatura `PAID` → 409 com a instrução de reabrir (UC-071)
+- [x] Mudar o `closingDay` do cartão não altera fatura já criada (UC-032)
+
+### Resultado (concluída)
+
+**A dívida do cartão saiu do saldo de abertura da previsão.** Este foi o achado mais sério da etapa, e não estava em nenhum critério. `projectedNetWorthCents` soma todas as contas, cartão incluído — e a partir da etapa 8 o saldo de um cartão contém TODAS as compras já lançadas, inclusive as parcelas de 2028. A previsão começava descontando hoje um dinheiro que só sai daqui a dois anos, e depois descontava de novo no mês do vencimento. A previsão é de caixa; a dívida do cartão não é caixa. Ela agora entra só onde vira saída de caixa: no dia do vencimento da fatura.
+
+**As parcelas NÃO entram pelo parâmetro `installments`.** A especificação lista "parcelas futuras de cartão" e "faturas em aberto" como duas fontes da previsão. São a mesma: cada parcela resolve a própria fatura quando é criada, então ela já está dentro das compras de alguma fatura futura. Alimentar as duas listas contaria o carnê duas vezes. `installments` continua existindo na função pura — é um contrato legítimo para quem modele parcela sem fatura — e o `core` passa vazio, com o comentário explicando por quê.
+
+**Cada fatura contribui com `compras − pagamentos`, não com o total devido.** O total devido carrega o saldo anterior, que é o que a fatura anterior já contribuiu: somar os dois cobraria a mesma dívida em dois meses seguidos. Fatura vencida entra no primeiro mês da janela, porque dinheiro que já devia ter saído é dinheiro que sai agora.
+
+**Fatura fechada e VAZIA não é "paga".** Lida ao pé da letra, a regra do §8.4 (`PAID` = fechada e pagamentos ≥ total devido) torna `0 ≥ 0` verdadeiro, e uma fatura zerada apareceria como paga. Não é só estranho: o UC-071 tranca tudo que está em fatura `PAID`, então uma fatura zerada por estorno ficaria impossível de corrigir justamente por estar zerada. `PAID` passou a exigir que tenha havido o que pagar ou o que foi pago.
+
+**Só fatura FECHADA carrega as próprias compras.** Encontrado olhando a tela: a fatura de março (ainda aberta) empurrava suas compras como "saldo anterior" de abril, maio, junho e julho — que existiam por causa de um parcelamento. A mesma compra aparecia somada em todos os meses seguintes. Enquanto a fatura não fecha não há prazo vencido e não há o que carregar. O que uma fatura aberta continua carregando é o que ela própria **herdou** e não foi pago — essa dívida é real e sumiria do controle se a corrente parasse ali.
+
+**Toda rota de cartão vive sob `/workspaces/:wsId/`,** inclusive `/invoices/:id`, que a §10 lista como exceção. O `WorkspaceMemberGuard` só sabe checar o `:wsId` da rota: uma rota de fatura sem ele passaria sem nenhuma verificação de vínculo, e conhecer o id de uma fatura bastaria para ler a dívida de outra pessoa. Um mecanismo de isolamento, não dois.
+
+**O `paysInvoiceId` não é aceito no corpo do `POST /transactions`.** Ele entra por `TransactionExtras`, que só o próprio `core` preenche. Aceito pela API, permitiria um pagamento apontar para a fatura de outro cartão, ou uma transação órfã se declarar a parcela 3 de um carnê inexistente.
+
+**Transferência saindo de cartão continua barrada** — é saque em cartão de crédito, fora do MVP (§6.3) — mas a mensagem mudou: não fala mais em "etapa 8". A trava genérica de cartão em `assertPostable` saiu, e é isso que libera o previsto recorrente no cartão (a assinatura, a mensalidade), que confirma resolvendo a fatura como qualquer compra.
+
+**Pendência da etapa 7 fechada:** o orçamento de categoria variável entra na previsão. Só `VARIABLE`, porque gasto fixo já está previsto como lançamento previsto e somar o orçamento por cima contaria o aluguel duas vezes. No mês corrente entra só o que sobrou do limite; nos meses à frente, o limite inteiro. Mês sem orçamento gravado não entra — repetir o do mês passado colocaria na previsão um número que ninguém escreveu.
+
+**Dois defeitos encontrados olhando a tela:** a fatura dizia "Fechou em 10/03/2026" estando em aberto (o tempo do verbo seguia a data, não o `status`), e o carregamento indevido descrito acima.
+
+**Verificação:** 39 testes unitários de domínio, 31 de integração contra Postgres e 30 verificações no browser.
 
 ---
 

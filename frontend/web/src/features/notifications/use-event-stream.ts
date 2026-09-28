@@ -54,6 +54,9 @@ function keysFor(
         queryKeys.forecast(ws),
         queryKeys.budgets(ws),
         queryKeys.reports(ws),
+        // Uma compra é um lançamento E uma linha de fatura: sem isto, a aba
+        // aberta na fatura continuaria mostrando o total de antes da compra.
+        queryKeys.cards(ws),
       ];
 
     case 'planned.item_changed':
@@ -69,6 +72,12 @@ function keysFor(
 
     case 'goal.completed':
       return [queryKeys.goals(ws), queryKeys.forecast(ws)];
+
+    case 'invoice.closed':
+      return [queryKeys.cards(ws), queryKeys.accounts(ws), queryKeys.forecast(ws)];
+
+    case 'invoice.due_soon':
+      return [queryKeys.cards(ws)];
 
     case 'budget.threshold_reached':
       return [queryKeys.budgets(ws), queryKeys.reports(ws)];

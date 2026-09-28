@@ -140,6 +140,20 @@ export const transactionSchema = z.object({
    * ocorrência — e é o par `(plannedItemId, plannedDate)` que a identifica.
    */
   plannedDate: isoDateSchema.nullable(),
+
+  /**
+   * Cartão (etapa 8). `invoiceId` aparece em compra ou estorno lançado na
+   * conta do cartão; `paysInvoiceId`, na transferência que paga a fatura.
+   *
+   * `installmentCount` vem do grupo e não da transação: é ele que permite
+   * escrever "2 de 5" sem uma segunda requisição por linha da tabela.
+   */
+  invoiceId: z.string().nullable(),
+  paysInvoiceId: z.string().nullable(),
+  installmentGroupId: z.string().nullable(),
+  installmentNumber: z.number().int().nullable(),
+  installmentCount: z.number().int().nullable(),
+
   createdAt: z.string(),
   updatedAt: z.string(),
   deletedAt: z.string().nullable(),

@@ -19,6 +19,7 @@ import { useEventStream } from '@/features/notifications/use-event-stream';
 import {
   BarChart3,
   CalendarClock,
+  CreditCard,
   Home,
   PieChart,
   Receipt,
@@ -50,6 +51,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       { href: `/w/${wsId}/metas`, label: 'Metas', icon: Target },
       { href: `/w/${wsId}/orcamentos`, label: 'Orçamentos', icon: PieChart },
       { href: `/w/${wsId}/relatorios`, label: 'Relatórios', icon: BarChart3 },
+      { href: `/w/${wsId}/cartoes`, label: 'Cartões', icon: CreditCard },
       { href: `/w/${wsId}/contas`, label: 'Contas', icon: Wallet },
       { href: `/w/${wsId}/categorias`, label: 'Categorias', icon: Tags },
     ];

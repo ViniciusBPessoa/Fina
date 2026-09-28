@@ -38,6 +38,7 @@ import { contributeToGoal } from './goals';
 import { emitOccurrenceConfirmed, emitOccurrenceReminder } from './planned-events';
 import { toSpec } from './planned-items';
 import { assertPostable } from './postable';
+import { assertInvoiceUnlocked, resolveInvoiceFor } from './invoice-resolution';
 import { emitTransactionEvent } from './transaction-events';
 import { readTransactionInTx } from './transactions';
 
@@ -570,6 +571,15 @@ export async function confirmOccurrence(
     if (!account) throw new NotFoundError('Conta');
     assertPostable(account);
 
+    // Previsto que cai num cartão (a assinatura, a mensalidade) resolve a
+    // fatura como qualquer outra compra. Sem isto, a confirmação — inclusive a
+    // do cron — criaria compra de cartão sem fatura, invisível para o UC-065.
+    const invoiceId =
+      account.type === 'CREDIT_CARD'
+        ? await resolveInvoiceFor(tx, workspaceId, accountId, paidDate)
+        : null;
+    if (invoiceId) await assertInvoiceUnlocked(tx, workspaceId, invoiceId);
+
     const id = uuidv7();
     try {
       await tx.transaction.create({
@@ -584,6 +594,7 @@ export async function confirmOccurrence(
           notes: input.notes ?? null,
           accountId,
           categoryId: item.categoryId,
+          invoiceId,
           plannedItemId: item.id,
           plannedDate: toDbDate(input.date),
           createdById: ctx.actorId,

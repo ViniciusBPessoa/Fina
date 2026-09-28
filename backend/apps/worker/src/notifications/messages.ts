@@ -24,6 +24,8 @@ import {
   ForecastSavingsAtRisk,
   GoalCompleted,
   InvitationCreated,
+  InvoiceClosed,
+  InvoiceDueSoon,
   PasswordResetRequested,
   PlannedOccurrenceConfirmed,
   PlannedOccurrenceDue,
@@ -78,6 +80,12 @@ const MESES = [
   'novembro',
   'dezembro',
 ];
+
+/** `2026-03-17` → `17 de março`. O ano fica de fora: o aviso é de agora. */
+function dayMonth(date: string): string {
+  const index = Number(date.slice(5, 7)) - 1;
+  return `${Number(date.slice(8, 10))} de ${MESES[index] ?? ''}`.trim();
+}
 
 /** `2026-03` → `março de 2026`. */
 function monthName(month: string): string {
@@ -248,6 +256,45 @@ export function planNotification(envelope: EventEnvelope): NotificationPlan | nu
         audience: 'workspace',
         excludeActor: false,
         link: '/orcamentos',
+      };
+    }
+
+    /**
+     * UC-073. O texto muda com a situação porque a notícia é outra.
+     *
+     * Fatura já quitada quando fecha (quem pagou adiantado) não recebe "vence
+     * dia X, pague": recebe a confirmação de que não há nada a fazer. O valor
+     * anunciado é o que FALTA pagar, não o total — quem já pagou metade não
+     * precisa ser cobrado pelo dobro.
+     */
+    case InvoiceClosed.name: {
+      const data = InvoiceClosed.schema.parse(envelope.data);
+      const paid = data.situation === 'PAID';
+
+      return {
+        type: 'INVOICE_CLOSED',
+        title: `${data.accountName}: fatura de ${monthName(data.referenceMonth)} fechou`,
+        body: paid
+          ? `${formatCents(data.totalDueCents)}, já paga. Nada a fazer.`
+          : `${formatCents(data.remainingCents)} até ${dayMonth(data.dueDate)}.`,
+        data: { invoiceId: data.invoiceId, accountId: data.accountId },
+        audience: 'workspace',
+        excludeActor: false,
+        link: `/cartoes/${data.accountId}/faturas/${data.invoiceId}`,
+      };
+    }
+
+    case InvoiceDueSoon.name: {
+      const data = InvoiceDueSoon.schema.parse(envelope.data);
+
+      return {
+        type: 'INVOICE_DUE_SOON',
+        title: `${data.accountName} vence em ${plural(data.daysUntilDue, 'dia', 'dias')}`,
+        body: `${formatCents(data.remainingCents)} até ${dayMonth(data.dueDate)}.`,
+        data: { invoiceId: data.invoiceId, accountId: data.accountId, dueDate: data.dueDate },
+        audience: 'workspace',
+        excludeActor: false,
+        link: `/cartoes/${data.accountId}/faturas/${data.invoiceId}`,
       };
     }
 

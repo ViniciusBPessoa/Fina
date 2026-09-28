@@ -80,6 +80,21 @@ export const queryKeys = {
   budgets: (wsId: string) => ['workspaces', wsId, 'budgets'] as const,
   budgetsByMonth: (wsId: string, month: string) => ['workspaces', wsId, 'budgets', month] as const,
 
+  // ----------------------------------------------------- cartão de crédito
+  //
+  // `cards` é o prefixo de TUDO do cartão: cartões, faturas e a fatura aberta.
+  // Um pagamento muda os três de uma vez (a fatura paga, a seguinte pelo saldo
+  // anterior, e o limite), e invalidar o prefixo é mais seguro que lembrar de
+  // cada folha.
+  cards: (wsId: string) => ['workspaces', wsId, 'cards'] as const,
+  creditCards: (wsId: string) => ['workspaces', wsId, 'cards', 'list'] as const,
+  creditCard: (wsId: string, accountId: string) =>
+    ['workspaces', wsId, 'cards', accountId] as const,
+  invoices: (wsId: string, accountId: string) =>
+    ['workspaces', wsId, 'cards', accountId, 'invoices'] as const,
+  invoice: (wsId: string, invoiceId: string) =>
+    ['workspaces', wsId, 'cards', 'invoice', invoiceId] as const,
+
   reports: (wsId: string) => ['workspaces', wsId, 'reports'] as const,
   report: (wsId: string, name: string, params: Record<string, unknown>) =>
     ['workspaces', wsId, 'reports', name, params] as const,

@@ -33,3 +33,6 @@ export * from './goals';
 
 // etapa 7: orçamentos e relatórios
 export * from './budgets';
+
+// etapa 8: cartão de crédito
+export * from './invoices';

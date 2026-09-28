@@ -8,6 +8,7 @@ import { CleanupJob } from './jobs/cleanup.job';
 import { PlannedAutoConfirmJob } from './jobs/planned-auto-confirm.job';
 import { PlannedRemindersJob } from './jobs/planned-reminders.job';
 import { ForecastAlertsJob } from './jobs/forecast-alerts.job';
+import { InvoicesJob } from './jobs/invoices.job';
 import { MailerService } from './mail/mailer.service';
 import { NotificationsConsumer } from './notifications/notifications.consumer';
 import { BudgetAlertsConsumer } from './consumers/budget-alerts.consumer';
@@ -31,6 +32,7 @@ import { HealthController } from './health/health.controller';
     PlannedAutoConfirmJob,
     PlannedRemindersJob,
     ForecastAlertsJob,
+    InvoicesJob,
     MailerService,
     NotificationsConsumer,
     BudgetAlertsConsumer,

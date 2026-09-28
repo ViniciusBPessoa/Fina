@@ -45,6 +45,8 @@ import { outbox } from '../outbox';
 import { withTransaction } from '../transaction';
 import { fromDbDate, toDbDate } from './db-dates';
 import { listAccounts } from './accounts';
+import { spendingByCategory } from './budgets';
+import { chainForAccount } from './invoice-resolution';
 import { expand } from './planned-occurrences';
 
 /** Quantos meses o cron de alerta olha à frente (§9.7). */
@@ -96,9 +98,140 @@ async function occurrencesFor(
   return result;
 }
 
+/**
+ * O saldo com que a janela começa — **sem os cartões**.
+ *
+ * Esta exclusão chegou na etapa 8 e não é um detalhe: o saldo de um cartão é a
+ * dívida dele, e a partir da etapa 8 ela contém TODAS as compras já lançadas,
+ * inclusive as parcelas de 2028. Somar isso ao saldo de abertura descontaria
+ * hoje um dinheiro que só vai sair daqui a dois anos — e depois a fatura
+ * entraria de novo, no mês do vencimento, descontando duas vezes.
+ *
+ * A previsão é de CAIXA. A dívida do cartão não é caixa: ela vira saída de
+ * caixa no dia em que a fatura vence, e é exatamente assim que ela entra,
+ * logo abaixo, em `cardOutflows`.
+ */
 async function openingBalance(prisma: PrismaClient, workspaceId: string): Promise<number> {
-  const accounts = await listAccounts(prisma, workspaceId, { includeArchived: true });
-  return accounts.totals.projectedNetWorthCents;
+  const { accounts } = await listAccounts(prisma, workspaceId, { includeArchived: true });
+
+  return accounts.reduce(
+    (total, account) =>
+      account.includeInTotal && account.type !== 'CREDIT_CARD'
+        ? total + account.projectedBalanceCents
+        : total,
+    0,
+  );
+}
+
+/**
+ * As faturas de cartão como saída de caixa, no dia do vencimento (UC-089).
+ *
+ * Cada fatura contribui com `compras − pagamentos`, e **não** com o total
+ * devido. O total devido carrega o saldo anterior, que é justamente o que a
+ * fatura anterior já contribuiu: somar os dois cobraria a mesma dívida em dois
+ * meses seguidos. Com `compras − pagamentos`, a soma da janela inteira é
+ * exatamente o que falta pagar, sem repetição.
+ *
+ * Fatura vencida entra no PRIMEIRO mês da janela, não no mês em que venceu:
+ * dinheiro que já devia ter saído é dinheiro que sai agora, e deixá-la fora da
+ * janela a faria desaparecer da previsão.
+ *
+ * As PARCELAS não entram por aqui nem por `installments`: cada parcela resolve
+ * a própria fatura quando é criada, então ela já está dentro das compras de
+ * alguma fatura futura. Alimentar as duas listas contaria o carnê duas vezes.
+ */
+async function cardOutflows(
+  prisma: PrismaClient,
+  workspaceId: string,
+  from: string,
+  to: string,
+): Promise<Array<{ dueDate: string; amountCents: number }>> {
+  const cards = await prisma.account.findMany({
+    where: { workspaceId, deletedAt: null, type: 'CREDIT_CARD' },
+    select: { id: true },
+  });
+  if (cards.length === 0) return [];
+
+  const firstDay = monthStart(from);
+  const lastDay = monthEnd(to);
+  const outflows: Array<{ dueDate: string; amountCents: number }> = [];
+
+  for (const card of cards) {
+    const chain = await chainForAccount(prisma, workspaceId, card.id);
+
+    for (const invoice of chain) {
+      const amountCents = invoice.purchasesCents - invoice.paymentsCents;
+      if (amountCents <= 0) continue;
+      if (invoice.dueDate > lastDay) continue;
+
+      outflows.push({
+        dueDate: invoice.dueDate < firstDay ? firstDay : invoice.dueDate,
+        amountCents,
+      });
+    }
+  }
+
+  return outflows;
+}
+
+/**
+ * O orçamento de categoria variável ainda não consumido (§9.6, UC-089).
+ *
+ * Só `VARIABLE`: gasto fixo já está previsto como lançamento previsto, e somar
+ * o orçamento dele por cima contaria o aluguel duas vezes. No mês corrente
+ * entra apenas o que sobrou do limite — o que já foi gasto saiu da conta e já
+ * está no saldo de abertura. Nos meses à frente entra o limite inteiro.
+ *
+ * Um mês sem orçamento gravado não entra: o orçamento é a estimativa que a
+ * pessoa fez, e inventar uma repetição do último mês seria colocar na
+ * previsão um número que ninguém escreveu.
+ */
+async function variableBudgetsFor(
+  prisma: PrismaClient,
+  workspaceId: string,
+  from: string,
+  months: number,
+): Promise<Array<{ month: string; remainingCents: number }>> {
+  const keys = Array.from({ length: months }, (_, i) => addMonthsToKey(from, i));
+  const currentMonth = today().slice(0, 7);
+
+  const rows = await prisma.budget.findMany({
+    where: {
+      workspaceId,
+      month: { in: keys.map((k) => toDbDate(`${k}-01`)) },
+      category: { deletedAt: null, type: 'EXPENSE', nature: 'VARIABLE' },
+    },
+    select: { categoryId: true, limitCents: true, month: true },
+  });
+  if (rows.length === 0) return [];
+
+  const spending =
+    keys.includes(currentMonth) &&
+    rows.some((r) => fromDbDate(r.month).slice(0, 7) === currentMonth)
+      ? await spendingByCategory(
+          prisma,
+          workspaceId,
+          monthStart(currentMonth),
+          monthEnd(currentMonth),
+        )
+      : new Map<string, number>();
+
+  const byMonth = new Map<string, number>();
+  for (const row of rows) {
+    const month = fromDbDate(row.month).slice(0, 7);
+    // Mês passado dentro da janela não entra: ele já aconteceu, e o que foi
+    // gasto nele já está no saldo de abertura.
+    if (month < currentMonth) continue;
+
+    const remaining =
+      month === currentMonth
+        ? Math.max(0, row.limitCents - (spending.get(row.categoryId) ?? 0))
+        : row.limitCents;
+
+    if (remaining > 0) byMonth.set(month, (byMonth.get(month) ?? 0) + remaining);
+  }
+
+  return [...byMonth].map(([month, remainingCents]) => ({ month, remainingCents }));
 }
 
 /**
@@ -112,9 +245,11 @@ async function forecastInputs(prisma: PrismaClient, workspaceId: string, query: 
   const from = query.from ?? today().slice(0, 7);
   const to = addMonthsToKey(from, query.months - 1);
 
-  const [openingBalanceCents, occurrences] = await Promise.all([
+  const [openingBalanceCents, occurrences, openInvoices, variableBudgets] = await Promise.all([
     openingBalance(prisma, workspaceId),
     occurrencesFor(prisma, workspaceId, from, to),
+    cardOutflows(prisma, workspaceId, from, to),
+    variableBudgetsFor(prisma, workspaceId, from, query.months),
   ]);
 
   return {
@@ -122,11 +257,11 @@ async function forecastInputs(prisma: PrismaClient, workspaceId: string, query: 
     from,
     months: query.months,
     occurrences,
-    // Etapa 8 preenche parcelas e faturas; etapa 7, o orçamento variável. Até
-    // lá chegam vazios de propósito — a forma já está no lugar.
+    // `installments` fica vazio de propósito: toda parcela já está dentro da
+    // fatura que ela resolveu, e `openInvoices` a traz. Ver `cardOutflows`.
     installments: [],
-    openInvoices: [],
-    variableBudgets: [],
+    openInvoices,
+    variableBudgets,
   };
 }
 

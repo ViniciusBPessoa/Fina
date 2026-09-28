@@ -119,8 +119,12 @@ describe('UC-074 a UC-077 — cadastrar previsto', () => {
     ).rejects.toThrow(/menor que o mínimo/);
   });
 
-  /** Pendência da etapa 3: previsto apontando para cartão nunca confirmaria. */
-  it('recusa previsto em conta de cartão, citando a etapa 8', async () => {
+  /**
+   * Era a pendência da etapa 3, e virou funcionalidade na 8: a assinatura
+   * mensal que cai no cartão é um previsto como qualquer outro, e confirmá-la
+   * resolve a fatura.
+   */
+  it('aceita previsto em conta de cartão e a confirmação cai na fatura', async () => {
     const s = await scenario();
     const { id: cardId } = await createAccount(s.ctx, {
       name: 'Cartão',
@@ -132,7 +136,14 @@ describe('UC-074 a UC-077 — cadastrar previsto', () => {
       creditCard: { closingDay: 5, dueDay: 12, limitCents: 500_000 },
     });
 
-    await expect(despesaMensal(s, { accountId: cardId })).rejects.toThrow(/etapa 8/);
+    const { id: itemId } = await despesaMensal(s, { accountId: cardId });
+    const criada = await confirmOccurrence(s.ctx, {
+      plannedItemId: itemId,
+      date: '2026-03-10',
+      amountCents: 120_000,
+    });
+
+    expect(criada.invoiceId).not.toBeNull();
   });
 
   it('meta inexistente é recusada — metas chegam na etapa 5', async () => {
