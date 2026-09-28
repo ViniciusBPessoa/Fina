@@ -24,6 +24,7 @@ import {
 } from '@fina/core';
 import { today } from '@fina/utils';
 import { PrismaService } from '../common/prisma.service';
+import { JobRunRecorder } from './job-run.recorder';
 
 const JOB_NAME = 'forecast.alerts';
 
@@ -31,11 +32,16 @@ const JOB_NAME = 'forecast.alerts';
 export class ForecastAlertsJob {
   private readonly logger = new Logger('forecast.alerts');
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly runs: JobRunRecorder,
+  ) {}
 
   @Cron('10 8 * * *')
   async run(): Promise<void> {
-    const { ran } = await withJobLock(this.prisma.client, JOB_NAME, async () => this.alertAll());
+    const { ran } = await withJobLock(this.prisma.client, JOB_NAME, async () =>
+      this.runs.around(JOB_NAME, async () => this.alertAll()),
+    );
     if (!ran) this.logger.debug('outra réplica já está avaliando as previsões');
   }
 

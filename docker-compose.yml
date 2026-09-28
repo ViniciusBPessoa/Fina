@@ -1,5 +1,8 @@
-# Etapa 1: apenas a infraestrutura local.
-# Os serviços api, worker e web entram aqui na etapa 10, sob --profile full.
+# Sem perfil: só a infraestrutura, para desenvolver com `pnpm dev`.
+# Com `--profile full`: a aplicação inteira em contêiner (§12).
+#
+#   docker compose up -d                    # banco, NATS e mailpit
+#   docker compose --profile full up -d     # tudo, inclusive api, worker e web
 services:
   db:
     image: postgres:16-alpine
@@ -39,6 +42,82 @@ services:
     ports:
       - '8025:8025'
       - '1025:1025'
+
+  api:
+    profiles: ['full']
+    build:
+      context: .
+      dockerfile: docker/api.Dockerfile
+    container_name: fina-api
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://fina:fina@db:5432/fina
+      NATS_URL: nats://nats:4222
+      SMTP_HOST: mailpit
+      SMTP_PORT: '1025'
+      UPLOAD_DIR: /app/data/uploads
+    volumes:
+      - ./data/uploads:/app/data/uploads
+    depends_on:
+      db:
+        condition: service_healthy
+      nats:
+        condition: service_healthy
+    # A API roda a migration antes de subir. É ela e não o worker porque
+    # alguém precisa ser o único a fazê-lo, e o worker espera a API ficar
+    # saudável — que é o que garante que o schema já está aplicado (§12).
+    command: >
+      sh -c "pnpm --filter @fina/db run migrate:deploy &&
+             node backend/apps/api/dist/main.js"
+    healthcheck:
+      test: ['CMD', 'wget', '-qO-', 'http://localhost:3001/api/v1/health']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    # Sem `ports`: só o web fala com a API. Expor a 3001 no host daria um
+    # caminho que ignora o proxy do Next e, com ele, a origem única do cookie.
+
+  worker:
+    profiles: ['full']
+    build:
+      context: .
+      dockerfile: docker/worker.Dockerfile
+    container_name: fina-worker
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://fina:fina@db:5432/fina
+      NATS_URL: nats://nats:4222
+      SMTP_HOST: mailpit
+      SMTP_PORT: '1025'
+      UPLOAD_DIR: /app/data/uploads
+    volumes:
+      - ./data/uploads:/app/data/uploads
+    depends_on:
+      db:
+        condition: service_healthy
+      nats:
+        condition: service_healthy
+      # O worker NÃO sobe antes da migration: quem a roda é a API, e
+      # `service_healthy` só é verdade depois que ela terminou.
+      api:
+        condition: service_healthy
+
+  web:
+    profiles: ['full']
+    build:
+      context: .
+      dockerfile: docker/web.Dockerfile
+      # Vai como ARG e não como variável de ambiente: os `rewrites` do Next são
+      # resolvidos no BUILD e ficam no manifesto. Definido só em `environment`,
+      # o proxy tentaria `localhost:3001` de dentro do contêiner.
+      args:
+        API_INTERNAL_URL: http://api:3001
+    container_name: fina-web
+    ports:
+      - '3000:3000'
+    depends_on:
+      api:
+        condition: service_healthy
 
 volumes:
   fina_pgdata:

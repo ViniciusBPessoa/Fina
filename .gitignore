@@ -29,3 +29,7 @@ backend/packages/db/src/generated/
 .DS_Store
 Thumbs.db
 *.log
+
+# Playwright (etapa 10)
+tooling/e2e/test-results/
+tooling/e2e/playwright-report/

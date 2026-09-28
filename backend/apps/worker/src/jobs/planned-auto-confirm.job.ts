@@ -13,6 +13,7 @@ import { Cron } from '@nestjs/schedule';
 import { SYSTEM_ACTOR_ID, autoConfirmDue, withJobLock, workspacesWithPlanning } from '@fina/core';
 import { today } from '@fina/utils';
 import { PrismaService } from '../common/prisma.service';
+import { JobRunRecorder } from './job-run.recorder';
 
 const JOB_NAME = 'planned.auto_confirm';
 
@@ -20,11 +21,16 @@ const JOB_NAME = 'planned.auto_confirm';
 export class PlannedAutoConfirmJob {
   private readonly logger = new Logger('planned.auto_confirm');
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly runs: JobRunRecorder,
+  ) {}
 
   @Cron('5 0 * * *')
   async run(): Promise<void> {
-    const { ran } = await withJobLock(this.prisma.client, JOB_NAME, async () => this.confirmAll());
+    const { ran } = await withJobLock(this.prisma.client, JOB_NAME, async () =>
+      this.runs.around(JOB_NAME, async () => this.confirmAll()),
+    );
     if (!ran) this.logger.debug('outra réplica já está confirmando os previstos');
   }
 

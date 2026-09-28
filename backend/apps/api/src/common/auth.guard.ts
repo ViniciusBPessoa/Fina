@@ -26,6 +26,18 @@ export const IS_PUBLIC = 'isPublic';
 /** Marca rotas que não exigem sessão: login, registro, convite por token. */
 export const Public = () => SetMetadata(IS_PUBLIC, true);
 
+export const IS_ADMIN = 'isAdmin';
+/**
+ * Rota de administração do SISTEMA (§7.17).
+ *
+ * `ADMIN` é um papel de operação: contas, cadastro e saúde. Ele **não** dá
+ * acesso a dado financeiro de workspace nenhum — para ver as finanças de um
+ * espaço é preciso ser membro dele, e isso vale para o administrador como
+ * vale para qualquer um. Por isso esta marca e a `RequireRole` são coisas
+ * separadas, e nenhuma rota carrega as duas.
+ */
+export const RequireAdmin = () => SetMetadata(IS_ADMIN, true);
+
 export const REQUIRED_ROLE = 'requiredRole';
 /** Papel mínimo no workspace. `OWNER > EDITOR > VIEWER` (§7.1). */
 export const RequireRole = (role: WorkspaceRole) => SetMetadata(REQUIRED_ROLE, role);
@@ -102,6 +114,19 @@ export class WorkspaceMemberGuard implements CanActivate {
     // Express tipa params como `string | string[]`; uma rota `:wsId` nunca
     // produz array, mas o tipo precisa ser estreitado.
     const workspaceId = typeof request.params?.wsId === 'string' ? request.params.wsId : undefined;
+
+    const adminOnly = this.reflector.getAllAndOverride<boolean>(IS_ADMIN, [
+      context.getHandler(),
+      context.getClass(),
+    ]);
+
+    if (adminOnly) {
+      if (!request.user) throw new UnauthorizedException('Sessão não encontrada');
+      if (request.user.role !== 'ADMIN') {
+        throw new ForbiddenError('Esta área é da administração do sistema', 'NOT_ADMIN');
+      }
+      return true;
+    }
 
     // Rota sem :wsId não é rota de workspace — nada a checar aqui
     if (!workspaceId) return true;

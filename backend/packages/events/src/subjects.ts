@@ -68,6 +68,9 @@ export function filterForName(scope: EventScope, name: string): string {
   }
 }
 
+/** Tudo que foi para a DLQ, de qualquer consumer. */
+export const DLQ_WILDCARD = 'fina.dlq.>';
+
 export function dlqSubject(consumer: string): string {
   return `fina.dlq.${consumer}`;
 }

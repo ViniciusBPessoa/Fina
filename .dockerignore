@@ -1,0 +1,30 @@
+# O que NÃO entra no contexto do build (§12).
+#
+# Sem este arquivo o Docker envia o repositório inteiro para o daemon antes de
+# começar: `node_modules` com os engines do Prisma, o `.next` de desenvolvimento
+# e a pasta de backups. São gigabytes que nunca são usados — as dependências são
+# instaladas dentro da imagem, a partir do lockfile.
+
+node_modules
+**/node_modules
+
+# Artefatos de build da máquina de desenvolvimento. A imagem constrói os seus.
+dist
+**/dist
+.next
+**/.next
+.turbo
+**/.turbo
+
+# Dados locais: uploads, backups e dumps. O volume os traz em tempo de execução.
+data
+
+# O E2E não entra na imagem, e é a razão do `--frozen-lockfile` demorar: ele
+# arrasta o Playwright, que baixa navegadores. A aplicação não precisa deles.
+tooling/e2e
+
+.git
+.github
+*.log
+.env
+.env.local

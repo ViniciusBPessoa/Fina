@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { LogOut, Settings, User } from 'lucide-react';
+import { LogOut, Settings, ShieldCheck, User } from 'lucide-react';
 import { useState } from 'react';
 import { useLogout, useMe } from '@/features/auth/api';
 
@@ -56,6 +56,23 @@ export function UserMenu() {
               <Settings className="size-4" />
               Configurações
             </button>
+
+            {/* Só para quem é ADMIN do sistema. A rota já barra os outros; não
+                mostrar o item evita oferecer uma porta que vai dar 403. */}
+            {data.user.role === 'ADMIN' && (
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setOpen(false);
+                  router.push('/admin');
+                }}
+                className="hover:bg-accent flex w-full items-center gap-2 px-3 py-2 text-left text-sm"
+              >
+                <ShieldCheck className="size-4" />
+                Administração
+              </button>
+            )}
 
             <button
               type="button"

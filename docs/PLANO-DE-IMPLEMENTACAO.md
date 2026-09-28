@@ -45,7 +45,7 @@ O `schema.prisma` entra **completo na etapa 1**, com todas as tabelas da §8 e u
 - [x] 7 · Orçamentos + Dashboard + Relatórios — **concluída**
 - [x] 8 · Cartão — **concluída**
 - [x] 9 · Importação — **concluída**
-- [ ] 10 · Anexos, operação e fechamento
+- [x] 10 · Anexos, operação e fechamento — **concluída**
 
 ---
 
@@ -429,7 +429,7 @@ Há um teste unitário dedicado a isso — "despesa incerta APARECE no conservad
 - [x] Gasto de categoria filha soma na mãe (UC-098)
 - [x] Vinte transações depois de cruzar 80% geram **um** alerta, não vinte (UC-099) — teste de integração
 - [x] Todo relatório respeita o `monthStartDay` do usuário
-- [ ] ~~Orçamento de categoria variável entra na previsão da etapa 5~~ — **adiado para a etapa 8**, junto com parcelas e faturas. Ver abaixo.
+- [x] ~~Orçamento de categoria variável entra na previsão da etapa 5~~ — foi **adiado para a etapa 8** e entregue lá, junto com parcelas e faturas. Ver abaixo e no resultado da etapa 8.
 - [x] O dashboard reflete um lançamento novo **imediatamente** (cálculo na leitura, sem read model)
 - [x] Export CSV respeita os filtros aplicados na tela
 
@@ -547,7 +547,7 @@ Há um teste unitário dedicado a isso — "despesa incerta APARECE no conservad
 
 **`./data/uploads` não existia como um lugar só.** O caminho relativo é resolvido contra o diretório de trabalho de cada processo: em desenvolvimento a API roda em `backend/apps/api` e o worker em `backend/apps/worker`, então a API gravava o extrato numa pasta e o worker procurava noutra. O sintoma — "arquivo não pôde ser lido" — não apontava para a causa, e em produção o defeito some, porque os dois contêineres têm o mesmo CWD. `resolveStorageRoot` ancora na raiz do monorepo e cai de volta no CWD quando o marcador não existe, que é o comportamento certo dentro do contêiner.
 
-**Testcontainers não entrou, e a razão é que ele daria uma segunda forma de obter um banco.** A suíte de integração já roda contra um Postgres de verdade (`fina_test`, do compose) — são 269 testes, incluindo os 24 da importação de ponta a ponta. Acrescentar Testcontainers significaria manter dois caminhos para a mesma coisa, com a chance de divergirem. O que o critério pede — a importação provada contra um banco real, e não contra um dublê — está feito.
+**Testcontainers não entrou, e a razão é que ele daria uma segunda forma de obter um banco.** A suíte de integração já roda contra um Postgres de verdade (`fina_test`, do compose) — são 245 testes no `core` ao fim desta etapa, incluindo os 24 da importação de ponta a ponta. Acrescentar Testcontainers significaria manter dois caminhos para a mesma coisa, com a chance de divergirem. O que o critério pede — a importação provada contra um banco real, e não contra um dublê — está feito.
 
 **O padrão da regra é SUBSTRING, não regex.** Regex daria mais poder a quem sabe escrevê-la e um erro incompreensível a todo mundo mais — e uma regex malformada vinda do banco derrubaria a importação inteira num ponto em que o usuário não tem como entender o que aconteceu.
 
@@ -583,14 +583,54 @@ Há um teste unitário dedicado a isso — "despesa incerta APARECE no conservad
 
 ### Critério de aceite
 
-- [ ] `docker compose --profile full up -d` sobe tudo e o app responde em `localhost:3000` **numa máquina limpa**
-- [ ] O worker não sobe antes da migration rodar (§12)
-- [ ] Anexo não é acessível por URL direta sem sessão (UC-057)
-- [ ] Admin **não tem nenhuma rota** que devolva dado financeiro de workspace do qual não seja membro (UC-128)
-- [ ] `pnpm backup` e `pnpm restore` fecham o ciclo: derrubar o banco, restaurar e a aplicação volta com os dados
-- [ ] Mensagem na DLQ é reprocessável pelo admin sem duplicar efeito (UC-133)
-- [ ] E2E multiusuário passa
-- [ ] Todos os 136 casos de uso da §7 estão implementados ou explicitamente marcados como fase 2
+- [x] `docker compose --profile full up -d` sobe tudo e o app responde em `localhost:3000` **numa máquina limpa**
+- [x] O worker não sobe antes da migration rodar (§12)
+- [x] Anexo não é acessível por URL direta sem sessão (UC-057)
+- [x] Admin **não tem nenhuma rota** que devolva dado financeiro de workspace do qual não seja membro (UC-128)
+- [x] `pnpm backup` e `pnpm restore` fecham o ciclo: derrubar o banco, restaurar e a aplicação volta com os dados
+- [x] Mensagem na DLQ é reprocessável pelo admin sem duplicar efeito (UC-133)
+- [x] E2E multiusuário passa
+- [x] Todos os 136 casos de uso da §7 estão implementados ou explicitamente marcados como fase 2
+
+### Resultado (concluída)
+
+**`output: standalone` quebrava o build de quem desenvolve.** A cópia do modo standalone do Next cria symlinks, e no Windows criar symlink exige modo de desenvolvedor ou privilégio de administrador. Com ele ligado por padrão, `pnpm build` falhava na máquina de desenvolvimento — para produzir um artefato que só o Docker usa. Passou a ser ligado por `NEXT_STANDALONE=true`, que só o Dockerfile define. Empacotamento não pode custar isso a quem nunca vai gerar a imagem.
+
+**`ALLOW_REGISTRATION` em memória tinha dois defeitos que só apareceriam em uso:** fechar o cadastro e vê-lo reabrir sozinho no próximo restart, e duas réplicas da API discordando sobre se ele está aberto. Virou a tabela `AppSetting`, com o `.env` como valor inicial e um cache por processo — a checagem acontece em toda tentativa de registro, que é a rota pública que mais recebe tentativa automatizada.
+
+**Os crons não deixavam rastro.** Um cron que parou de rodar é a falha mais silenciosa do sistema: nada quebra, nada reclama, e o problema só aparece quando alguém nota que a fatura de outubro nunca fechou. A tabela `JobRun` registra cada execução — inclusive as que falham, porque o registro envolve o job de fora — e conta falhas seguidas, que é o que distingue ruído de problema.
+
+**A bottom-nav do celular tinha onze itens.** A navegação cresceu de 5 para 11 ao longo das etapas, e onze ícones numa tela de 360 px viram uma fileira em que nada é alcançável com o polegar. Quatro destinos mais uma gaveta "Mais" — que acende quando o destino atual está dentro dela, senão quem está em Relatórios não veria nada aceso.
+
+**O download de anexo é `attachment`, nunca `inline`.** Um SVG ou PDF aberto no contexto da própria origem pode executar script. Forçar o download tira o arquivo do contexto da aplicação, e o `X-Content-Type-Options: nosniff` impede o browser de adivinhar um tipo diferente do declarado.
+
+**A whitelist de anexo é de TIPOS, não de extensões.** Quem renomeia `arquivo.exe` para `arquivo.pdf` muda a extensão e não muda o conteúdo. A extensão gravada no disco vem da lista, e o nome enviado é só rótulo — o arquivo em disco tem nome de UUID, e é isso que torna `../../etc/passwd` no nome um texto feio na tela e nada mais.
+
+**O critério do UC-128 virou uma varredura sobre o RESULTADO**, e não uma inspeção da lista de rotas: é o resultado que vaza. O teste procura os valores e os nomes que existem no espaço alheio, um a um, e recusa qualquer chave com `cents` ou `balance` — para pegar o campo que alguém acrescentar amanhã sem pensar nisso.
+
+**O replay da DLQ republica com o MESMO `eventId`.** É ele que torna o replay seguro: o `ProcessedEvent` do consumer recusa o que já foi processado. Um id novo faria o replay virar um evento novo — e aí duplicaria. O `publish` normal usa `msgID` para a deduplicação do JetStream, e o replay **não**: ela recusaria silenciosamente um replay feito dentro da janela de dois minutos, e o admin veria "reprocessado" sem que nada tivesse acontecido.
+
+**Nenhum atalho usa Ctrl ou Cmd**, e nenhum dispara enquanto a pessoa está digitando. Sem essa guarda, escrever "Nubank" na descrição de um lançamento abriria a busca no "b" e o formulário no "n", perdendo o texto. O `?` que lista os atalhos é o que torna o resto descobrível: um atalho que ninguém sabe que existe não é atalho, é comportamento inesperado quando alguém encosta no teclado.
+
+**O backup roda `pg_dump` dentro do contêiner**, e não na máquina: assim não é preciso ter o cliente do Postgres instalado, e a versão do dump é sempre a do servidor — versões diferentes é a causa clássica de um restore que recusa o próprio backup. O NATS não entra: é transporte, e o que ficou pendente está no `Outbox`.
+
+**Testcontainers não entrou** (ver a nota da etapa 9), e a §14 do ARQUITETURA foi corrigida junto com as outras treze divergências, na nova §20 — a revisão do documento contra o código.
+
+### Cinco defeitos que só o empacotamento revelou
+
+Nenhum deles aparece em teste: a imagem monta ou não monta, e o contêiner sobe ou não sobe.
+
+**Faltava `.dockerignore`.** O contexto do build levava `node_modules` com os engines do Prisma, o `.next` de desenvolvimento e a pasta de backups — gigabytes enviados ao daemon antes de a primeira linha do Dockerfile rodar. O `tooling/e2e` ia junto e arrastava o Playwright, que baixa navegadores dentro da imagem.
+
+**`pnpm prune --prod` quebrava a subida.** Ele removia o CLI do Prisma, que é dependência de desenvolvimento — e é justamente ele que o `command` do compose usa para rodar `migrate:deploy`. A imagem ficava menor e não subia. A poda saiu.
+
+**Os `rewrites` do Next são resolvidos no BUILD.** `API_INTERNAL_URL` como variável de ambiente do contêiner não tinha efeito nenhum: o valor vai serializado no manifesto de rotas, e o padrão `localhost:3001` ficou assado na imagem. O sintoma foi o proxy recusando conexão de dentro do próprio contêiner. Virou `ARG`. O comentário que eu mesmo tinha escrito no Dockerfile afirmava o contrário — e estava errado.
+
+**`COPY public/` numa pasta que não existe.** Este projeto não tem `frontend/web/public` — o único ícone é o `app/icon.svg`, servido pelo bundle. Copiar um diretório inexistente faz o build **falhar**, não avisar.
+
+**`corepack enable` sozinho deixa o download do pnpm para a primeira execução.** O contêiner não subia sem rede, o que é o oposto do que uma imagem serve. `corepack prepare pnpm@11.9.0 --activate` baixa na montagem.
+
+E um sexto, da rede desta máquina e não do projeto: o registro npm respondendo em 30–55 s por pacote de dentro do contêiner derrubava o `pnpm install` no timeout padrão de 60 s. Os Dockerfiles passaram a instalar com `fetch-timeout` alto e quatro conexões — menos paralelismo e mais paciência, que é o certo para rede lenta e não custa nada em rede boa.
 
 ---
 

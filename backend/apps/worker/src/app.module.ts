@@ -3,6 +3,7 @@ import { ScheduleModule } from '@nestjs/schedule';
 import { PrismaService } from './common/prisma.service';
 import { NatsService } from './common/nats.service';
 import { PingConsumer } from './consumers/ping.consumer';
+import { JobRunRecorder } from './jobs/job-run.recorder';
 import { OutboxFallbackJob } from './jobs/outbox-fallback.job';
 import { CleanupJob } from './jobs/cleanup.job';
 import { PlannedAutoConfirmJob } from './jobs/planned-auto-confirm.job';
@@ -27,6 +28,7 @@ import { HealthController } from './health/health.controller';
   providers: [
     PrismaService,
     NatsService,
+    JobRunRecorder,
     PingConsumer,
     OutboxFallbackJob,
     CleanupJob,

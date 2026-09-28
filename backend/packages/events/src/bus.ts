@@ -24,7 +24,7 @@ import {
   type Subscription,
 } from 'nats';
 import { decodeEnvelope, encodeEnvelope, type EventEnvelope } from './envelope';
-import { STREAM_NAME, STREAM_WILDCARD, dlqSubject } from './subjects';
+import { DLQ_WILDCARD, STREAM_NAME, STREAM_WILDCARD, dlqSubject } from './subjects';
 
 export interface BusOptions {
   servers: string;
@@ -190,6 +190,101 @@ export class EventBus {
       // envelope ilegível: manda cru, para o admin conseguir ver o que chegou
       await this.js.publish(dlqSubject(consumer), data);
     }
+  }
+
+  /**
+   * UC-132 e UC-133: o que o painel de admin precisa saber do barramento.
+   *
+   * `null` em vez de zero quando o NATS não respondeu — são coisas
+   * diferentes, e mostrar "0 mensagens" para um broker fora do ar seria
+   * exatamente o contrário do que o painel existe para dizer.
+   */
+  async health(): Promise<{
+    connected: boolean;
+    streamMessages: number | null;
+    dlqMessages: number | null;
+  }> {
+    try {
+      await this.connect();
+      if (!this.jsm) return { connected: false, streamMessages: null, dlqMessages: null };
+
+      const info = await this.jsm.streams.info(STREAM_NAME);
+      const dlq = await this.countDlq();
+
+      return {
+        connected: this.connection?.isClosed() === false,
+        streamMessages: info.state.messages,
+        dlqMessages: dlq,
+      };
+    } catch {
+      return { connected: false, streamMessages: null, dlqMessages: null };
+    }
+  }
+
+  private async countDlq(): Promise<number | null> {
+    if (!this.jsm) return null;
+    try {
+      const info = await this.jsm.streams.info(STREAM_NAME, { subjects_filter: DLQ_WILDCARD });
+      const subjects = info.state.subjects ?? {};
+      return Object.values(subjects).reduce((total, count) => total + count, 0);
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * UC-133. As mensagens que esgotaram as tentativas, sem consumi-las.
+   *
+   * Um consumer EFÊMERO com `ack_policy: none`: ele lê e some. Um durável
+   * deixaria no servidor um cursor por visita à tela de admin, e a posição
+   * avançaria — a segunda visita não veria as mesmas mensagens.
+   */
+  async readDlq(
+    limit = 50,
+  ): Promise<Array<{ seq: number; subject: string; envelope: EventEnvelope }>> {
+    await this.connect();
+    if (!this.js || !this.jsm) return [];
+
+    const found: Array<{ seq: number; subject: string; envelope: EventEnvelope }> = [];
+
+    // Consumer ORDENADO e efêmero: o cliente o cria e destrói sozinho, sem
+    // deixar cursor no servidor. Ele começa do início do stream a cada
+    // chamada, e é isso que faz a tela de admin mostrar as mesmas mensagens
+    // até alguém resolvê-las — um durável avançaria a posição na primeira
+    // visita e a segunda viria vazia.
+    const consumer = await this.js.consumers.get(STREAM_NAME, {
+      filterSubjects: DLQ_WILDCARD,
+    });
+
+    const messages = await consumer.fetch({ max_messages: limit, expires: 2000 });
+    for await (const message of messages) {
+      try {
+        found.push({
+          seq: message.seq,
+          subject: message.subject,
+          envelope: decodeEnvelope(message.data),
+        });
+      } catch {
+        // Envelope ilegível também é informação para quem está diagnosticando.
+      }
+    }
+
+    return found;
+  }
+
+  /**
+   * Republica uma mensagem da DLQ no subject original (UC-133).
+   *
+   * **Sem `msgID`**, ao contrário do `publish` normal. A deduplicação do
+   * JetStream recusaria silenciosamente um replay feito dentro da janela, e o
+   * admin veria "reprocessado" sem que nada tivesse acontecido. Quem garante
+   * que o efeito não duplica é o `ProcessedEvent` do consumer, que é a
+   * garantia certa: ela vale para sempre, e não por dois minutos.
+   */
+  async replay(envelope: EventEnvelope): Promise<void> {
+    await this.connect();
+    if (!this.js) throw new Error('barramento não conectado');
+    await this.js.publish(envelope.subject, encodeEnvelope(envelope));
   }
 
   /**

@@ -15,6 +15,7 @@ import { Cron } from '@nestjs/schedule';
 import { SYSTEM_ACTOR_ID, publishReminders, withJobLock, workspacesWithPlanning } from '@fina/core';
 import { today } from '@fina/utils';
 import { PrismaService } from '../common/prisma.service';
+import { JobRunRecorder } from './job-run.recorder';
 
 const JOB_NAME = 'planned.reminders';
 
@@ -22,11 +23,16 @@ const JOB_NAME = 'planned.reminders';
 export class PlannedRemindersJob {
   private readonly logger = new Logger('planned.reminders');
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly runs: JobRunRecorder,
+  ) {}
 
   @Cron('0 8 * * *')
   async run(): Promise<void> {
-    const { ran } = await withJobLock(this.prisma.client, JOB_NAME, async () => this.remindAll());
+    const { ran } = await withJobLock(this.prisma.client, JOB_NAME, async () =>
+      this.runs.around(JOB_NAME, async () => this.remindAll()),
+    );
     if (!ran) this.logger.debug('outra réplica já está enviando os lembretes');
   }
 

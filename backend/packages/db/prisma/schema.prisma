@@ -805,3 +805,30 @@ model IdempotencyKey {
   @@id([userId, key])
   @@index([createdAt])
 }
+
+/// Configuração que o admin muda em runtime, sem redeploy (UC-130).
+///
+/// Uma tabela e não uma variável em memória: o valor precisa sobreviver ao
+/// restart e ser o MESMO nas duas réplicas da API. Fechar o cadastro e ver
+/// ele reabrir sozinho no próximo deploy seria pior que não ter o botão.
+model AppSetting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+  updatedBy String?
+}
+
+/// Última execução de cada cron, para o painel de saúde (UC-132).
+///
+/// Sem isto, "o cron está rodando?" só se responde procurando no log — e um
+/// cron que parou de rodar é exatamente o tipo de falha silenciosa que o
+/// painel existe para mostrar.
+model JobRun {
+  name       String    @id
+  startedAt  DateTime
+  finishedAt DateTime?
+  ok         Boolean   @default(true)
+  detail     String?
+  /// Quantas vezes seguidas falhou. Zera no primeiro sucesso.
+  failures   Int       @default(0)
+}

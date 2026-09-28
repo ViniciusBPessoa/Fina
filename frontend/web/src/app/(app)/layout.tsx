@@ -16,6 +16,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useMemo } from 'react';
 import { NotificationBell } from '@/features/notifications/notification-bell';
 import { useEventStream } from '@/features/notifications/use-event-stream';
+import { ShortcutsProvider } from '@/features/shortcuts/shortcuts-provider';
 import {
   BarChart3,
   CalendarClock,
@@ -96,6 +97,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         </>
       }
     >
+      <ShortcutsProvider wsId={params?.wsId} enabled={!me.isPending && !me.isError} />
       {children}
     </AppShell>
   );

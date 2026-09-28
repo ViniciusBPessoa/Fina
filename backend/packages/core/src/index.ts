@@ -6,6 +6,7 @@ export * from './runtime';
 export * from './storage';
 export * from './idempotency';
 export * from './system/emit-ping';
+export * from './system/admin';
 
 // identidade e sessão (UC-001 a UC-013)
 export * from './auth/crypto';
@@ -52,3 +53,4 @@ export * from './finance/installments';
 // importação de extrato e regras de categorização (UC-106 a UC-116, UC-044)
 export * from './finance/rules';
 export * from './finance/imports';
+export * from './finance/attachments';

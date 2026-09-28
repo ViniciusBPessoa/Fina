@@ -24,7 +24,10 @@
     "db:reset": "pnpm --filter @fina/db run reset",
     "infra:up": "docker compose up -d db nats mailpit",
     "infra:down": "docker compose down",
-    "prepare": "husky"
+    "prepare": "husky",
+    "backup": "bash scripts/backup.sh",
+    "restore": "bash scripts/restore.sh",
+    "e2e": "pnpm --filter @fina/e2e run e2e"
   },
   "devDependencies": {
     "@fina/eslint-config": "workspace:*",

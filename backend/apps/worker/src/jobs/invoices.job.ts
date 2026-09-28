@@ -13,6 +13,7 @@ import { Cron } from '@nestjs/schedule';
 import { SYSTEM_ACTOR_ID, closeInvoices, publishInvoicesDueSoon, withJobLock } from '@fina/core';
 import { today } from '@fina/utils';
 import { PrismaService } from '../common/prisma.service';
+import { JobRunRecorder } from './job-run.recorder';
 
 /** Quantos dias antes do vencimento o aviso sai (UC-073). */
 const DUE_SOON_DAYS = 3;
@@ -21,7 +22,10 @@ const DUE_SOON_DAYS = 3;
 export class InvoicesJob {
   private readonly logger = new Logger('invoices');
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly runs: JobRunRecorder,
+  ) {}
 
   /**
    * 00:10. Depois da meia-noite, porque a compra feita NO dia do fechamento
@@ -31,7 +35,7 @@ export class InvoicesJob {
   @Cron('10 0 * * *')
   async closeDue(): Promise<void> {
     const { ran } = await withJobLock(this.prisma.client, 'invoices.close', async () =>
-      this.close(),
+      this.runs.around('invoices.close', async () => this.close()),
     );
     if (!ran) this.logger.debug('outra réplica já está fechando faturas');
   }
@@ -40,7 +44,7 @@ export class InvoicesJob {
   @Cron('0 9 * * *')
   async warnDueSoon(): Promise<void> {
     const { ran } = await withJobLock(this.prisma.client, 'invoices.due_soon', async () =>
-      this.dueSoon(),
+      this.runs.around('invoices.due_soon', async () => this.dueSoon()),
     );
     if (!ran) this.logger.debug('outra réplica já está avisando dos vencimentos');
   }

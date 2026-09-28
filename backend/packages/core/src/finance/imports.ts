@@ -775,6 +775,42 @@ export async function discardImport(ctx: Ctx, importId: string): Promise<void> {
   });
 }
 
+/**
+ * UC-136. Os arquivos de importação que passaram da janela de retenção.
+ *
+ * Devolve os caminhos para quem chama apagar do disco, e SÓ DEPOIS limpa o
+ * `storagePath` do registro. Na ordem inversa, uma falha no meio deixaria o
+ * banco dizendo que não há arquivo enquanto o arquivo continua ocupando disco
+ * — e ninguém mais teria como achá-lo.
+ *
+ * O `ImportBatch` permanece: ele é o histórico de que a importação aconteceu,
+ * e os lançamentos criados apontam para ele. Só o arquivo bruto sai.
+ */
+export async function expireImportFiles(
+  prisma: PrismaClient,
+  olderThanDays = 30,
+): Promise<Array<{ id: string; storagePath: string }>> {
+  const cutoff = new Date(Date.now() - olderThanDays * 24 * 60 * 60 * 1000);
+
+  return prisma.importBatch.findMany({
+    where: { createdAt: { lt: cutoff }, storagePath: { not: '' } },
+    select: { id: true, storagePath: true },
+  });
+}
+
+/** Marca como sem arquivo, depois que ele saiu do disco. */
+export async function forgetImportFiles(
+  prisma: PrismaClient,
+  ids: readonly string[],
+): Promise<number> {
+  if (ids.length === 0) return 0;
+  const { count } = await prisma.importBatch.updateMany({
+    where: { id: { in: [...ids] } },
+    data: { storagePath: '' },
+  });
+  return count;
+}
+
 /** O caminho do arquivo no disco, para o worker ler e o cron apagar. */
 export async function importStoragePath(
   db: PrismaClient | PrismaTx,

@@ -32,6 +32,7 @@ import { Sheet } from '@/components/ui/sheet';
 import { Textarea } from '@/components/ui/textarea';
 import { useCreateInstallments } from '@/features/credit-cards/api';
 import { useCreateTransaction, useUpdateTransaction } from '../api';
+import { Attachments } from './attachments';
 
 const TYPES: Array<{ value: TransactionType; label: string }> = [
   { value: 'EXPENSE', label: 'Despesa' },
@@ -364,6 +365,10 @@ export function TransactionSheet({
           onChange={(e) => setNotes(e.target.value)}
           placeholder="Opcional"
         />
+
+        {/* Só na edição: o anexo pertence a uma transação, e num lançamento
+            ainda não salvo não há a que pertencer (UC-056). */}
+        {editing && <Attachments wsId={wsId} transactionId={transaction.id} canEdit />}
       </form>
     </Sheet>
   );

@@ -16,6 +16,7 @@ import { SystemModule } from './modules/system/system.module';
 import { IdentityModule } from './modules/auth/auth.module';
 import { FinanceModule } from './modules/finance/finance.module';
 import { ImportsModule } from './modules/imports/imports.module';
+import { AdminModule } from './modules/admin/admin.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
 
 /**
@@ -57,6 +58,7 @@ export class InfraModule {}
     IdentityModule,
     FinanceModule,
     ImportsModule,
+    AdminModule,
     NotificationsModule,
   ],
   providers: [

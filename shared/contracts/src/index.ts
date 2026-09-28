@@ -27,3 +27,6 @@ export * from './credit-cards';
 
 // importação de extrato e regras (UC-106 a UC-116, UC-044, UC-045)
 export * from './imports';
+
+// anexos e administração (UC-056, UC-057, UC-128 a UC-136)
+export * from './admin';
