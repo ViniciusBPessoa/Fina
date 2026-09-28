@@ -79,6 +79,30 @@ function keysFor(
     case 'invoice.due_soon':
       return [queryKeys.cards(ws)];
 
+    /**
+     * A barra de progresso. Invalida SÓ a importação — não o espaço inteiro.
+     *
+     * Este evento chega dezenas de vezes por importação, de propósito. Um
+     * `invalidateQueries` largo aqui refaria todas as queries da tela a cada
+     * bloco de 25 linhas.
+     */
+    case 'import.progress':
+    case 'import.ready_for_review':
+    case 'import.failed':
+      return [queryKeys.importsRoot(ws)];
+
+    case 'import.committed':
+      return [
+        queryKeys.importsRoot(ws),
+        queryKeys.accounts(ws),
+        queryKeys.transactions(ws),
+        queryKeys.planned(ws),
+        queryKeys.forecast(ws),
+        queryKeys.budgets(ws),
+        queryKeys.reports(ws),
+        queryKeys.cards(ws),
+      ];
+
     case 'budget.threshold_reached':
       return [queryKeys.budgets(ws), queryKeys.reports(ws)];
 

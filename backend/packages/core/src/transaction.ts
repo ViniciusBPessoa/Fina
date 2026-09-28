@@ -9,8 +9,34 @@
 import type { PrismaTx } from '@fina/db';
 import type { Ctx, TxCtx } from './ctx';
 
-export async function withTransaction<T>(ctx: Ctx, fn: (txCtx: TxCtx) => Promise<T>): Promise<T> {
-  return ctx.prisma.$transaction(async (tx: PrismaTx) => fn({ ...ctx, tx }));
+export interface TransactionOptions {
+  /** Teto de duração, em ms. O padrão do Prisma (5 s) é curto para lotes. */
+  timeout?: number;
+  maxWait?: number;
+}
+
+/**
+ * Abre a transação — ou ENTRA na que já está aberta.
+ *
+ * O reaproveitamento chegou na etapa 9 e é o que torna o "único caminho de
+ * escrita" (§4, ponto 9) de fato componível. O commit de uma importação
+ * precisa criar cinquenta transações **numa transação só** (UC-114): sem isto,
+ * cada `createTransaction` abriria a sua, e uma falha na linha 30 deixaria 29
+ * lançamentos gravados e nenhuma forma de saber quais. Com isto, o caso de uso
+ * de lote passa o próprio `TxCtx` adiante e os cinquenta caem no mesmo commit.
+ *
+ * A alternativa seria duplicar cada caso de uso numa versão "…InTx", e a cópia
+ * é justamente onde as regras se perdem.
+ */
+export async function withTransaction<T>(
+  ctx: Ctx,
+  fn: (txCtx: TxCtx) => Promise<T>,
+  options: TransactionOptions = {},
+): Promise<T> {
+  const open = (ctx as Partial<TxCtx>).tx;
+  if (open) return fn({ ...ctx, tx: open });
+
+  return ctx.prisma.$transaction(async (tx: PrismaTx) => fn({ ...ctx, tx }), options);
 }
 
 /**

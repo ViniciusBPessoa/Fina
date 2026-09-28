@@ -24,6 +24,8 @@ import {
   ForecastSavingsAtRisk,
   GoalCompleted,
   InvitationCreated,
+  ImportFailed,
+  ImportReadyForReview,
   InvoiceClosed,
   InvoiceDueSoon,
   PasswordResetRequested,
@@ -52,6 +54,15 @@ export interface NotificationPlan {
   audience: 'workspace' | 'user' | 'email';
   /** Só em `audience: 'email'`. */
   to?: { email: string; name: string };
+  /**
+   * Em `audience: 'user'`, o destinatário quando NÃO é o `userId` do envelope.
+   *
+   * Existe por causa da importação: quem publica `import.ready_for_review` é o
+   * worker, então o `userId` do envelope é o do sistema. Sem isto, o aviso de
+   * "extrato pronto para revisar" iria para o ator do sistema — ou seja, para
+   * ninguém.
+   */
+  userId?: string;
   /**
    * Excluir quem causou a ação. `false` no que veio de cron: lá o ator é o
    * sistema e todo mundo precisa saber.
@@ -295,6 +306,49 @@ export function planNotification(envelope: EventEnvelope): NotificationPlan | nu
         audience: 'workspace',
         excludeActor: false,
         link: `/cartoes/${data.accountId}/faturas/${data.invoiceId}`,
+      };
+    }
+
+    /**
+     * A importação avisa SÓ QUEM PEDIU, não o espaço inteiro.
+     *
+     * "Seu extrato está pronto para revisar" só faz sentido para quem enviou o
+     * arquivo: é ele que tem a tela aberta esperando, e é ele que vai revisar.
+     * Mandar para os outros membros seria um aviso sobre o qual eles não podem
+     * fazer nada.
+     */
+    case ImportReadyForReview.name: {
+      const data = ImportReadyForReview.schema.parse(envelope.data);
+
+      return {
+        type: 'IMPORT_READY',
+        title: 'Extrato pronto para revisar',
+        body:
+          data.rowsDuplicated > 0
+            ? `${plural(data.rowsTotal, 'lançamento lido', 'lançamentos lidos')}, ${data.rowsDuplicated} já no extrato.`
+            : `${plural(data.rowsTotal, 'lançamento lido', 'lançamentos lidos')}. Nada foi gravado ainda.`,
+        data: { importId: data.importId, fileName: data.fileName },
+        audience: 'user',
+        userId: data.requestedById,
+        excludeActor: false,
+        link: `/importar/${data.importId}`,
+      };
+    }
+
+    case ImportFailed.name: {
+      const data = ImportFailed.schema.parse(envelope.data);
+
+      return {
+        type: 'IMPORT_FAILED',
+        title: `Não consegui ler ${data.fileName}`,
+        // A mensagem do parser vai inteira: "não foi possível ler o arquivo"
+        // não diz à pessoa que ela exportou no formato errado.
+        body: data.error,
+        data: { importId: data.importId },
+        audience: 'user',
+        userId: data.requestedById,
+        excludeActor: false,
+        link: '/importar',
       };
     }
 

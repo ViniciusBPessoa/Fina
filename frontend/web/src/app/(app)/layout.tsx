@@ -20,6 +20,7 @@ import {
   BarChart3,
   CalendarClock,
   CreditCard,
+  FileUp,
   Home,
   PieChart,
   Receipt,
@@ -54,6 +55,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       { href: `/w/${wsId}/cartoes`, label: 'Cartões', icon: CreditCard },
       { href: `/w/${wsId}/contas`, label: 'Contas', icon: Wallet },
       { href: `/w/${wsId}/categorias`, label: 'Categorias', icon: Tags },
+      { href: `/w/${wsId}/importar`, label: 'Importar', icon: FileUp },
     ];
   }, [params?.wsId]);
 

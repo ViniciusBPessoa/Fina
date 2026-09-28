@@ -101,7 +101,34 @@ async function request<T>(path: string, options: RequestOptions = {}, retry = tr
   return (await response.json()) as T;
 }
 
+/**
+ * Upload de arquivo (UC-106).
+ *
+ * Separado de `request` por um motivo específico: o `Content-Type` NÃO pode
+ * ser definido aqui. O browser precisa gerá-lo sozinho porque ele inclui o
+ * `boundary` que separa as partes do corpo, e um cabeçalho escrito à mão
+ * quebra o parse do lado do servidor — com um erro que não diz isso.
+ *
+ * O 401 recebe o mesmo tratamento das outras chamadas, mas sem repetir: um
+ * `FormData` já consumido não pode ser reenviado, e mandar o arquivo duas
+ * vezes seria pior que pedir para a pessoa tentar de novo.
+ */
+async function postForm<T>(path: string, form: FormData): Promise<T> {
+  const response = await fetch(`${API_BASE}${path}`, {
+    method: 'POST',
+    headers: { 'idempotency-key': uuidv7() },
+    credentials: 'same-origin',
+    body: form,
+  });
+
+  if (!response.ok) throw new ApiError(response.status, await parseError(response));
+  if (response.status === 204) return undefined as T;
+
+  return (await response.json()) as T;
+}
+
 export const api = {
+  postForm,
   get: <T>(path: string, options?: RequestOptions) =>
     request<T>(path, { ...options, method: 'GET' }),
   post: <T>(path: string, body?: unknown, options?: RequestOptions) =>

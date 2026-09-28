@@ -12,6 +12,7 @@ import { InvoicesJob } from './jobs/invoices.job';
 import { MailerService } from './mail/mailer.service';
 import { NotificationsConsumer } from './notifications/notifications.consumer';
 import { BudgetAlertsConsumer } from './consumers/budget-alerts.consumer';
+import { ImportsConsumer } from './consumers/imports.consumer';
 import { HealthController } from './health/health.controller';
 
 /**
@@ -36,6 +37,7 @@ import { HealthController } from './health/health.controller';
     MailerService,
     NotificationsConsumer,
     BudgetAlertsConsumer,
+    ImportsConsumer,
   ],
 })
 export class AppModule {}

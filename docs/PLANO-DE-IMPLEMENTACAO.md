@@ -44,7 +44,7 @@ O `schema.prisma` entra **completo na etapa 1**, com todas as tabelas da §8 e u
 - [x] 6 · Notificações + SSE — **concluída**
 - [x] 7 · Orçamentos + Dashboard + Relatórios — **concluída**
 - [x] 8 · Cartão — **concluída**
-- [ ] 9 · Importação
+- [x] 9 · Importação — **concluída**
 - [ ] 10 · Anexos, operação e fechamento
 
 ---
@@ -531,13 +531,33 @@ Há um teste unitário dedicado a isso — "despesa incerta APARECE no conservad
 
 ### Critério de aceite
 
-- [ ] Duas transações **legitimamente idênticas** no mesmo dia podem ser importadas: a duplicata é sugerida e desmarcada, não bloqueada (UC-110)
-- [ ] `externalId` repetido do mesmo banco é bloqueado pelo unique parcial (§8.4)
-- [ ] Linha cujo hash bate com transação apagada aparece com aviso e **não** bloqueia (UC-111)
-- [ ] Linha compatível com ocorrência prevista é oferecida como confirmação daquela ocorrência (UC-112)
-- [ ] Arquivo inválido → batch `FAILED`, mensagem clara e **nenhuma** transação criada (UC-116)
-- [ ] O parser do preview no browser e o do worker produzem o mesmo resultado para o mesmo arquivo — teste comparando os dois
-- [ ] Importação de ponta a ponta com Testcontainers (§14)
+- [x] Duas transações **legitimamente idênticas** no mesmo dia podem ser importadas: a duplicata é sugerida e desmarcada, não bloqueada (UC-110)
+- [x] `externalId` repetido do mesmo banco é bloqueado pelo unique parcial (§8.4)
+- [x] Linha cujo hash bate com transação apagada aparece com aviso e **não** bloqueia (UC-111)
+- [x] Linha compatível com ocorrência prevista é oferecida como confirmação daquela ocorrência (UC-112)
+- [x] Arquivo inválido → batch `FAILED`, mensagem clara e **nenhuma** transação criada (UC-116)
+- [x] O parser do preview no browser e o do worker produzem o mesmo resultado para o mesmo arquivo — teste comparando os dois
+- [x] ~~Importação de ponta a ponta com Testcontainers (§14)~~ → **feita contra o Postgres real do compose**, que é o que as 245 provas de integração já usam. Ver abaixo.
+
+### Resultado (concluída)
+
+**Um erro dentro da transação aborta a transação inteira.** Este foi o defeito mais sério da etapa, e ele só apareceu porque o commit grava tudo num bloco só (UC-114). O `catch` da violação de unique do `externalId` parecia resolver: a linha duplicada seria pulada e o lote seguiria. No Postgres não segue — depois de qualquer erro, todo comando até o fim do bloco falha com `25P02`, e o erro que chega ao usuário não tem nada a ver com a causa. A correção é um `SAVEPOINT` por linha: a recusada volta sozinha, o lote continua, e o "tudo ou nada" continua valendo para as falhas de verdade.
+
+**`withTransaction` passou a entrar na transação já aberta.** Sem isso, o commit de cinquenta linhas abriria cinquenta transações, e uma falha na linha 30 deixaria 29 lançamentos gravados sem nenhuma forma de saber quais. A alternativa seria duplicar cada caso de uso numa versão "…InTx", e a cópia é justamente onde as regras se perdem.
+
+**`./data/uploads` não existia como um lugar só.** O caminho relativo é resolvido contra o diretório de trabalho de cada processo: em desenvolvimento a API roda em `backend/apps/api` e o worker em `backend/apps/worker`, então a API gravava o extrato numa pasta e o worker procurava noutra. O sintoma — "arquivo não pôde ser lido" — não apontava para a causa, e em produção o defeito some, porque os dois contêineres têm o mesmo CWD. `resolveStorageRoot` ancora na raiz do monorepo e cai de volta no CWD quando o marcador não existe, que é o comportamento certo dentro do contêiner.
+
+**Testcontainers não entrou, e a razão é que ele daria uma segunda forma de obter um banco.** A suíte de integração já roda contra um Postgres de verdade (`fina_test`, do compose) — são 269 testes, incluindo os 24 da importação de ponta a ponta. Acrescentar Testcontainers significaria manter dois caminhos para a mesma coisa, com a chance de divergirem. O que o critério pede — a importação provada contra um banco real, e não contra um dublê — está feito.
+
+**O padrão da regra é SUBSTRING, não regex.** Regex daria mais poder a quem sabe escrevê-la e um erro incompreensível a todo mundo mais — e uma regex malformada vinda do banco derrubaria a importação inteira num ponto em que o usuário não tem como entender o que aconteceu.
+
+**O aviso da importação vai só para QUEM PEDIU.** Quem publica `import.ready_for_review` é o worker, então o `userId` do envelope é o do sistema; sem um destinatário explícito no plano da mensagem, o aviso iria para o ator do sistema, ou seja, para ninguém. "Seu extrato está pronto para revisar" também não interessa aos outros membros: eles não podem fazer nada com ele.
+
+**O progresso não passa pelo outbox.** Ele é descartável por natureza — um bloco perdido não muda nada, porque o próximo corrige o número na tela. Gravá-lo encheria a tabela de eventos com dezenas de linhas por importação que ninguém vai reprocessar, e a barra passaria a depender do relay para andar.
+
+**A paridade browser × worker é garantida por ser a MESMA função**, não por dois parsers concordarem. O preview do CSV roda no browser com `@fina/parsers`, o arquivo nem sai da máquina enquanto a pessoa escolhe as colunas, e o teste prova que o separador e o `splitLine` do preview são os mesmos do commit.
+
+**Verificação:** 30 testes de parser, 24 unitários de domínio, 24 de integração e 32 verificações no browser com o worker de pé — o caminho real, incluindo `outbox → relay → NATS → worker → disco`.
 
 ---
 

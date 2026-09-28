@@ -24,3 +24,6 @@ export * from './reports';
 
 // cartão de crédito (UC-060 a UC-073)
 export * from './credit-cards';
+
+// importação de extrato e regras (UC-106 a UC-116, UC-044, UC-045)
+export * from './imports';

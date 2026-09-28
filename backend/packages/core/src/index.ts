@@ -3,6 +3,7 @@ export * from './audit';
 export * from './outbox';
 export * from './transaction';
 export * from './runtime';
+export * from './storage';
 export * from './idempotency';
 export * from './system/emit-ping';
 
@@ -47,3 +48,7 @@ export * from './finance/reports';
 export * from './finance/invoice-resolution';
 export * from './finance/invoices';
 export * from './finance/installments';
+
+// importação de extrato e regras de categorização (UC-106 a UC-116, UC-044)
+export * from './finance/rules';
+export * from './finance/imports';

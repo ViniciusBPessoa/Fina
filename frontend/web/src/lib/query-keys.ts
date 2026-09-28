@@ -95,6 +95,12 @@ export const queryKeys = {
   invoice: (wsId: string, invoiceId: string) =>
     ['workspaces', wsId, 'cards', 'invoice', invoiceId] as const,
 
+  // --------------------------------------------------- importação e regras
+  importsRoot: (wsId: string) => ['workspaces', wsId, 'imports'] as const,
+  imports: (wsId: string) => ['workspaces', wsId, 'imports', 'list'] as const,
+  import: (wsId: string, importId: string) => ['workspaces', wsId, 'imports', importId] as const,
+  rules: (wsId: string) => ['workspaces', wsId, 'rules'] as const,
+
   reports: (wsId: string) => ['workspaces', wsId, 'reports'] as const,
   report: (wsId: string, name: string, params: Record<string, unknown>) =>
     ['workspaces', wsId, 'reports', name, params] as const,

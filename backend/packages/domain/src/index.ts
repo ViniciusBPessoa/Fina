@@ -36,3 +36,6 @@ export * from './budgets';
 
 // etapa 8: cartão de crédito
 export * from './invoices';
+
+// etapa 9: importação de extrato
+export * from './imports';

@@ -78,10 +78,13 @@ export class NotificationsConsumer implements OnApplicationBootstrap {
         }
 
         if (plan.audience === 'user') {
-          if (!envelope.userId) return { created: 0, emails: [] };
+          // `plan.userId` tem precedência: no evento publicado pelo worker, o
+          // `userId` do envelope é o do sistema, não o do destinatário.
+          const recipient = plan.userId ?? envelope.userId;
+          if (!recipient) return { created: 0, emails: [] };
           return deliverToUser(
             txCtx,
-            envelope.userId,
+            recipient,
             { type: plan.type, title: plan.title, body: plan.body, data: plan.data },
             envelope.workspaceId ?? null,
           );

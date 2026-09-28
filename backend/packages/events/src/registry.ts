@@ -322,6 +322,76 @@ export const InvoiceDueSoon = defineEvent(
 );
 
 /**
+ * Importação de extrato (UC-106 a UC-116).
+ *
+ * `import.requested` é o único evento do catálogo que **precisa** ser
+ * durável: ele não avisa ninguém, ele MANDA o worker trabalhar. Perdê-lo
+ * deixaria o batch em `QUEUED` para sempre, e o usuário olhando uma barra que
+ * nunca anda.
+ *
+ * `import.progress` é o oposto: é descartável por natureza. Ele só existe
+ * para a barra andar, e um pedaço perdido não muda nada — o próximo bloco
+ * corrige o número na tela.
+ */
+export const ImportRequested = defineEvent(
+  'import.requested',
+  'ws',
+  z.object({
+    importId: z.string().uuid(),
+    accountId: z.string().uuid(),
+    source: z.enum(['OFX', 'CSV']),
+    fileName: z.string(),
+    requestedById: z.string().uuid(),
+  }),
+);
+
+export const ImportProgress = defineEvent(
+  'import.progress',
+  'ws',
+  z.object({
+    importId: z.string().uuid(),
+    status: z.enum(['QUEUED', 'PARSING', 'REVIEW', 'COMMITTED', 'FAILED']),
+    processed: z.number().int(),
+    total: z.number().int(),
+  }),
+);
+
+export const ImportReadyForReview = defineEvent(
+  'import.ready_for_review',
+  'ws',
+  z.object({
+    importId: z.string().uuid(),
+    fileName: z.string(),
+    rowsTotal: z.number().int(),
+    rowsNew: z.number().int(),
+    rowsDuplicated: z.number().int(),
+    /** Quem pediu a importação: é a ele que o aviso interessa. */
+    requestedById: z.string().uuid(),
+  }),
+);
+
+export const ImportFailed = defineEvent(
+  'import.failed',
+  'ws',
+  z.object({
+    importId: z.string().uuid(),
+    fileName: z.string(),
+    error: z.string(),
+    requestedById: z.string().uuid(),
+  }),
+);
+
+export const ImportCommitted = defineEvent(
+  'import.committed',
+  'ws',
+  z.object({
+    importId: z.string().uuid(),
+    created: z.number().int(),
+    skipped: z.number().int(),
+  }),
+);
+
+/**
  * Uma notificação foi criada para UM usuário (UC-123).
  *
  * Escopo `user`, não `ws`: o sino é pessoal. Um evento de workspace faria a
@@ -366,6 +436,11 @@ export const EVENTS = {
   BudgetThresholdReached,
   InvoiceClosed,
   InvoiceDueSoon,
+  ImportRequested,
+  ImportProgress,
+  ImportReadyForReview,
+  ImportFailed,
+  ImportCommitted,
   NotificationCreated,
 } as const;
 

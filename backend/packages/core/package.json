@@ -19,6 +19,7 @@
     "@fina/db": "workspace:*",
     "@fina/domain": "workspace:*",
     "@fina/events": "workspace:*",
+    "@fina/parsers": "workspace:*",
     "@fina/utils": "workspace:*",
     "argon2": "^0.44.0"
   },

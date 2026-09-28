@@ -28,6 +28,10 @@ const envSchema = z.object({
     .enum(['true', 'false'])
     .default('true')
     .transform((v) => v === 'true'),
+  /** Onde os extratos e comprovantes ficam. Volume compartilhado API/worker. */
+  UPLOAD_DIR: z.string().default('./data/uploads'),
+  MAX_UPLOAD_MB: z.coerce.number().int().positive().default(10),
+
   LOG_LEVEL: z.enum(['trace', 'debug', 'info', 'warn', 'error', 'fatal']).default('info'),
   TZ: z.string().default('America/Sao_Paulo'),
 });
