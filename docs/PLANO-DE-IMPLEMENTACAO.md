@@ -41,8 +41,8 @@ O `schema.prisma` entra **completo na etapa 1**, com todas as tabelas da §8 e u
 - [x] 3 · Contas + Transações — **concluída**
 - [x] 4 · Planejamento — **concluída**
 - [x] 5 · Previsão + Poupança + Metas — **concluída**
-- [ ] 6 · Notificações + SSE
-- [ ] 7 · Orçamentos + Dashboard + Relatórios
+- [x] 6 · Notificações + SSE — **concluída**
+- [x] 7 · Orçamentos + Dashboard + Relatórios — **concluída**
 - [ ] 8 · Cartão
 - [ ] 9 · Importação
 - [ ] 10 · Anexos, operação e fechamento
@@ -383,12 +383,30 @@ Há um teste unitário dedicado a isso — "despesa incerta APARECE no conservad
 
 ### Critério de aceite
 
-- [ ] Confirmar uma ocorrência **na tela** não gera notificação; a confirmação pelo cron gera (UC-123 + §9.2)
-- [ ] Preferência desligada para um tipo impede o `inApp` e o e-mail daquele tipo, independentemente
-- [ ] Sem SMTP configurado, o sistema funciona normalmente e só o e-mail deixa de sair (UC-125)
-- [ ] Lançar numa aba atualiza a outra sem recarregar (UC-126)
-- [ ] Derrubar o NATS e voltar: o front reconecta com backoff e refaz as queries (UC-127)
-- [ ] Reprocessar o mesmo evento não cria notificação duplicada (`ProcessedEvent`)
+- [x] Confirmar uma ocorrência **na tela** não gera notificação; a confirmação pelo cron gera (UC-123 + §9.2)
+- [x] Preferência desligada para um tipo impede o `inApp` e o e-mail daquele tipo, independentemente
+- [x] Sem SMTP configurado, o sistema funciona normalmente e só o e-mail deixa de sair (UC-125)
+- [x] Lançar numa aba atualiza a outra sem recarregar (UC-126) — verificado com **duas abas de Chrome** e a escrita acontecendo fora das duas
+- [x] Derrubar o NATS e voltar: o front reconecta com backoff e refaz as queries (UC-127) — backoff de 1 s a 30 s, `invalidateQueries()` sem argumento na reconexão
+- [x] Reprocessar o mesmo evento não cria notificação duplicada (`ProcessedEvent`)
+
+### Resultado (concluída)
+
+**O consumer assina TUDO.** `fina.>` em vez de uma lista de subjects, e quem decide o que vira aviso é `planNotification`. Com uma lista de filtros, cada evento novo exigiria lembrar de dois lugares — o mapa de mensagens e a assinatura — e esquecer o segundo produz o bug mais chato que existe: "por que essa notificação não chega".
+
+**Um terceiro destinatário que a especificação não previa.** O convite vai para um ENDEREÇO, não para um usuário: quem é convidado pode não ter conta, e o `userId` do envelope é de quem convidou. Tratá-lo como evento de usuário mandaria o convite de volta para quem o enviou. Por isso existe `audience: 'email'`, usado pelo convite e pelo reset de senha.
+
+**Tipo transacional não passa por preferência.** Desligar o e-mail de redefinição de senha deixaria a pessoa sem como voltar para a conta. Reset e convite saem sempre, e nem aparecem na tela de preferências.
+
+**O e-mail sai depois do commit.** `deliver` grava as notificações e devolve quem quer e-mail; o envio acontece fora da transação. Enviar dentro faria um rollback deixar para trás um e-mail já entregue, falando de algo que não aconteceu. E uma falha de SMTP nunca derruba o consumer: a notificação no sino já está comitada.
+
+**O mapa evento → cache mora no FRONT.** As chaves de query são invenção do cliente; se o servidor precisasse conhecê-las, toda chave nova exigiria mexer na API. O SSE manda o `subject` inteiro e quem sabe o que fazer com ele é quem tem o cache.
+
+**Dois defeitos encontrados:** um vazamento real no `subscribeCore` do barramento — ele empurrava cada assinatura num array e nunca a removia, então cada aba aberta somava uma entrada que só `close()` limparia, o que nunca acontece num processo que fica de pé; e a API devolvia preferências de tipos cujo evento ainda não existe (cartão, importação), enquanto a tela já os filtrava — duas verdades sobre a mesma pergunta.
+
+**Uma consequência inesperada:** com o SSE aberto, a rede NUNCA fica ociosa. Todo roteiro de verificação que usava `networkidle0` passou a estourar o timeout, e teve que mudar para esperar o conteúdo aparecer. Não é defeito — é o preço correto de uma conexão que fica de pé de propósito.
+
+---
 
 ---
 
@@ -408,12 +426,28 @@ Há um teste unitário dedicado a isso — "despesa incerta APARECE no conservad
 
 ### Critério de aceite
 
-- [ ] Gasto de categoria filha soma na mãe (UC-098)
-- [ ] Vinte transações depois de cruzar 80% geram **um** alerta, não vinte (UC-099) — teste de integração
-- [ ] Todo relatório respeita o `monthStartDay` do usuário
-- [ ] Orçamento de categoria variável entra na previsão da etapa 5 pelo valor ainda não consumido — a integração é fechada aqui
-- [ ] O dashboard reflete um lançamento novo **imediatamente** (cálculo na leitura, sem read model)
-- [ ] Export CSV respeita os filtros aplicados na tela
+- [x] Gasto de categoria filha soma na mãe (UC-098)
+- [x] Vinte transações depois de cruzar 80% geram **um** alerta, não vinte (UC-099) — teste de integração
+- [x] Todo relatório respeita o `monthStartDay` do usuário
+- [ ] ~~Orçamento de categoria variável entra na previsão da etapa 5~~ — **adiado para a etapa 8**, junto com parcelas e faturas. Ver abaixo.
+- [x] O dashboard reflete um lançamento novo **imediatamente** (cálculo na leitura, sem read model)
+- [x] Export CSV respeita os filtros aplicados na tela
+
+### Resultado (concluída, com uma pendência assumida)
+
+**A árvore e o limiar, no domínio.** `rollUpByCategory` sobe a árvore inteira (uma neta soma na filha E na avó) com guarda contra ciclo, porque um ciclo no banco travaria o servidor e não uma tela. `thresholdsCovered` devolve o limiar alcançado E todos abaixo dele: sem isso, quem pula de 0 a 150% receberia o aviso de "passou de 80%" depois, na primeira vez que um estorno derrubasse o gasto para 90% — uma boa notícia chegando com cara de má.
+
+**Quem garante o "um aviso, não vinte" não é um `if`.** É a chave primária `(budgetId, threshold)` de `BudgetAlert`, gravada na mesma transação que publica o evento. Um controle em memória não sobreviveria ao restart nem seria compartilhado entre réplicas.
+
+**O `monthStartDay` do orçamento é o do DONO do espaço.** Duas pessoas no mesmo workspace com dias diferentes fariam o mesmo mês começar em datas diferentes e o alerta disparar duas vezes. Já nos relatórios o recorte é de QUEM está olhando — ali cada um vê o próprio mês, e isso é o correto.
+
+**O donut virou barras.** A especificação pedia um donut por categoria. O catálogo padrão do Fina tem doze categorias de despesa na raiz, e um donut só funciona como leitura à primeira vista com até seis fatias — pior ainda quando os valores são próximos, que é o caso de um mês comum. Barras horizontais ordenadas respondem à pergunta real ("onde foi a maior parte?") por comprimento, que o olho compara com precisão, e escalam para quantas categorias existirem. São de uma cor só, porque o comprimento já carrega a magnitude.
+
+**Uma pendência assumida.** O último critério, "orçamento de categoria variável entra na previsão", ficou para a **etapa 8**. `computeForecast` já recebe `variableBudgets` e tem teste unitário para ele; o que falta é o `core` preencher esse parâmetro. Fazer agora significaria decidir sozinho o que é "ainda não consumido" num mês em curso, e essa decisão fica melhor junto com as parcelas e faturas em aberto, que entram pelo mesmo caminho e na mesma etapa. Está registrado, não esquecido.
+
+**Um defeito encontrado olhando a tela:** o painel mostrava o período como `2026-09-01 a 2026-09-30` — data crua, enquanto todo o resto da tela é formatado. O roteiro do browser agora tem uma asserção que recusa qualquer data ISO visível.
+
+---
 
 ---
 

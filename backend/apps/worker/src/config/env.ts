@@ -8,6 +8,16 @@ const envSchema = z.object({
   WORKER_PORT: z.coerce.number().int().positive().default(3002),
   LOG_LEVEL: z.enum(['trace', 'debug', 'info', 'warn', 'error', 'fatal']).default('info'),
   TZ: z.string().default('America/Sao_Paulo'),
+
+  // E-mail é OPCIONAL (UC-125). Sem `SMTP_HOST` o worker sobe igual e só o
+  // canal de e-mail fica desligado — por isso nada aqui é obrigatório.
+  SMTP_HOST: z.string().min(1).optional(),
+  SMTP_PORT: z.coerce.number().int().positive().default(1025),
+  SMTP_USER: z.string().optional(),
+  SMTP_PASSWORD: z.string().optional(),
+  SMTP_FROM: z.string().default('Fina <fina@localhost>'),
+  /** Para os links dentro do e-mail apontarem para a aplicação certa. */
+  APP_URL: z.string().url().default('http://localhost:3000'),
 });
 
 export type Env = z.infer<typeof envSchema>;

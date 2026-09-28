@@ -14,3 +14,10 @@ export * from './planned';
 // previsão, poupança e metas (UC-089 a UC-095, UC-100 a UC-105)
 export * from './forecast';
 export * from './goals';
+
+// notificações e tempo real (UC-123 a UC-127)
+export * from './notifications';
+
+// orçamentos, painel e relatórios (UC-096 a UC-099, UC-117 a UC-122)
+export * from './budgets';
+export * from './reports';

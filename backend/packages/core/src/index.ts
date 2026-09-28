@@ -36,3 +36,9 @@ export * from './finance/planned-occurrences';
 // previsão, poupança e metas (UC-089 a UC-095, UC-100 a UC-105)
 export * from './finance/goals';
 export * from './finance/forecast';
+
+// notificações (UC-123 a UC-125)
+export * from './notifications/notifications';
+
+export * from './finance/budgets';
+export * from './finance/reports';

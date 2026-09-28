@@ -135,3 +135,6 @@ export type NotificationPreferenceInput = z.infer<typeof notificationPreferenceS
 export const updateNotificationPreferencesSchema = z.object({
   preferences: z.array(notificationPreferenceSchema),
 });
+export type UpdateNotificationPreferencesInput = z.infer<
+  typeof updateNotificationPreferencesSchema
+>;

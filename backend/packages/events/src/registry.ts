@@ -267,6 +267,51 @@ export const GoalCompleted = defineEvent(
 );
 
 /**
+ * O gasto de uma categoria cruzou 80% ou 100% do orçamento do mês (UC-099).
+ *
+ * Publicado UMA vez por limiar por mês, não uma por transação: quem controla
+ * isso é a tabela `BudgetAlert`, checada na mesma transação que publica. Vinte
+ * compras depois de passar de 80% geram um evento, não vinte.
+ */
+export const BudgetThresholdReached = defineEvent(
+  'budget.threshold_reached',
+  'ws',
+  z.object({
+    budgetId: z.string().uuid(),
+    categoryId: z.string().uuid(),
+    categoryName: z.string(),
+    /** `YYYY-MM`. */
+    month: z.string(),
+    threshold: z.union([z.literal(80), z.literal(100)]),
+    limitCents: z.number().int(),
+    spentCents: z.number().int(),
+  }),
+);
+
+/**
+ * Uma notificação foi criada para UM usuário (UC-123).
+ *
+ * Escopo `user`, não `ws`: o sino é pessoal. Um evento de workspace faria a
+ * notificação de alguém chegar na aba de todo mundo do espaço, e o contador
+ * de não-lidas subiria para quem não recebeu nada.
+ *
+ * O consumer deste evento é o SSE, e só. Quem grava a `Notification` é o
+ * consumer de notificações — publicar isto de volta e reprocessar criaria um
+ * laço.
+ */
+export const NotificationCreated = defineEvent(
+  'notification.created',
+  'user',
+  z.object({
+    notificationId: z.string().uuid(),
+    type: z.string(),
+    title: z.string(),
+    /** Quantas não-lidas o usuário tem agora, para o sino não precisar buscar. */
+    unreadCount: z.number().int(),
+  }),
+);
+
+/**
  * Todos os eventos conhecidos. O worker usa para validar, o admin para listar.
  * Cada etapa registra os seus aqui.
  */
@@ -285,6 +330,8 @@ export const EVENTS = {
   ForecastNegativeBalance,
   ForecastSavingsAtRisk,
   GoalCompleted,
+  BudgetThresholdReached,
+  NotificationCreated,
 } as const;
 
 export type KnownEvent = (typeof EVENTS)[keyof typeof EVENTS];

@@ -68,4 +68,19 @@ export const queryKeys = {
     ['workspaces', wsId, 'goals', 'list', { includeCompleted }] as const,
   goalProjection: (wsId: string, goalId: string) =>
     ['workspaces', wsId, 'goals', goalId, 'projection'] as const,
+
+  // ------------------------------------------- notificações e tempo real
+  //
+  // Sem `wsId`: o sino é do usuário, não do espaço (§7.14).
+  notifications: () => ['notifications'] as const,
+  notificationList: (unreadOnly: boolean) => ['notifications', 'list', { unreadOnly }] as const,
+  notificationUnread: () => ['notifications', 'unread'] as const,
+
+  // --------------------------------- orçamentos, dashboard e relatórios
+  budgets: (wsId: string) => ['workspaces', wsId, 'budgets'] as const,
+  budgetsByMonth: (wsId: string, month: string) => ['workspaces', wsId, 'budgets', month] as const,
+
+  reports: (wsId: string) => ['workspaces', wsId, 'reports'] as const,
+  report: (wsId: string, name: string, params: Record<string, unknown>) =>
+    ['workspaces', wsId, 'reports', name, params] as const,
 } as const;

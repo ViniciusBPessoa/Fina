@@ -192,24 +192,46 @@ export class EventBus {
     }
   }
 
-  /** NATS core: sem persistência, toda réplica recebe. É o caminho do SSE (§9.4). */
-  subscribeCore(subject: string, handler: (envelope: EventEnvelope) => void): () => void {
+  /**
+   * NATS core: sem persistência, toda réplica recebe. É o caminho do SSE (§9.4).
+   *
+   * Aceita vários subjects porque uma conexão SSE assina o canal do usuário E
+   * o de cada workspace dele; devolve UMA função que cancela todos.
+   *
+   * O cancelamento também TIRA a assinatura de `this.subscriptions`. Sem isso
+   * o array crescia para sempre: cada aba aberta somava entradas que nunca
+   * saíam, e só `close()` as limparia — o que nunca acontece num processo que
+   * fica de pé.
+   */
+  subscribeCore(
+    subjects: string | string[],
+    handler: (envelope: EventEnvelope) => void,
+  ): () => void {
     if (!this.connection) throw new Error('barramento não conectado');
 
-    const subscription = this.connection.subscribe(subject);
-    this.subscriptions.push(subscription);
+    const list = Array.isArray(subjects) ? subjects : [subjects];
+    const opened = list.map((subject) => this.connection!.subscribe(subject));
+    this.subscriptions.push(...opened);
 
-    void (async () => {
-      for await (const message of subscription) {
-        try {
-          handler(decodeEnvelope(message.data));
-        } catch {
-          // um evento ilegível não pode derrubar o stream do usuário
+    for (const subscription of opened) {
+      void (async () => {
+        for await (const message of subscription) {
+          try {
+            handler(decodeEnvelope(message.data));
+          } catch {
+            // um evento ilegível não pode derrubar o stream do usuário
+          }
         }
-      }
-    })();
+      })();
+    }
 
-    return () => subscription.unsubscribe();
+    return () => {
+      for (const subscription of opened) {
+        subscription.unsubscribe();
+        const at = this.subscriptions.indexOf(subscription);
+        if (at >= 0) this.subscriptions.splice(at, 1);
+      }
+    };
   }
 
   isConnected(): boolean {

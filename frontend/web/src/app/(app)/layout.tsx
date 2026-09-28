@@ -14,7 +14,19 @@
 
 import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useMemo } from 'react';
-import { CalendarClock, Target, TrendingUp, Home, Receipt, Tags, Wallet } from 'lucide-react';
+import { NotificationBell } from '@/features/notifications/notification-bell';
+import { useEventStream } from '@/features/notifications/use-event-stream';
+import {
+  BarChart3,
+  CalendarClock,
+  Home,
+  PieChart,
+  Receipt,
+  Tags,
+  Target,
+  TrendingUp,
+  Wallet,
+} from 'lucide-react';
 import { useMe } from '@/features/auth/api';
 import { AppShell, type NavItem } from '@/components/app-shell';
 import { ThemeToggle } from '@/components/theme-toggle';
@@ -36,6 +48,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       { href: `/w/${wsId}/planejamento`, label: 'Planejamento', icon: CalendarClock },
       { href: `/w/${wsId}/previsao`, label: 'Previsão', icon: TrendingUp },
       { href: `/w/${wsId}/metas`, label: 'Metas', icon: Target },
+      { href: `/w/${wsId}/orcamentos`, label: 'Orçamentos', icon: PieChart },
+      { href: `/w/${wsId}/relatorios`, label: 'Relatórios', icon: BarChart3 },
       { href: `/w/${wsId}/contas`, label: 'Contas', icon: Wallet },
       { href: `/w/${wsId}/categorias`, label: 'Categorias', icon: Tags },
     ];
@@ -44,6 +58,11 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (me.isError) router.replace('/login');
   }, [me.isError, router]);
+
+  // O SSE vive no LAYOUT, não em cada tela: uma conexão por aba, que sobrevive
+  // à navegação entre telas. Montá-lo numa página o derrubaria e reabriria a
+  // cada clique no menu.
+  useEventStream(!me.isPending && !me.isError);
 
   if (me.isPending) {
     return (
@@ -66,6 +85,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             <WorkspaceSwitcher />
           </div>
           <div className="flex items-center gap-2">
+            <NotificationBell enabled={!me.isPending && !me.isError} />
             <ThemeToggle />
             <UserMenu />
           </div>

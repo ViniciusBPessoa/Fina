@@ -20,19 +20,21 @@
     "@nestjs/core": "^11.1.6",
     "@nestjs/platform-express": "^11.1.6",
     "@nestjs/schedule": "^6.0.1",
+    "nodemailer": "^10.0.10",
+    "pino": "^9.13.1",
+    "pino-pretty": "^13.1.2",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2",
-    "zod": "^3.25.76",
-    "pino": "^9.13.1",
-    "pino-pretty": "^13.1.2"
+    "zod": "^3.25.76"
   },
   "devDependencies": {
     "@fina/tsconfig": "workspace:*",
+    "@nestjs/cli": "^11.0.10",
     "@types/express": "^5.0.3",
     "@types/node": "^24.7.0",
-    "typescript": "^5.9.2",
-    "vitest": "^3.2.4",
+    "@types/nodemailer": "^8.0.2",
     "dotenv-cli": "^8.0.0",
-    "@nestjs/cli": "^11.0.10"
+    "typescript": "^5.9.2",
+    "vitest": "^3.2.4"
   }
 }

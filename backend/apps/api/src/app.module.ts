@@ -15,6 +15,7 @@ import { HealthModule } from './modules/health/health.module';
 import { SystemModule } from './modules/system/system.module';
 import { IdentityModule } from './modules/auth/auth.module';
 import { FinanceModule } from './modules/finance/finance.module';
+import { NotificationsModule } from './modules/notifications/notifications.module';
 
 /**
  * Infraestrutura compartilhada por todos os módulos de negócio.
@@ -54,6 +55,7 @@ export class InfraModule {}
     SystemModule,
     IdentityModule,
     FinanceModule,
+    NotificationsModule,
   ],
   providers: [
     // A ORDEM AQUI É O PIPELINE DA §10.1. No Nest:

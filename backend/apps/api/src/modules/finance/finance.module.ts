@@ -1,7 +1,9 @@
 import { Module } from '@nestjs/common';
 import { AccountsController } from './accounts.controller';
 import { CategoriesController, TagsController } from './categories.controller';
+import { BudgetsController } from './budgets.controller';
 import { ForecastController } from './forecast.controller';
+import { ReportsController } from './reports.controller';
 import { GoalsController } from './goals.controller';
 import { PlannedItemsController } from './planned-items.controller';
 import { PlannedOccurrencesController } from './planned-occurrences.controller';
@@ -25,6 +27,8 @@ import { TransactionsController } from './transactions.controller';
     PlannedOccurrencesController,
     ForecastController,
     GoalsController,
+    BudgetsController,
+    ReportsController,
   ],
 })
 export class FinanceModule {}

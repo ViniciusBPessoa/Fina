@@ -30,3 +30,6 @@ export * from './planned';
 // etapa 5: previsão, poupança e metas
 export * from './forecast';
 export * from './goals';
+
+// etapa 7: orçamentos e relatórios
+export * from './budgets';
