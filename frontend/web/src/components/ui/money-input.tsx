@@ -14,14 +14,13 @@
 import { forwardRef, useId, useRef, useState } from 'react';
 import { MoneyError, formatCentsPlain, parseAmountToCents } from '@fina/utils';
 import { cn } from '@/lib/utils';
+import { Field, controlClass, describedBy, type FieldProps } from './field';
 
-interface MoneyInputProps extends Omit<
-  React.InputHTMLAttributes<HTMLInputElement>,
-  'value' | 'onChange'
-> {
-  label?: string;
-  error?: string;
-  hint?: string;
+interface MoneyInputProps
+  extends
+    Omit<React.InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange' | 'className'>,
+    FieldProps {
+  className?: string;
   valueCents: number | null;
   onValueChange: (cents: number | null) => void;
 }
@@ -77,12 +76,7 @@ export const MoneyInput = forwardRef<HTMLInputElement, MoneyInputProps>(function
   }
 
   return (
-    <div className="space-y-1.5">
-      {label && (
-        <label htmlFor={inputId} className="text-sm font-medium">
-          {label}
-        </label>
-      )}
+    <Field id={inputId} label={label} error={error} hint={hint} className={className}>
       <div className="relative">
         <span className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-sm">
           R$
@@ -96,21 +90,11 @@ export const MoneyInput = forwardRef<HTMLInputElement, MoneyInputProps>(function
           onChange={(event) => onChange(event.target.value)}
           onBlur={onBlur}
           aria-invalid={error ? true : undefined}
-          className={cn(
-            'border-input bg-card h-10 w-full rounded-md border pr-3 pl-9 text-sm tabular-nums',
-            'focus-visible:ring-ring focus-visible:ring-2 focus-visible:outline-none',
-            error && 'border-expense',
-            className,
-          )}
+          aria-describedby={describedBy(inputId, error, hint)}
+          className={cn(controlClass, 'h-9.5 pr-3 pl-9 tabular-nums', error && 'border-expense')}
           {...props}
         />
       </div>
-      {error && (
-        <p className="text-expense text-xs" role="alert">
-          {error}
-        </p>
-      )}
-      {!error && hint && <p className="text-muted-foreground text-xs">{hint}</p>}
-    </div>
+    </Field>
   );
 });

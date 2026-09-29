@@ -22,6 +22,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { ConfirmDialog, Dialog } from '@/components/ui/dialog';
+import { PageHeader } from '@/components/ui/page-header';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { Sheet } from '@/components/ui/sheet';
@@ -52,12 +53,7 @@ export default function CategoriesPage() {
 
   return (
     <div className="space-y-6">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight">Categorias</h1>
-        <p className="text-muted-foreground mt-1 text-sm">
-          Como os seus lançamentos são classificados.
-        </p>
-      </header>
+      <PageHeader title="Categorias" description="Como os seus lançamentos são classificados." />
 
       {error && <Alert tone="error">{error}</Alert>}
 

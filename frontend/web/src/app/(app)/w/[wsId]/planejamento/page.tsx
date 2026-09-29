@@ -38,6 +38,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { ConfirmDialog } from '@/components/ui/dialog';
 import { EmptyState } from '@/components/ui/empty-state';
+import { PageHeader } from '@/components/ui/page-header';
 import { useAccounts } from '@/features/accounts/api';
 import { useCategoryTree } from '@/features/categories/api';
 import {
@@ -124,26 +125,23 @@ export default function PlanningPage() {
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Planejamento</h1>
-          <p className="text-muted-foreground mt-1 text-sm">
-            O que você já sabe que vai entrar e sair.
-          </p>
-        </div>
-
-        <Button
-          onClick={() => {
-            setEditing(null);
-            setSheetOpen(true);
-          }}
-          disabled={!ws.canEdit}
-          title={ws.canEdit ? undefined : 'Somente leitura neste espaço'}
-        >
-          <Plus className="size-4" />
-          Novo previsto
-        </Button>
-      </header>
+      <PageHeader
+        title="Planejamento"
+        description="O que você já sabe que vai entrar e sair."
+        actions={
+          <Button
+            onClick={() => {
+              setEditing(null);
+              setSheetOpen(true);
+            }}
+            disabled={!ws.canEdit}
+            title={ws.canEdit ? undefined : 'Somente leitura neste espaço'}
+          >
+            <Plus aria-hidden />
+            Novo previsto
+          </Button>
+        }
+      />
 
       {error && <Alert tone="error">{error}</Alert>}
 
@@ -160,9 +158,9 @@ export default function PlanningPage() {
             onClick={() => void setState({ view: value })}
             aria-current={view === value ? 'page' : undefined}
             className={cn(
-              '-mb-px border-b-2 px-3 py-2 text-sm transition',
+              '-mb-px rounded-t-md border-b-2 px-3 py-2.5 text-sm transition-colors',
               view === value
-                ? 'border-foreground font-medium'
+                ? 'border-primary text-primary font-medium'
                 : 'text-muted-foreground hover:text-foreground border-transparent',
             )}
           >

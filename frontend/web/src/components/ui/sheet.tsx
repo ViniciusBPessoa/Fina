@@ -16,6 +16,35 @@ import { useEffect, useRef } from 'react';
 import { X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
+/**
+ * Põe o foco no primeiro CAMPO do painel.
+ *
+ * Duas coisas que a versão anterior errava, e as duas com a mesma linha:
+ * `panel.querySelector('input, select, textarea, button')` varria o painel
+ * inteiro em ordem de documento, e o primeiro `button` do painel é o × do
+ * cabeçalho. Quem abria o formulário com `N` e apertava Enter para começar
+ * FECHAVA o painel. E quem abria com o mouse via o anel de foco desenhado em
+ * volta do botão de fechar, como se ele fosse a ação principal.
+ *
+ * A busca agora é só dentro do conteúdo, e os campos de digitação vêm antes
+ * dos botões — é isso que cumpre a promessa de "já pode digitar". Elementos
+ * desabilitados ou escondidos são pulados, senão o foco cai num campo que não
+ * recebe nada.
+ */
+function focusFirstField(panel: HTMLElement | null): void {
+  const content = panel?.querySelector<HTMLElement>('[data-sheet-content]');
+  if (!content) return;
+
+  const utilizavel = (el: HTMLElement) => !el.hasAttribute('disabled') && el.offsetParent !== null;
+
+  const campos = [...content.querySelectorAll<HTMLElement>('input, select, textarea')];
+  const alvo =
+    campos.find(utilizavel) ??
+    [...content.querySelectorAll<HTMLElement>('button, a[href]')].find(utilizavel);
+
+  alvo?.focus();
+}
+
 interface SheetProps {
   open: boolean;
   onClose: () => void;
@@ -52,8 +81,7 @@ export function Sheet({
     const previous = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
 
-    // O primeiro campo recebe o foco: quem abriu com atalho de teclado já pode digitar
-    panel.current?.querySelector<HTMLElement>('input, select, textarea, button')?.focus();
+    focusFirstField(panel.current);
 
     return () => {
       document.removeEventListener('keydown', onKey);
@@ -69,7 +97,7 @@ export function Sheet({
       <button
         type="button"
         aria-label="Fechar"
-        className="absolute inset-0 bg-black/40"
+        className="animate-fade-in absolute inset-0 bg-black/50 backdrop-blur-[2px]"
         onClick={onClose}
         tabIndex={-1}
       />
@@ -77,30 +105,40 @@ export function Sheet({
       <div
         ref={panel}
         className={cn(
-          'bg-background border-border relative z-10 flex flex-col overflow-hidden shadow-xl',
+          'bg-card border-border shadow-overlay relative z-10 flex flex-col overflow-hidden',
           side === 'right'
-            ? 'ml-auto h-full w-full max-w-md border-l'
-            : 'mt-auto max-h-[90dvh] w-full rounded-t-xl border-t',
+            ? 'animate-slide-from-right ml-auto h-full w-full max-w-lg border-l'
+            : 'animate-slide-from-bottom mt-auto max-h-[90dvh] w-full rounded-t-2xl border-t',
         )}
       >
-        <header className="border-border flex items-start justify-between gap-4 border-b px-5 py-4">
-          <div>
-            <h2 className="font-semibold tracking-tight">{title}</h2>
-            {description && <p className="text-muted-foreground mt-0.5 text-sm">{description}</p>}
+        <header className="border-border flex items-start justify-between gap-4 border-b px-6 py-4">
+          <div className="min-w-0">
+            <h2 className="text-base font-semibold tracking-tight">{title}</h2>
+            {description && (
+              <p className="text-muted-foreground mt-0.5 text-sm leading-5">{description}</p>
+            )}
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="hover:bg-accent rounded-md p-1"
+            className="text-muted-foreground hover:bg-accent hover:text-foreground -mr-1.5 rounded-md p-1.5 transition-colors"
             aria-label="Fechar"
           >
             <X className="size-4" />
           </button>
         </header>
 
-        <div className="flex-1 overflow-y-auto px-5 py-4">{children}</div>
+        {/* O formulário respira mais: `max-w-md` num painel de lançamento fazia
+            campo de data e campo de valor dividirem 180px cada. */}
+        <div data-sheet-content className="flex-1 overflow-y-auto px-6 py-5">
+          {children}
+        </div>
 
-        {footer && <footer className="border-border border-t px-5 py-4">{footer}</footer>}
+        {/* O rodapé ganhou fundo próprio. Colado ao formulário, o botão de
+            salvar se perdia como se fosse mais um campo. */}
+        {footer && (
+          <footer className="border-border bg-muted/40 border-t px-6 py-4">{footer}</footer>
+        )}
       </div>
     </div>
   );

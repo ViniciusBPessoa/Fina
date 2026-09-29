@@ -51,7 +51,7 @@ function LoginForm() {
   }
 
   return (
-    <Card className="space-y-5">
+    <Card className="space-y-5 p-6 sm:p-7">
       <form onSubmit={onSubmit} className="space-y-4" noValidate>
         {formError && <Alert tone="error">{formError}</Alert>}
 
@@ -74,7 +74,7 @@ function LoginForm() {
           error={fieldErrors.password}
         />
 
-        <Button type="submit" className="w-full" disabled={login.isPending}>
+        <Button type="submit" size="lg" className="w-full" disabled={login.isPending}>
           {login.isPending ? 'Entrando…' : 'Entrar'}
         </Button>
       </form>

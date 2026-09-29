@@ -27,7 +27,7 @@ export default function ForgotPasswordPage() {
 
   if (sent) {
     return (
-      <Card className="space-y-4">
+      <Card className="space-y-4 p-6 sm:p-7">
         <Alert tone="success">
           Se houver uma conta com esse e-mail, o link de recuperação foi enviado. Ele vale por 1
           hora.
@@ -43,7 +43,7 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <Card className="space-y-5">
+    <Card className="space-y-5 p-6 sm:p-7">
       <div>
         <h2 className="font-semibold">Recuperar senha</h2>
         <p className="text-muted-foreground mt-1 text-sm">
@@ -61,7 +61,7 @@ export default function ForgotPasswordPage() {
           onChange={(e) => setEmail(e.target.value)}
           required
         />
-        <Button type="submit" className="w-full" disabled={forgot.isPending}>
+        <Button type="submit" size="lg" className="w-full" disabled={forgot.isPending}>
           {forgot.isPending ? 'Enviando…' : 'Enviar link'}
         </Button>
       </form>

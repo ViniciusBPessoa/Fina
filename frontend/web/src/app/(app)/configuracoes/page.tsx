@@ -34,7 +34,7 @@ export default function SettingsPage() {
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Configurações</h1>
+        <h1 className="text-[1.375rem] leading-8 font-semibold tracking-tight">Configurações</h1>
         <p className="text-muted-foreground mt-1 text-sm">
           Sua conta, seus avisos e seus dispositivos.
         </p>
@@ -176,12 +176,27 @@ function PasswordCard({ onError }: { onError: (e: unknown) => void }) {
   );
 }
 
+/**
+ * Quantas sessões a lista mostra antes de pedir para abrir o resto.
+ *
+ * Uma sessão nasce a cada login, e elas duram. Numa conta usada de verdade a
+ * lista passa de cinquenta em poucas semanas — e cinquenta linhas idênticas de
+ * "Navegador" empurravam o resto da página de configurações para cinco mil
+ * pixels abaixo. As mais recentes são as que interessam: é nelas que estaria o
+ * acesso que a pessoa não reconhece.
+ */
+const SESSOES_VISIVEIS = 8;
+
 function SessionsCard({ onError }: { onError: (e: unknown) => void }) {
   const sessions = useSessions();
   const revoke = useRevokeSession();
   const revokeOthers = useRevokeOtherSessions();
+  const [verTodas, setVerTodas] = useState(false);
 
-  const others = sessions.data?.filter((s) => !s.current).length ?? 0;
+  const todas = sessions.data ?? [];
+  const others = todas.filter((s) => !s.current).length;
+  const visiveis = verTodas ? todas : todas.slice(0, SESSOES_VISIVEIS);
+  const escondidas = todas.length - visiveis.length;
 
   return (
     <Card className="space-y-4">
@@ -193,7 +208,7 @@ function SessionsCard({ onError }: { onError: (e: unknown) => void }) {
       </div>
 
       <ul className="divide-border divide-y">
-        {sessions.data?.map((session) => (
+        {visiveis.map((session) => (
           <li key={session.id} className="flex items-center justify-between gap-3 py-3">
             <div className="flex min-w-0 items-center gap-3">
               <Monitor className="text-muted-foreground size-4 shrink-0" />
@@ -228,20 +243,28 @@ function SessionsCard({ onError }: { onError: (e: unknown) => void }) {
         ))}
       </ul>
 
-      {others > 0 && (
-        <Button
-          variant="outline"
-          onClick={async () => {
-            try {
-              await revokeOthers.mutateAsync();
-            } catch (err) {
-              onError(err);
-            }
-          }}
-        >
-          Encerrar as outras {others} sessões
-        </Button>
-      )}
+      <div className="flex flex-wrap items-center gap-3">
+        {escondidas > 0 && (
+          <Button variant="ghost" size="sm" onClick={() => setVerTodas(true)}>
+            Ver as outras {escondidas}
+          </Button>
+        )}
+
+        {others > 0 && (
+          <Button
+            variant="outline"
+            onClick={async () => {
+              try {
+                await revokeOthers.mutateAsync();
+              } catch (err) {
+                onError(err);
+              }
+            }}
+          >
+            Encerrar as outras {others} sessões
+          </Button>
+        )}
+      </div>
     </Card>
   );
 }

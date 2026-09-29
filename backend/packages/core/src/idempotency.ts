@@ -11,7 +11,7 @@
  */
 
 import { createHash } from 'node:crypto';
-import type { PrismaClient } from '@fina/db';
+import { Prisma, type PrismaClient } from '@fina/db';
 import { ConflictError } from './ctx';
 
 export interface StoredResponse {
@@ -53,7 +53,14 @@ export async function findIdempotentResponse(
     );
   }
 
-  return { status: record.responseStatus, body: record.responseBody };
+  // `responseBody` é uma coluna Json NÃO anulável, e um 204 não tem corpo:
+  // ele foi gravado como `JsonNull` e volta do Prisma como `null` de JavaScript.
+  // Devolver `undefined` faz a repetição responder igual à primeira chamada —
+  // com `null` o Nest escreveria o literal `null` no corpo de um 204.
+  return {
+    status: record.responseStatus,
+    body: record.responseBody === null ? undefined : record.responseBody,
+  };
 }
 
 export async function saveIdempotentResponse(
@@ -70,7 +77,12 @@ export async function saveIdempotentResponse(
       key,
       requestHash: hashRequest(body),
       responseStatus: response.status,
-      responseBody: response.body as never,
+      // Um 204 (revogar sessão, apagar anexo) chega aqui com `body` indefinido,
+      // e para o Prisma `undefined` significa "campo não informado" — não
+      // "nulo". Numa coluna obrigatória isso vira erro de validação, e antes
+      // deste `??` ele derrubava o processo inteiro da API pela gravação de uma
+      // resposta vazia. `JsonNull` grava o nulo do JSON, que é o que se quer.
+      responseBody: (response.body ?? Prisma.JsonNull) as Prisma.InputJsonValue,
     },
     // Corrida entre duas chamadas simultâneas: a primeira a gravar vence e a
     // segunda não sobrescreve — as duas devolvem o mesmo resultado.

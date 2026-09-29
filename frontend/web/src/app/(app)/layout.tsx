@@ -31,8 +31,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import { useMe } from '@/features/auth/api';
-import { AppShell, type NavItem } from '@/components/app-shell';
-import { ThemeToggle } from '@/components/theme-toggle';
+import { AppShell, type NavGroup } from '@/components/app-shell';
 import { UserMenu } from '@/components/user-menu';
 import { WorkspaceSwitcher } from '@/components/workspace-switcher';
 
@@ -41,22 +40,46 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const me = useMe();
   const params = useParams<{ wsId?: string }>();
 
-  const nav = useMemo<NavItem[]>(() => {
+  /**
+   * Os destinos em três grupos, pela pergunta que cada um responde: como
+   * estou, para onde vou, e o que está cadastrado.
+   *
+   * A ordem dentro de cada grupo é a da frequência de uso, e os quatro
+   * primeiros itens do primeiro grupo são exatamente os que cabem na barra do
+   * celular — por isso "Lançamentos" vem antes de "Planejamento" e "Cartões"
+   * subiu para o primeiro grupo: pagar a fatura é rotina, não cadastro.
+   */
+  const nav = useMemo<NavGroup[]>(() => {
     const wsId = params?.wsId;
     if (!wsId) return [];
 
     return [
-      { href: `/w/${wsId}`, label: 'Início', icon: Home },
-      { href: `/w/${wsId}/transacoes`, label: 'Lançamentos', icon: Receipt },
-      { href: `/w/${wsId}/planejamento`, label: 'Planejamento', icon: CalendarClock },
-      { href: `/w/${wsId}/previsao`, label: 'Previsão', icon: TrendingUp },
-      { href: `/w/${wsId}/metas`, label: 'Metas', icon: Target },
-      { href: `/w/${wsId}/orcamentos`, label: 'Orçamentos', icon: PieChart },
-      { href: `/w/${wsId}/relatorios`, label: 'Relatórios', icon: BarChart3 },
-      { href: `/w/${wsId}/cartoes`, label: 'Cartões', icon: CreditCard },
-      { href: `/w/${wsId}/contas`, label: 'Contas', icon: Wallet },
-      { href: `/w/${wsId}/categorias`, label: 'Categorias', icon: Tags },
-      { href: `/w/${wsId}/importar`, label: 'Importar', icon: FileUp },
+      {
+        label: 'Dia a dia',
+        items: [
+          { href: `/w/${wsId}`, label: 'Início', icon: Home },
+          { href: `/w/${wsId}/transacoes`, label: 'Lançamentos', icon: Receipt },
+          { href: `/w/${wsId}/cartoes`, label: 'Cartões', icon: CreditCard },
+          { href: `/w/${wsId}/contas`, label: 'Contas', icon: Wallet },
+        ],
+      },
+      {
+        label: 'Planejar',
+        items: [
+          { href: `/w/${wsId}/planejamento`, label: 'Planejamento', icon: CalendarClock },
+          { href: `/w/${wsId}/previsao`, label: 'Previsão', icon: TrendingUp },
+          { href: `/w/${wsId}/orcamentos`, label: 'Orçamentos', icon: PieChart },
+          { href: `/w/${wsId}/metas`, label: 'Metas', icon: Target },
+        ],
+      },
+      {
+        label: 'Organizar',
+        items: [
+          { href: `/w/${wsId}/relatorios`, label: 'Relatórios', icon: BarChart3 },
+          { href: `/w/${wsId}/categorias`, label: 'Categorias', icon: Tags },
+          { href: `/w/${wsId}/importar`, label: 'Importar', icon: FileUp },
+        ],
+      },
     ];
   }, [params?.wsId]);
 
@@ -71,8 +94,11 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
   if (me.isPending) {
     return (
-      <div className="flex min-h-dvh items-center justify-center">
-        <div className="text-muted-foreground text-sm">Carregando…</div>
+      <div className="flex min-h-dvh items-center justify-center" role="status">
+        <div className="text-muted-foreground flex items-center gap-2.5 text-sm">
+          <span className="border-muted-foreground/30 border-t-primary size-4 animate-spin rounded-full border-2" />
+          Carregando…
+        </div>
       </div>
     );
   }
@@ -82,18 +108,12 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <AppShell
       nav={nav}
-      header={
+      switcher={<WorkspaceSwitcher />}
+      newTransactionHref={params?.wsId ? `/w/${params.wsId}/transacoes?novo=1` : undefined}
+      actions={
         <>
-          <div className="flex items-center gap-3">
-            <span className="font-semibold tracking-tight">Fina</span>
-            <span className="text-muted-foreground">/</span>
-            <WorkspaceSwitcher />
-          </div>
-          <div className="flex items-center gap-2">
-            <NotificationBell enabled={!me.isPending && !me.isError} />
-            <ThemeToggle />
-            <UserMenu />
-          </div>
+          <NotificationBell enabled={!me.isPending && !me.isError} />
+          <UserMenu />
         </>
       }
     >

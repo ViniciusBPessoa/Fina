@@ -37,6 +37,12 @@ docker compose --profile full up -d
 Abra <http://localhost:3000>. A primeira conta criada vira o **administrador**
 do sistema.
 
+| Onde                             | O quê                                 |
+| -------------------------------- | ------------------------------------- |
+| <http://localhost:3000>          | a aplicação                           |
+| <http://localhost:8025>          | os e-mails que ela enviaria (Mailpit) |
+| <http://localhost:3001/api/docs> | a documentação da API                 |
+
 A primeira subida leva alguns minutos montando as imagens. As seguintes são
 rápidas. A migração do banco roda sozinha, e o worker só sobe depois que ela
 termina.
@@ -155,6 +161,11 @@ Em desenvolvimento, o Mailpit em <http://localhost:8025> recebe tudo.
 
 Funcionam em qualquer tela, fora dos campos de texto — digitar continua sendo
 digitar. `?` mostra a lista completa.
+
+Quem prefere o mouse tem os mesmos destinos na barra da esquerda, agrupados em
+_Dia a dia_, _Planejar_ e _Organizar_, com o botão **Novo lançamento** fixo no
+topo dela. No celular a barra vira a fileira de baixo, com os quatro destinos
+mais usados e uma gaveta para o resto.
 
 | Tecla | Vai para        |
 | ----- | --------------- |

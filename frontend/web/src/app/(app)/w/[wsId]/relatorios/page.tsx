@@ -22,14 +22,15 @@ import {
   useSavingsRate,
 } from '@/features/reports/api';
 import { CategoryBars } from '@/features/reports/category-bars';
-import { Button } from '@/components/ui/button';
+import { Button, buttonClass } from '@/components/ui/button';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
+import { MonthNav } from '@/components/ui/month-nav';
+import { PageHeader } from '@/components/ui/page-header';
 import {
   NATURE_LABEL,
-  addMonthsToKey,
   currentMonth,
   formatCents,
-  formatMonthLong,
+  formatDate,
   formatMonthShort,
 } from '@/lib/format';
 import { cn } from '@/lib/utils';
@@ -68,26 +69,19 @@ export default function ReportsPage() {
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold">Relatórios</h1>
-          <p className="text-muted-foreground mt-1 text-sm">
-            Para onde o dinheiro foi, e como isso mudou ao longo do tempo.
-          </p>
-        </div>
-
-        {/* Um link, não um botão com `fetch`: é o servidor que manda o
-            `Content-Disposition`, e é ele que faz o browser baixar o arquivo
-            em vez de trazer o CSV para a memória do JavaScript. */}
-        <a
-          href={exportHref()}
-          download
-          className="border-border bg-card hover:bg-accent inline-flex h-9 items-center rounded-md border px-4 text-sm"
-        >
-          <Download className="mr-2 size-4" aria-hidden />
-          Exportar CSV
-        </a>
-      </header>
+      <PageHeader
+        title="Relatórios"
+        description="Para onde o dinheiro foi, e como isso mudou ao longo do tempo."
+        actions={
+          /* Um link, não um botão com `fetch`: é o servidor que manda o
+             `Content-Disposition`, e é ele que faz o browser baixar o arquivo
+             em vez de trazer o CSV para a memória do JavaScript. */
+          <a href={exportHref()} download className={buttonClass({ variant: 'outline' })}>
+            <Download aria-hidden />
+            Exportar CSV
+          </a>
+        }
+      />
 
       <nav className="border-border flex gap-1 border-b" aria-label="Relatórios">
         {(
@@ -103,10 +97,10 @@ export default function ReportsPage() {
             type="button"
             onClick={() => void setState({ aba: id, dentro: null })}
             className={cn(
-              '-mb-px border-b-2 px-3 py-2 text-sm',
+              '-mb-px rounded-t-md border-b-2 px-3 py-2.5 text-sm transition-colors',
               aba === id
-                ? 'border-primary text-foreground font-medium'
-                : 'text-muted-foreground border-transparent',
+                ? 'border-primary text-primary font-medium'
+                : 'text-muted-foreground hover:text-foreground border-transparent',
             )}
           >
             {label}
@@ -115,23 +109,7 @@ export default function ReportsPage() {
       </nav>
 
       {(aba === 'categoria' || aba === 'natureza') && (
-        <div className="flex items-center gap-2">
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => void setState({ mes: addMonthsToKey(mes, -1) })}
-          >
-            Mês anterior
-          </Button>
-          <span className="min-w-40 text-center font-medium">{formatMonthLong(mes)}</span>
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => void setState({ mes: addMonthsToKey(mes, 1) })}
-          >
-            Mês seguinte
-          </Button>
-        </div>
+        <MonthNav month={mes} onChange={(m) => void setState({ mes: m })} />
       )}
 
       {aba === 'categoria' && byCategory.data && (
@@ -167,7 +145,13 @@ export default function ReportsPage() {
                 {byCategory.data.topTransactions.map((t) => (
                   <li key={t.id} className="flex items-baseline justify-between gap-3">
                     <span className="truncate">
-                      <span className="text-muted-foreground mr-2">{t.date}</span>
+                      {/* `formatDate`, e não `t.date`: a API entrega a data de
+                          negócio como `YYYY-MM-DD`, e ela estava indo crua
+                          para a tela — "2026-09-10" no meio de uma lista em
+                          português. */}
+                      <span className="text-muted-foreground mr-2.5 tabular-nums">
+                        {formatDate(t.date)}
+                      </span>
                       {t.description}
                     </span>
                     <span className="shrink-0 tabular-nums">{formatCents(t.amountCents)}</span>

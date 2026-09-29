@@ -43,7 +43,7 @@ function ResetForm() {
 
   if (done) {
     return (
-      <Card className="space-y-4">
+      <Card className="space-y-4 p-6 sm:p-7">
         <Alert tone="success">
           Senha alterada. Por segurança, todas as sessões abertas foram encerradas.
         </Alert>
@@ -55,7 +55,7 @@ function ResetForm() {
   }
 
   return (
-    <Card className="space-y-5">
+    <Card className="space-y-5 p-6 sm:p-7">
       <div>
         <h2 className="font-semibold">Nova senha</h2>
         <p className="text-muted-foreground mt-1 text-sm">
@@ -74,7 +74,7 @@ function ResetForm() {
           onChange={(e) => setPassword(e.target.value)}
           hint="Pelo menos 8 caracteres"
         />
-        <Button type="submit" className="w-full" disabled={reset.isPending}>
+        <Button type="submit" size="lg" className="w-full" disabled={reset.isPending}>
           {reset.isPending ? 'Salvando…' : 'Definir senha'}
         </Button>
       </form>

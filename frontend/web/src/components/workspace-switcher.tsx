@@ -1,8 +1,8 @@
 'use client';
 
 import { useParams, useRouter } from 'next/navigation';
-import { Check, ChevronDown, Plus } from 'lucide-react';
-import { useState } from 'react';
+import { Check, ChevronsUpDown, Plus } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { useWorkspaces } from '@/features/workspaces/api';
 import { cn } from '@/lib/utils';
 
@@ -22,6 +22,15 @@ export function WorkspaceSwitcher() {
 
   const current = workspaces?.find((w) => w.id === params?.wsId) ?? null;
 
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setOpen(false);
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [open]);
+
   if (!workspaces || workspaces.length === 0) return null;
 
   return (
@@ -31,10 +40,12 @@ export function WorkspaceSwitcher() {
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-haspopup="menu"
-        className="hover:bg-accent flex items-center gap-2 rounded-md px-2 py-1.5 text-sm font-medium transition"
+        // Largura cheia porque agora ele mora no topo da barra lateral, e não
+        // no cabeçalho: ali ele é o cabeçalho do espaço, não um item solto.
+        className="hover:bg-accent border-border flex w-full items-center justify-between gap-2 rounded-md border px-2.5 py-2 text-sm font-medium transition-colors"
       >
-        {current?.name ?? 'Escolher espaço'}
-        <ChevronDown className="size-4 opacity-60" />
+        <span className="truncate">{current?.name ?? 'Escolher espaço'}</span>
+        <ChevronsUpDown className="text-muted-foreground size-3.5 shrink-0" aria-hidden />
       </button>
 
       {open && (
@@ -43,8 +54,9 @@ export function WorkspaceSwitcher() {
           <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} aria-hidden />
           <div
             role="menu"
-            className="border-border bg-card absolute left-0 z-20 mt-1 w-56 overflow-hidden rounded-md border shadow-lg"
+            className="border-border bg-card shadow-overlay animate-slide-up absolute left-0 z-20 mt-1.5 w-60 overflow-hidden rounded-xl border p-1.5"
           >
+            <p className="eyebrow px-2.5 pt-1 pb-1.5">Espaços</p>
             {workspaces.map((ws) => (
               <button
                 key={ws.id}
@@ -55,8 +67,8 @@ export function WorkspaceSwitcher() {
                   router.push(`/w/${ws.id}`);
                 }}
                 className={cn(
-                  'hover:bg-accent flex w-full items-center justify-between px-3 py-2 text-left text-sm',
-                  ws.id === current?.id && 'bg-accent/50',
+                  'hover:bg-accent flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-2 text-left text-sm transition-colors',
+                  ws.id === current?.id && 'text-primary font-medium',
                 )}
               >
                 <span className="truncate">{ws.name}</span>
@@ -64,7 +76,7 @@ export function WorkspaceSwitcher() {
               </button>
             ))}
 
-            <div className="border-border border-t">
+            <div className="border-border mt-1.5 border-t pt-1.5">
               <button
                 type="button"
                 role="menuitem"
@@ -72,7 +84,7 @@ export function WorkspaceSwitcher() {
                   setOpen(false);
                   router.push('/workspaces/novo');
                 }}
-                className="hover:bg-accent text-muted-foreground flex w-full items-center gap-2 px-3 py-2 text-left text-sm"
+                className="hover:bg-accent text-muted-foreground hover:text-foreground flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-sm transition-colors"
               >
                 <Plus className="size-4" />
                 Criar espaço

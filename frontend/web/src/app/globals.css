@@ -5,71 +5,132 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
+  /* A `--font-inter` é injetada pelo next/font no <html> (app/layout.tsx). O
+     resto da pilha é o que aparece nos milissegundos antes de a fonte chegar,
+     e no caso raro de ela não chegar. */
   --font-sans:
-    ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
-    sans-serif;
+    var(--font-inter), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto,
+    'Helvetica Neue', Arial, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;
 }
 
-/* Paleta em tokens semânticos. Toda cor da interface sai daqui — nenhum
-   componente escreve hex direto, para que trocar o tema seja um lugar só. */
+/* ---------------------------------------------------------------- a paleta
+ *
+ * Toda cor da interface sai daqui — nenhum componente escreve hex direto, para
+ * que trocar o tema seja um lugar só.
+ *
+ * A mudança que mais se vê: a tela de fundo deixou de ser branca. Antes o
+ * `--background` era 0.99 e o `--card` era 1.0 — um por cento de diferença,
+ * que ninguém enxerga. Os cartões flutuavam sem flutuar: existia uma borda e
+ * mais nada. Agora o fundo é um cinza claro de verdade e o cartão é branco
+ * puro com sombra, então o cartão **é** um cartão, e a hierarquia da tela se lê
+ * antes de ler qualquer palavra.
+ */
 :root {
-  --background: oklch(0.99 0.002 250);
-  --foreground: oklch(0.21 0.01 250);
-  --muted: oklch(0.96 0.004 250);
-  --muted-foreground: oklch(0.52 0.01 250);
+  --background: oklch(0.974 0.0035 258);
+  --foreground: oklch(0.205 0.015 262);
+
   --card: oklch(1 0 0);
   --card-foreground: var(--foreground);
-  --border: oklch(0.91 0.005 250);
-  --input: oklch(0.91 0.005 250);
-  --primary: oklch(0.55 0.16 250);
-  --primary-foreground: oklch(0.99 0 0);
-  --accent: oklch(0.95 0.02 250);
-  --accent-foreground: var(--foreground);
-  --ring: var(--primary);
 
-  /* Dinheiro tem cor: entrada, saída e alerta. Usadas no dashboard e nos
+  /* Superfície intermediária: cabeçalho de tabela, trilho de barra, fundo de
+     campo desabilitado. Fica ENTRE o fundo e o cartão. */
+  --muted: oklch(0.955 0.006 262);
+  --muted-foreground: oklch(0.505 0.016 262);
+
+  --border: oklch(0.912 0.007 262);
+  /* A borda de um campo é mais marcada que a de um cartão: ela precisa dizer
+     "aqui se digita" antes do clique. Quando as duas eram a mesma cor, um
+     formulário parecia um texto. */
+  --input: oklch(0.878 0.009 262);
+
+  /* Índigo, não o azul de sistema. Um tom só, usado com parcimônia: botão
+     primário, item ativo do menu, foco. Quando tudo é azul, nada é. */
+  --primary: oklch(0.545 0.193 264);
+  --primary-foreground: oklch(0.99 0 0);
+  --primary-soft: oklch(0.955 0.022 264);
+
+  --accent: oklch(0.955 0.008 262);
+  --accent-foreground: var(--foreground);
+  --ring: oklch(0.545 0.193 264);
+
+  /* Dinheiro tem cor: entrada, saída e alerta. Usadas no painel e nos
      relatórios, sempre com o mesmo significado. */
-  --income: oklch(0.6 0.14 155);
-  --expense: oklch(0.58 0.18 25);
-  --warning: oklch(0.72 0.15 75);
+  --income: oklch(0.56 0.135 156);
+  --expense: oklch(0.555 0.19 26);
+  --warning: oklch(0.67 0.145 68);
+  /* As versões "soft" são o fundo das etiquetas e dos avisos. Derivá-las com
+     `/10` na hora dava um cinza sujo sobre o fundo cinza; declaradas, cada uma
+     foi escolhida contra a superfície em que aparece. */
+  --income-soft: oklch(0.945 0.045 156);
+  --expense-soft: oklch(0.955 0.03 26);
+  --warning-soft: oklch(0.96 0.045 78);
 
   /* A rampa da previsão (etapa 5). Os três cenários são uma escala ORDINAL de
      uma coisa só — conservador, esperado, otimista —, não três categorias. Por
      isso é um matiz (o mesmo do --primary) em três claridades, e não três
      cores: a ordem fica legível mesmo sem a legenda. Validada nos dois modos
      para claridade monótona, degrau visível e contraste contra a superfície. */
-  --forecast-low: oklch(0.72 0.11 250);
-  --forecast-mid: oklch(0.55 0.16 250);
-  --forecast-high: oklch(0.42 0.15 250);
+  --forecast-low: oklch(0.73 0.105 264);
+  --forecast-mid: oklch(0.6 0.17 264);
+  --forecast-high: oklch(0.43 0.15 264);
 
-  --radius: 0.625rem;
+  /* Elevação. Sombra de verdade é feita de duas camadas: um halo largo e
+     difuso para a distância do plano, e uma linha curta e escura logo abaixo
+     da borda para o contato. Uma camada só sempre parece adesivo. */
+  --shadow-card: 0 1px 2px -1px oklch(0.2 0.03 262 / 0.07), 0 2px 8px -2px oklch(0.2 0.03 262 / 0.07);
+  --shadow-raised:
+    0 2px 4px -2px oklch(0.2 0.03 262 / 0.1), 0 8px 20px -6px oklch(0.2 0.03 262 / 0.12);
+  --shadow-overlay:
+    0 8px 16px -8px oklch(0.2 0.03 262 / 0.16), 0 24px 48px -12px oklch(0.2 0.03 262 / 0.22);
+
+  --radius: 0.75rem;
 }
 
 .dark {
-  --background: oklch(0.17 0.01 250);
-  --foreground: oklch(0.96 0.004 250);
-  --muted: oklch(0.24 0.012 250);
-  --muted-foreground: oklch(0.68 0.012 250);
-  --card: oklch(0.21 0.012 250);
-  --card-foreground: var(--foreground);
-  --border: oklch(0.29 0.012 250);
-  --input: oklch(0.29 0.012 250);
-  --primary: oklch(0.68 0.15 250);
-  --primary-foreground: oklch(0.17 0.01 250);
-  --accent: oklch(0.27 0.02 250);
-  --accent-foreground: var(--foreground);
+  --background: oklch(0.158 0.009 262);
+  --foreground: oklch(0.955 0.005 262);
 
-  --income: oklch(0.72 0.15 155);
-  --expense: oklch(0.7 0.17 25);
-  --warning: oklch(0.79 0.15 75);
+  /* No escuro a hierarquia se inverte: a superfície que está "na frente" é a
+     mais CLARA, não a que tem sombra — sombra preta sobre fundo preto não
+     existe. O cartão é mais claro que o fundo, e é isso que o destaca. */
+  --card: oklch(0.203 0.011 262);
+  --card-foreground: var(--foreground);
+
+  --muted: oklch(0.248 0.012 262);
+  --muted-foreground: oklch(0.7 0.014 262);
+
+  --border: oklch(0.285 0.013 262);
+  --input: oklch(0.33 0.015 262);
+
+  --primary: oklch(0.7 0.155 264);
+  --primary-foreground: oklch(0.16 0.02 264);
+  --primary-soft: oklch(0.29 0.055 264);
+
+  --accent: oklch(0.265 0.016 262);
+  --accent-foreground: var(--foreground);
+  --ring: oklch(0.7 0.155 264);
+
+  --income: oklch(0.755 0.15 158);
+  --expense: oklch(0.715 0.165 26);
+  --warning: oklch(0.8 0.145 75);
+  --income-soft: oklch(0.29 0.06 158);
+  --expense-soft: oklch(0.3 0.07 26);
+  --warning-soft: oklch(0.3 0.06 75);
 
   /* No escuro a rampa é ESCOLHIDA, não invertida: sobre fundo escuro a ordem
      útil vai de menos para mais claro, e os três degraus foram revalidados
      contra o --card escuro. */
-  --forecast-low: oklch(0.62 0.12 250);
-  --forecast-mid: oklch(0.68 0.15 250);
-  --forecast-high: oklch(0.8 0.11 250);
+  --forecast-low: oklch(0.55 0.115 264);
+  --forecast-mid: oklch(0.68 0.15 264);
+  --forecast-high: oklch(0.83 0.1 264);
+
+  /* Sombras mais fundas e mais opacas: no escuro elas separam menos, então o
+     que separa de verdade é a diferença de claridade acima. Estas só dão o
+     contato das camadas que se sobrepõem (menu, painel, diálogo). */
+  --shadow-card: 0 1px 2px -1px oklch(0 0 0 / 0.4), 0 2px 8px -2px oklch(0 0 0 / 0.3);
+  --shadow-raised: 0 2px 4px -2px oklch(0 0 0 / 0.5), 0 8px 20px -6px oklch(0 0 0 / 0.45);
+  --shadow-overlay: 0 8px 16px -8px oklch(0 0 0 / 0.6), 0 24px 48px -12px oklch(0 0 0 / 0.55);
 }
 
 @theme inline {
@@ -83,18 +144,28 @@
   --color-input: var(--input);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-primary-soft: var(--primary-soft);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-ring: var(--ring);
   --color-income: var(--income);
   --color-expense: var(--expense);
   --color-warning: var(--warning);
+  --color-income-soft: var(--income-soft);
+  --color-expense-soft: var(--expense-soft);
+  --color-warning-soft: var(--warning-soft);
   --color-forecast-low: var(--forecast-low);
   --color-forecast-mid: var(--forecast-mid);
   --color-forecast-high: var(--forecast-high);
+
   --radius-lg: var(--radius);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 3px);
+  --radius-sm: calc(var(--radius) - 5px);
+  --radius-xl: calc(var(--radius) + 4px);
+
+  --shadow-card: var(--shadow-card);
+  --shadow-raised: var(--shadow-raised);
+  --shadow-overlay: var(--shadow-overlay);
 }
 
 @layer base {
@@ -107,10 +178,114 @@
     color: var(--foreground);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    /* `cv11` troca o "l" e o "1" da Inter por desenhos que não se confundem —
+       numa tela cheia de valores isso não é detalhe. `ss01` arruma o "a". */
+    font-feature-settings: 'cv11', 'ss01';
   }
 
-  /* Números de dinheiro alinhados em tabela: dígito com largura fixa. */
+  /* Números de dinheiro alinhados em coluna: dígito com largura fixa. */
   .tabular {
     font-variant-numeric: tabular-nums;
+  }
+
+  /* Valores grandes — o patrimônio, o saldo do mês. A Inter em tamanho grande
+     fica frouxa com o espacejamento padrão; fechá-lo devolve o aspecto de
+     número impresso, que é como a pessoa espera ler dinheiro. */
+  .numeral {
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+  }
+
+  /* Um rótulo de seção: pequeno, espaçado, maiúsculo. Usado no menu lateral e
+     no topo das tabelas, onde o texto não é conteúdo, é placa.
+  
+     Chamava-se `.overline` e saiu com um risco em cima de cada cabeçalho de
+     tabela: `overline` já é uma utilidade do Tailwind para
+     `text-decoration-line`, e a utilidade vence a classe da camada base. */
+  .eyebrow {
+    font-size: 0.6875rem;
+    line-height: 1rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted-foreground);
+  }
+
+  /* O anel de foco, num lugar só. Dois anéis: um claro colado no elemento e o
+     colorido por fora, para o foco continuar visível sobre qualquer fundo —
+     inclusive sobre o próprio botão primário, que é da cor do anel. */
+  :where(a, button, input, select, textarea, [tabindex]):focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  /* Quem pediu menos movimento no sistema recebe menos movimento. As
+     transições daqui são enfeite; nenhuma informação depende delas. */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@layer utilities {
+  /* A entrada dos painéis e menus. Curta o bastante para não atrapalhar quem
+     trabalha rápido, longa o bastante para o olho acompanhar de onde veio. */
+  @keyframes fina-fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  @keyframes fina-slide-up {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  @keyframes fina-slide-from-right {
+    from {
+      transform: translateX(100%);
+    }
+    to {
+      transform: none;
+    }
+  }
+
+  @keyframes fina-slide-from-bottom {
+    from {
+      transform: translateY(100%);
+    }
+    to {
+      transform: none;
+    }
+  }
+
+  .animate-fade-in {
+    animation: fina-fade-in 0.15s ease-out;
+  }
+
+  .animate-slide-up {
+    animation: fina-slide-up 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .animate-slide-from-right {
+    animation: fina-slide-from-right 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .animate-slide-from-bottom {
+    animation: fina-slide-from-bottom 0.22s cubic-bezier(0.22, 1, 0.36, 1);
   }
 }

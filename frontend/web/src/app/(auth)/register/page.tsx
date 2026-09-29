@@ -63,7 +63,7 @@ function RegisterForm() {
   }
 
   return (
-    <Card className="space-y-5">
+    <Card className="space-y-5 p-6 sm:p-7">
       {invite.data && (
         <Alert tone="info">
           <strong>{invite.data.invitedByName}</strong> convidou você para o espaço{' '}
@@ -104,7 +104,7 @@ function RegisterForm() {
           error={fieldErrors.password}
         />
 
-        <Button type="submit" className="w-full" disabled={register.isPending}>
+        <Button type="submit" size="lg" className="w-full" disabled={register.isPending}>
           {register.isPending ? 'Criando…' : 'Criar conta'}
         </Button>
       </form>

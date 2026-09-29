@@ -10,11 +10,28 @@ const OPTIONS = [
   { value: 'system', label: 'Sistema', Icon: Monitor },
 ] as const;
 
-export function ThemeToggle() {
+/**
+ * A escolha do tema.
+ *
+ * Saiu do cabeçalho e entrou no menu do usuário. Três botões numa caixa com
+ * borda ocupavam a metade do canto superior direito para uma preferência que
+ * se ajusta uma vez e não se toca mais — enquanto o sino, que é o que muda
+ * todo dia, disputava espaço com eles. No menu ele fica ao lado das outras
+ * coisas da conta, que é onde a pessoa vai procurar.
+ *
+ * Continua sendo três alvos visíveis, e não um botão que alterna: com o
+ * alternador não dá para saber se "escuro" está fixo ou se é o sistema que
+ * está escuro agora — e essa é justamente a diferença entre as opções.
+ */
+export function ThemeToggle({ className }: { className?: string }) {
   const { theme, setTheme } = useTheme();
 
   return (
-    <div className="flex items-center gap-1 rounded-md border border-border p-1" role="group">
+    <div
+      className={cn('bg-muted flex items-center gap-0.5 rounded-lg p-0.5', className)}
+      role="group"
+      aria-label="Tema"
+    >
       {OPTIONS.map(({ value, label, Icon }) => (
         <button
           key={value}
@@ -22,14 +39,16 @@ export function ThemeToggle() {
           onClick={() => setTheme(value)}
           aria-label={label}
           aria-pressed={theme === value}
+          title={label}
           className={cn(
-            'rounded p-1.5 transition',
+            'flex h-7 flex-1 items-center justify-center gap-1.5 rounded-md text-xs font-medium transition-colors',
             theme === value
-              ? 'bg-accent text-accent-foreground'
-              : 'text-muted-foreground hover:bg-accent',
+              ? 'bg-card text-foreground shadow-card'
+              : 'text-muted-foreground hover:text-foreground',
           )}
         >
-          <Icon className="size-4" />
+          <Icon className="size-3.5" aria-hidden />
+          {label}
         </button>
       ))}
     </div>

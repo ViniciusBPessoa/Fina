@@ -17,18 +17,21 @@
  */
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { parseAsString, useQueryStates } from 'nuqs';
 import { Copy, History, Plus, Receipt, Trash2 } from 'lucide-react';
 import type { Transaction, TransactionStatus } from '@fina/contracts';
 import { useWorkspace } from '@/providers/workspace-provider';
 import { ApiError } from '@/lib/api-client';
 import { formatCents } from '@/lib/format';
-import { cn } from '@/lib/utils';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { ConfirmDialog, Dialog } from '@/components/ui/dialog';
 import { EmptyState } from '@/components/ui/empty-state';
+import { PageHeader } from '@/components/ui/page-header';
 import { Select } from '@/components/ui/select';
+import { SkeletonRows } from '@/components/ui/skeleton';
+import { Stat } from '@/components/ui/stat';
 import { useAccounts } from '@/features/accounts/api';
 import { useCategories, useTags } from '@/features/categories/api';
 import {
@@ -47,6 +50,7 @@ import { useTransactionFilters } from '@/features/transactions/hooks/use-transac
 export default function TransactionsPage() {
   const ws = useWorkspace();
   const filters = useTransactionFilters();
+  const [{ novo }, setNovo] = useQueryStates({ novo: parseAsString }, { history: 'replace' });
 
   const accounts = useAccounts(ws.workspaceId, true);
   const categories = useCategories(ws.workspaceId);
@@ -73,6 +77,25 @@ export default function TransactionsPage() {
     setEditing(null);
     setSheetOpen(true);
   }, [ws.canEdit]);
+
+  /**
+   * `?novo=1` abre o formulário.
+   *
+   * É como se chega aqui de fora: o atalho `N` de outra tela e o botão "Novo
+   * lançamento" da barra lateral navegam para esta URL. Sem isto, os dois
+   * traziam a pessoa para a lista e paravam — o atalho existia desde a etapa
+   * 10 e nunca abriu o painel vindo de fora, porque só o `keydown` DESTA tela
+   * chamava `openNew`.
+   *
+   * O parâmetro é removido logo em seguida: mantê-lo faria o formulário
+   * reabrir ao fechar e ao recarregar, e colocaria um estado transitório numa
+   * URL que as pessoas compartilham.
+   */
+  useEffect(() => {
+    if (!novo) return;
+    void setNovo({ novo: null });
+    openNew();
+  }, [novo, setNovo, openNew]);
 
   // Atalho `N`. Ignorado enquanto o foco está num campo — senão digitar "novo"
   // numa busca abriria o painel no meio da palavra.
@@ -109,19 +132,24 @@ export default function TransactionsPage() {
 
   return (
     <div className="space-y-5">
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Lançamentos</h1>
-          <p className="text-muted-foreground mt-1 text-sm">
-            O que entrou e o que saiu. Pressione <kbd className="text-xs">N</kbd> para lançar.
-          </p>
-        </div>
-
-        <Button onClick={openNew} disabled={!ws.canEdit}>
-          <Plus className="size-4" />
-          Novo lançamento
-        </Button>
-      </header>
+      <PageHeader
+        title="Lançamentos"
+        description={
+          <>
+            O que entrou e o que saiu. Aperte{' '}
+            <kbd className="border-border bg-muted rounded border px-1 py-0.5 font-mono text-[0.6875rem]">
+              N
+            </kbd>{' '}
+            para lançar.
+          </>
+        }
+        actions={
+          <Button onClick={openNew} disabled={!ws.canEdit}>
+            <Plus aria-hidden />
+            Novo lançamento
+          </Button>
+        }
+      />
 
       {error && <Alert tone="error">{error}</Alert>}
 
@@ -133,33 +161,40 @@ export default function TransactionsPage() {
       />
 
       {summary && (
-        <Card className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-          <Total
-            label="Entradas"
-            cents={summary.incomeCents}
-            tone="income"
-            currency={ws.currency}
-          />
-          <Total
-            label="Saídas"
-            cents={summary.expenseCents}
-            tone="expense"
-            currency={ws.currency}
-          />
-          <Total
-            label="Saldo do período"
-            cents={summary.netCents}
-            tone={summary.netCents < 0 ? 'expense' : 'income'}
-            currency={ws.currency}
-          />
-          <div>
-            <p className="text-muted-foreground text-xs">Lançamentos</p>
-            <p className="text-lg font-semibold tabular-nums">{summary.count}</p>
-            {summary.transferCents > 0 && (
-              <p className="text-muted-foreground text-xs">
-                + {formatCents(summary.transferCents, ws.currency)} em transferências
-              </p>
-            )}
+        <Card flush>
+          <div className="divide-border grid grid-cols-2 divide-y sm:grid-cols-4 sm:divide-x sm:divide-y-0">
+            <div className="p-4">
+              <Stat
+                label="Entradas"
+                value={formatCents(summary.incomeCents, ws.currency)}
+                tone="income"
+              />
+            </div>
+            <div className="p-4">
+              <Stat
+                label="Saídas"
+                value={formatCents(summary.expenseCents, ws.currency)}
+                tone="expense"
+              />
+            </div>
+            <div className="p-4">
+              <Stat
+                label="Saldo do período"
+                value={formatCents(summary.netCents, ws.currency)}
+                tone={summary.netCents < 0 ? 'expense' : 'income'}
+              />
+            </div>
+            <div className="p-4">
+              <Stat
+                label="Lançamentos"
+                value={String(summary.count)}
+                hint={
+                  summary.transferCents > 0
+                    ? `+ ${formatCents(summary.transferCents, ws.currency)} em transferências`
+                    : undefined
+                }
+              />
+            </div>
           </div>
         </Card>
       )}
@@ -173,32 +208,41 @@ export default function TransactionsPage() {
         />
       )}
 
-      {list.isPending && <p className="text-muted-foreground text-sm">Carregando lançamentos…</p>}
+      {list.isPending && (
+        <Card>
+          <p className="sr-only" role="status">
+            Carregando lançamentos…
+          </p>
+          <SkeletonRows rows={8} />
+        </Card>
+      )}
 
       {list.data && transactions.length === 0 && (
-        <EmptyState
-          icon={Receipt}
-          title={filters.activeCount > 0 ? 'Nada com esses filtros' : 'Nenhum lançamento ainda'}
-          description={
-            filters.activeCount > 0
-              ? 'Tente afrouxar o período ou limpar os filtros.'
-              : 'Registre a primeira receita ou despesa. É a partir daqui que o saldo passa a contar a sua história.'
-          }
-          action={
-            filters.activeCount > 0 ? (
-              <Button variant="outline" onClick={filters.clear}>
-                Limpar filtros
-              </Button>
-            ) : (
-              ws.canEdit && (
-                <Button onClick={openNew}>
-                  <Plus className="size-4" />
-                  Lançar
+        <Card>
+          <EmptyState
+            icon={Receipt}
+            title={filters.activeCount > 0 ? 'Nada com esses filtros' : 'Nenhum lançamento ainda'}
+            description={
+              filters.activeCount > 0
+                ? 'Tente afrouxar o período ou limpar os filtros.'
+                : 'Registre a primeira receita ou despesa. É a partir daqui que o saldo passa a contar a sua história.'
+            }
+            action={
+              filters.activeCount > 0 ? (
+                <Button variant="outline" onClick={filters.clear}>
+                  Limpar filtros
                 </Button>
+              ) : (
+                ws.canEdit && (
+                  <Button onClick={openNew}>
+                    <Plus className="size-4" />
+                    Lançar
+                  </Button>
+                )
               )
-            )
-          }
-        />
+            }
+          />
+        </Card>
       )}
 
       {transactions.length > 0 && (
@@ -360,35 +404,6 @@ export default function TransactionsPage() {
           setDeleting(null);
         }}
       />
-    </div>
-  );
-}
-
-function Total({
-  label,
-  cents,
-  tone,
-  currency,
-}: {
-  label: string;
-  cents: number;
-  tone: 'income' | 'expense';
-  currency: string;
-}) {
-  return (
-    <div>
-      <p className="text-muted-foreground text-xs">{label}</p>
-      {/* Classe escrita por extenso: o Tailwind varre o código-fonte em busca
-          de nomes de classe literais, então `text-${tone}` não geraria CSS
-          nenhum e o número sairia sem cor. */}
-      <p
-        className={cn(
-          'text-lg font-semibold tabular-nums',
-          tone === 'income' ? 'text-income' : 'text-expense',
-        )}
-      >
-        {formatCents(cents, currency)}
-      </p>
     </div>
   );
 }

@@ -15,8 +15,9 @@ import type { CreditCard } from '@fina/contracts';
 import { useWorkspace } from '@/providers/workspace-provider';
 import { useCreditCards } from '@/features/credit-cards/api';
 import { Badge } from '@/components/ui/badge';
-import { Card, CardDescription, CardTitle } from '@/components/ui/card';
+import { Card, CardDescription, CardTitle, cardLinkClass } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
+import { PageHeader } from '@/components/ui/page-header';
 import { SITUATION_LABEL, SITUATION_TONE } from '@/features/credit-cards/labels';
 import { formatCents, formatDate, formatMonthLong } from '@/lib/format';
 import { cn } from '@/lib/utils';
@@ -27,19 +28,19 @@ export default function CardsPage() {
 
   return (
     <div className="space-y-6">
-      <header>
-        <h1 className="text-2xl font-semibold">Cartões</h1>
-        <p className="text-muted-foreground mt-1 text-sm">
-          Quanto ainda dá para gastar, e o que já está na fatura.
-        </p>
-      </header>
+      <PageHeader
+        title="Cartões"
+        description="Quanto ainda dá para gastar, e o que já está na fatura."
+      />
 
       {cards.data && cards.data.cards.length === 0 && (
-        <EmptyState
-          icon={CreditCardIcon}
-          title="Nenhum cartão cadastrado"
-          description="Cadastre uma conta do tipo cartão de crédito, com dia de fechamento e vencimento, para acompanhar as faturas aqui."
-        />
+        <Card>
+          <EmptyState
+            icon={CreditCardIcon}
+            title="Nenhum cartão cadastrado"
+            description="Cadastre uma conta do tipo cartão de crédito, com dia de fechamento e vencimento, para acompanhar as faturas aqui."
+          />
+        </Card>
       )}
 
       <div className="grid gap-4 md:grid-cols-2">
@@ -65,7 +66,7 @@ function CardSummary({ card, wsId }: { card: CreditCard; wsId: string }) {
         </div>
         <Link
           href={`/w/${wsId}/cartoes/${card.accountId}/faturas`}
-          className="text-primary shrink-0 text-sm hover:underline"
+          className={cn(cardLinkClass, 'shrink-0')}
         >
           Ver faturas
         </Link>

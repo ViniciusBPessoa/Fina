@@ -22,6 +22,8 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
+import { PageHeader } from '@/components/ui/page-header';
+import { Segmented } from '@/components/ui/segmented';
 import { currentMonth, formatCents, formatMonthLong, formatMonthShort, plural } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
@@ -49,44 +51,41 @@ export default function ForecastPage() {
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold">Previsão</h1>
-          <p className="text-muted-foreground mt-1 text-sm">
-            Quanto vai sobrar, e quanto dá para guardar.
-          </p>
-        </div>
-        {ws.canEdit && (
-          <Button onClick={() => setPlanOpen(true)} variant="outline">
-            {plan.data ? 'Editar plano de poupança' : 'Definir quanto guardar'}
-          </Button>
-        )}
-      </header>
+      <PageHeader
+        title="Previsão"
+        description="Quanto vai sobrar, e quanto dá para guardar."
+        actions={
+          ws.canEdit && (
+            <Button onClick={() => setPlanOpen(true)} variant="outline">
+              <PiggyBank aria-hidden />
+              {plan.data ? 'Editar plano de poupança' : 'Definir quanto guardar'}
+            </Button>
+          )
+        }
+      />
 
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="text-muted-foreground text-sm">Janela:</span>
-        {RANGES.map((n) => (
-          <Button
-            key={n}
-            size="sm"
-            variant={n === months ? 'primary' : 'outline'}
-            onClick={() => void setState({ months: n })}
-          >
-            {plural(n, 'mês', 'meses')}
-          </Button>
-        ))}
-      </div>
+      <Segmented
+        label="Janela da previsão"
+        value={String(months)}
+        onChange={(value) => void setState({ months: Number(value) })}
+        options={RANGES.map((n) => ({ value: String(n), label: plural(n, 'mês', 'meses') }))}
+      />
 
       {negativeMonth && (
-        <Alert tone="error" className="flex items-start gap-2">
-          <TrendingDown className="mt-0.5 size-4 shrink-0" aria-hidden />
-          <span>
-            No cenário esperado, o saldo fica negativo em{' '}
-            <strong>{formatMonthLong(negativeMonth)}</strong>. No conservador,{' '}
-            {comparison.data?.conservative.firstNegativeMonth
-              ? `já em ${formatMonthLong(comparison.data.conservative.firstNegativeMonth)}`
-              : 'isso não acontece na janela'}
-            .
+        <Alert tone="error" icon={false}>
+          <span className="flex items-start gap-2.5">
+            <TrendingDown className="mt-0.5 size-4 shrink-0" aria-hidden />
+            {/* O texto precisa de um `span` só para ele: sem este, cada trecho
+                vira um item do flex e a frase sai picotada com espaço entre as
+                partes. */}
+            <span>
+              No cenário esperado, o saldo fica negativo em{' '}
+              <strong>{formatMonthLong(negativeMonth)}</strong>. No conservador,{' '}
+              {comparison.data?.conservative.firstNegativeMonth
+                ? `já em ${formatMonthLong(comparison.data.conservative.firstNegativeMonth)}`
+                : 'isso não acontece na janela'}
+              .
+            </span>
           </span>
         </Alert>
       )}

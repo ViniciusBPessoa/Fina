@@ -49,6 +49,11 @@ services:
       context: .
       dockerfile: docker/api.Dockerfile
     container_name: fina-api
+    # A porta é publicada para que o Swagger em /api/docs e as chamadas diretas
+    # à API funcionem do host. A aplicação em si não precisa disto: o `web`
+    # fala com `api:3001` pela rede do compose.
+    ports:
+      - '3001:3001'
     env_file: .env
     environment:
       DATABASE_URL: postgresql://fina:fina@db:5432/fina

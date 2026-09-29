@@ -119,7 +119,9 @@ export default function ImportReviewPage() {
           Importações
         </Link>
         <div className="mt-1 flex flex-wrap items-center gap-3">
-          <h1 className="text-2xl font-semibold">{batch.data?.fileName ?? 'Importação'}</h1>
+          <h1 className="text-[1.375rem] leading-8 font-semibold tracking-tight">
+            {batch.data?.fileName ?? 'Importação'}
+          </h1>
           {status && <Badge tone={IMPORT_STATUS_TONE[status]}>{IMPORT_STATUS_LABEL[status]}</Badge>}
         </div>
         {batch.data && (

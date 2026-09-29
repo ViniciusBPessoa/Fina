@@ -14,6 +14,7 @@
  */
 
 import { useEffect, useRef, useState } from 'react';
+import { Search } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 
 const ESPERA_MS = 350;
@@ -48,10 +49,11 @@ export function SearchBox({
   return (
     <Input
       label="Buscar"
+      icon={Search}
       value={texto}
       onChange={(event) => setTexto(event.target.value)}
       placeholder="Descrição ou observação"
-      className="w-full sm:w-56"
+      className="w-full"
     />
   );
 }

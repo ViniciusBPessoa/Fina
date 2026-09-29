@@ -10,7 +10,7 @@
 
 import { useState } from 'react';
 import { parseAsBoolean, useQueryStates } from 'nuqs';
-import { Check, Pencil, PiggyBank, Target, Trash2 } from 'lucide-react';
+import { Check, Pencil, PiggyBank, Plus, Target, Trash2 } from 'lucide-react';
 import type { Goal } from '@fina/contracts';
 import { useWorkspace } from '@/providers/workspace-provider';
 import { useAccounts } from '@/features/accounts/api';
@@ -22,6 +22,9 @@ import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { ConfirmDialog } from '@/components/ui/dialog';
 import { EmptyState } from '@/components/ui/empty-state';
+import { PageHeader } from '@/components/ui/page-header';
+import { Progress } from '@/components/ui/progress';
+import { Stat } from '@/components/ui/stat';
 import { formatCents, formatDate, plural } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
@@ -45,30 +48,40 @@ export default function GoalsPage() {
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold">Metas</h1>
-          <p className="text-muted-foreground mt-1 text-sm">
-            O que você está juntando dinheiro para fazer.
-          </p>
-        </div>
-        {ws.canEdit && <Button onClick={() => setCreating(true)}>Nova meta</Button>}
-      </header>
+      <PageHeader
+        title="Metas"
+        description="O que você está juntando dinheiro para fazer."
+        actions={
+          ws.canEdit && (
+            <Button onClick={() => setCreating(true)}>
+              <Plus aria-hidden />
+              Nova meta
+            </Button>
+          )
+        }
+      />
 
       {goals.data && goals.data.goals.length > 0 && (
-        <Card className="flex flex-wrap items-baseline justify-between gap-2">
-          <div>
-            <CardTitle>Guardado no total</CardTitle>
-            <CardDescription className="mt-1">
-              Somando {plural(list.length, 'meta', 'metas')}.
-            </CardDescription>
+        <Card>
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <Stat
+              label="Guardado no total"
+              value={formatCents(goals.data.totals.accumulatedCents)}
+              hint={`de ${formatCents(goals.data.totals.targetCents)} · somando ${plural(list.length, 'meta', 'metas')}`}
+            />
+            <p className="numeral text-2xl font-semibold">
+              {goals.data.totals.targetCents > 0
+                ? `${Math.round((goals.data.totals.accumulatedCents * 100) / goals.data.totals.targetCents)}%`
+                : '—'}
+            </p>
           </div>
-          <p className="text-2xl font-semibold tabular-nums">
-            {formatCents(goals.data.totals.accumulatedCents)}
-            <span className="text-muted-foreground ml-2 text-base font-normal">
-              de {formatCents(goals.data.totals.targetCents)}
-            </span>
-          </p>
+          {goals.data.totals.targetCents > 0 && (
+            <Progress
+              percent={(goals.data.totals.accumulatedCents * 100) / goals.data.totals.targetCents}
+              className="mt-4"
+              label="Progresso somado de todas as metas"
+            />
+          )}
         </Card>
       )}
 

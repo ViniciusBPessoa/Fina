@@ -63,7 +63,9 @@ export default function InvoicesPage() {
             <ArrowLeft className="size-4" aria-hidden />
             Cartões
           </Link>
-          <h1 className="mt-1 text-2xl font-semibold">{card.data?.name ?? 'Faturas'}</h1>
+          <h1 className="mt-1 text-[1.375rem] leading-8 font-semibold tracking-tight">
+            {card.data?.name ?? 'Faturas'}
+          </h1>
           {card.data && (
             <p className="text-muted-foreground mt-1 text-sm">
               Fecha dia {card.data.closingDay} · vence dia {card.data.dueDay}

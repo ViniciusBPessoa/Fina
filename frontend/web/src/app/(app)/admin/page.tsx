@@ -50,7 +50,7 @@ export default function AdminPage() {
   return (
     <div className="space-y-6">
       <header>
-        <h1 className="text-2xl font-semibold">Administração</h1>
+        <h1 className="text-[1.375rem] leading-8 font-semibold tracking-tight">Administração</h1>
         <p className="text-muted-foreground mt-1 text-sm">
           Contas, cadastro e saúde do sistema. Nenhum dado financeiro aparece aqui — para ver as
           finanças de um espaço é preciso ser membro dele.

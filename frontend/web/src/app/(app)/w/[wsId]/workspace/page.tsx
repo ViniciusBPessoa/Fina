@@ -55,7 +55,7 @@ export default function WorkspaceSettingsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Espaço</h1>
+        <h1 className="text-[1.375rem] leading-8 font-semibold tracking-tight">Espaço</h1>
         <p className="text-muted-foreground mt-1 text-sm">
           Quem tem acesso a {ws.name} e o que cada um pode fazer.
         </p>

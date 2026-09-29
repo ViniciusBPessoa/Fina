@@ -35,6 +35,8 @@ import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { ConfirmDialog, Dialog } from '@/components/ui/dialog';
 import { EmptyState } from '@/components/ui/empty-state';
+import { Stat } from '@/components/ui/stat';
+import { PageHeader } from '@/components/ui/page-header';
 import { Input } from '@/components/ui/input';
 import { MoneyInput } from '@/components/ui/money-input';
 import { Sheet } from '@/components/ui/sheet';
@@ -70,50 +72,40 @@ export default function AccountsPage() {
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Contas</h1>
-          <p className="text-muted-foreground mt-1 text-sm">Onde o seu dinheiro está.</p>
-        </div>
-
-        <Button
-          onClick={() => {
-            setEditing(null);
-            setSheetOpen(true);
-          }}
-          disabled={!ws.canEdit}
-          title={ws.canEdit ? undefined : 'Somente leitura neste espaço'}
-        >
-          <Plus className="size-4" />
-          Nova conta
-        </Button>
-      </header>
+      <PageHeader
+        title="Contas"
+        description="Onde o seu dinheiro está."
+        actions={
+          <Button
+            onClick={() => {
+              setEditing(null);
+              setSheetOpen(true);
+            }}
+            disabled={!ws.canEdit}
+            title={ws.canEdit ? undefined : 'Somente leitura neste espaço'}
+          >
+            <Plus aria-hidden />
+            Nova conta
+          </Button>
+        }
+      />
 
       {error && <Alert tone="error">{error}</Alert>}
 
       {data && (
-        <Card className="flex flex-wrap items-baseline justify-between gap-2">
-          <div>
-            <CardTitle>Patrimônio</CardTitle>
-            <CardDescription className="mt-1">
-              Soma das contas marcadas; cartão entra como dívida.
-            </CardDescription>
-          </div>
-          <div className="text-right">
-            <p
-              className={`text-2xl font-semibold tabular-nums ${
-                data.totals.netWorthCents < 0 ? 'text-expense' : ''
-              }`}
-            >
-              {formatCents(data.totals.netWorthCents, ws.currency)}
-            </p>
-            {data.totals.projectedNetWorthCents !== data.totals.netWorthCents && (
-              <p className="text-muted-foreground text-xs">
-                {formatCents(data.totals.projectedNetWorthCents, ws.currency)} com o que está
-                pendente
-              </p>
-            )}
-          </div>
+        <Card>
+          <Stat
+            label="Patrimônio"
+            size="lg"
+            value={formatCents(data.totals.netWorthCents, ws.currency)}
+            tone="auto"
+            negative={data.totals.netWorthCents < 0}
+            hint={
+              data.totals.projectedNetWorthCents !== data.totals.netWorthCents
+                ? `${formatCents(data.totals.projectedNetWorthCents, ws.currency)} com o que está pendente · soma das contas marcadas; cartão entra como dívida`
+                : 'Soma das contas marcadas; cartão entra como dívida.'
+            }
+          />
         </Card>
       )}
 
@@ -129,24 +121,26 @@ export default function AccountsPage() {
       {isPending && <p className="text-muted-foreground text-sm">Carregando contas…</p>}
 
       {data && accounts.length === 0 && (
-        <EmptyState
-          icon={Wallet}
-          title="Nenhuma conta ainda"
-          description="Cadastre onde o seu dinheiro fica: conta corrente, poupança, carteira. É a partir daí que os lançamentos passam a fazer sentido."
-          action={
-            ws.canEdit && (
-              <Button
-                onClick={() => {
-                  setEditing(null);
-                  setSheetOpen(true);
-                }}
-              >
-                <Plus className="size-4" />
-                Criar a primeira conta
-              </Button>
-            )
-          }
-        />
+        <Card>
+          <EmptyState
+            icon={Wallet}
+            title="Nenhuma conta ainda"
+            description="Cadastre onde o seu dinheiro fica: conta corrente, poupança, carteira. É a partir daí que os lançamentos passam a fazer sentido."
+            action={
+              ws.canEdit && (
+                <Button
+                  onClick={() => {
+                    setEditing(null);
+                    setSheetOpen(true);
+                  }}
+                >
+                  <Plus aria-hidden />
+                  Criar a primeira conta
+                </Button>
+              )
+            }
+          />
+        </Card>
       )}
 
       <div className="grid gap-3 sm:grid-cols-2">

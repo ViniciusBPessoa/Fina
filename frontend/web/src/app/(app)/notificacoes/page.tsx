@@ -44,7 +44,7 @@ export default function NotificationsPage() {
     <div className="space-y-6">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold">Notificações</h1>
+          <h1 className="text-[1.375rem] leading-8 font-semibold tracking-tight">Notificações</h1>
           <p className="text-muted-foreground mt-1 text-sm">
             {unread > 0 ? `${plural(unread, 'não lida', 'não lidas')}.` : 'Tudo lido.'}
           </p>

@@ -8,25 +8,26 @@
 
 ## Sumário
 
-| #     | Seção                        | O que responde                                            |
-| ----- | ---------------------------- | --------------------------------------------------------- |
-| 1     | Visão geral                  | O que é e quais princípios não se negociam                |
-| 2     | Stack                        | Cada tecnologia e por quê                                 |
-| 3     | Topologia                    | Quais processos sobem e como conversam                    |
-| 4     | **Arquitetura em camadas**   | Onde cada tipo de código mora e o que pode importar o quê |
-| 5     | **Estrutura do repositório** | `frontend/`, `backend/` e `shared/` pasta a pasta         |
-| 6     | Funcionalidades              | O escopo em uma página                                    |
-| 7     | **Casos de uso**             | O catálogo completo, com ator, regra, exceções e endpoint |
-| 8     | Modelo de dados              | Tabelas, campos, índices e derivados                      |
-| 9     | Eventos e worker             | Subjects, garantias, crons e regras críticas              |
-| 10    | API (REST)                   | Rotas, pipeline e autenticação                            |
-| 11    | Front-end                    | Proxy, estado, SSE e telas                                |
-| 12    | Como roda                    | Docker, `.env`, backup                                    |
-| 13    | Segurança                    | Ameaças tratadas e como                                   |
-| 14    | Testes                       | O que é testado em cada nível                             |
-| 15    | Roadmap                      | Ordem de entrega                                          |
-| 16    | Decisões tomadas             | Respostas fechadas                                        |
-| 17–19 | Revisões                     | v1 crítica, v2 escopo, v3 consolidação                    |
+| #     | Seção                        | O que responde                                              |
+| ----- | ---------------------------- | ----------------------------------------------------------- |
+| 1     | Visão geral                  | O que é e quais princípios não se negociam                  |
+| 2     | Stack                        | Cada tecnologia e por quê                                   |
+| 3     | Topologia                    | Quais processos sobem e como conversam                      |
+| 4     | **Arquitetura em camadas**   | Onde cada tipo de código mora e o que pode importar o quê   |
+| 5     | **Estrutura do repositório** | `frontend/`, `backend/` e `shared/` pasta a pasta           |
+| 6     | Funcionalidades              | O escopo em uma página                                      |
+| 7     | **Casos de uso**             | O catálogo completo, com ator, regra, exceções e endpoint   |
+| 8     | Modelo de dados              | Tabelas, campos, índices e derivados                        |
+| 9     | Eventos e worker             | Subjects, garantias, crons e regras críticas                |
+| 10    | API (REST)                   | Rotas, pipeline e autenticação                              |
+| 11    | Front-end                    | Proxy, estado, SSE, telas e o sistema visual                |
+| 12    | Como roda                    | Docker, `.env`, backup                                      |
+| 13    | Segurança                    | Ameaças tratadas e como                                     |
+| 14    | Testes                       | O que é testado em cada nível                               |
+| 15    | Roadmap                      | Ordem de entrega                                            |
+| 16    | Decisões tomadas             | Respostas fechadas                                          |
+| 17–19 | Revisões                     | v1 crítica, v2 escopo, v3 consolidação                      |
+| 20–21 | O que mudou na prática       | A construção contra o documento, e o redesenho da interface |
 
 ---
 
@@ -1129,6 +1130,41 @@ HTTP → RequestId → helmet → cookie-parser
 - **Tabela virtualizada** com edição inline e lote. **Preview de CSV** no browser usa `@fina/parsers`, o mesmo código do worker.
 - Tema claro/escuro; sidebar desktop, bottom-nav mobile; filtros na URL com `nuqs`.
 
+### 11.1 Sistema visual
+
+O que a interface usa, e por quê. Um componente novo sai daqui; nenhum escreve
+cor, raio ou sombra por conta própria.
+
+- **Tokens** em `globals.css`, em OKLCH, com o par claro/escuro declarado lado a
+  lado. Três superfícies: `--background` (a tela), `--card` (o que flutua sobre
+  ela) e `--muted` (o degrau intermediário — cabeçalho de tabela, trilho de
+  barra). No claro o cartão é branco com sombra sobre um fundo cinza; no escuro
+  a hierarquia se inverte e o cartão é mais CLARO que o fundo, porque sombra
+  preta sobre fundo preto não separa nada.
+- **Cor com significado:** `--income`, `--expense` e `--warning` são de
+  dinheiro e só de dinheiro; `--primary` é de ação e de seleção. Cada uma tem
+  uma variante `-soft` declarada (e não derivada com `/10`), porque a mesma
+  etiqueta mudava de tom conforme a superfície atrás dela.
+- **Tipografia:** Inter por `next/font/google`, com `tabular-nums` nas colunas
+  de valor. A pilha do sistema dava três espacejamentos diferentes entre
+  Windows, Mac e Linux e as colunas de dinheiro não alinhavam em nenhum.
+  `.numeral` fecha o espacejamento dos valores grandes; `.eyebrow` é o rótulo
+  de seção em versalete.
+- **Peças** em `components/ui/`: `Card` (+ `CardHeader`, `CardTitle`,
+  `CardDescription`), `Button` (+ `buttonClass`, para quando o elemento precisa
+  ser `<a>` ou `next/link`), `Badge`, `Alert` (traz o próprio ícone), `Field` —
+  a moldura comum de `Input`, `Select`, `Textarea` e `MoneyInput` —, `Sheet`,
+  `Dialog`, `Stat`, `PageHeader`, `MonthNav`, `Segmented`, `Progress`,
+  `Skeleton` e `EmptyState`.
+- **A casca** tem a lateral em três grupos com nome — _Dia a dia_, _Planejar_,
+  _Organizar_ —, a marca e o seletor de espaço no topo dela, e a ação mais
+  frequente (`Novo lançamento`) como botão fixo. No celular ela vira a barra de
+  baixo com quatro destinos mais a gaveta, e a ação principal vira um botão
+  flutuante.
+- **Carregamento** com `Skeleton` do tamanho do conteúdo final, e não com a
+  frase "Carregando…" solta: a frase não ocupa o espaço que o dado vai ocupar,
+  então a tela saltava quando ele chegava.
+
 ---
 
 ## 12. Como roda na sua máquina
@@ -1450,3 +1486,57 @@ mudou como a aplicação é verificada no browser.
 **`subscribeCore` vazava.** Cada assinatura era empurrada num array e nunca
 removida: cada aba aberta somava uma entrada que só `close()` limparia, o que
 nunca acontece num processo que fica de pé.
+
+---
+
+## 21. O que o redesenho da interface mudou
+
+A §11.1 descreve o sistema visual que passou a existir. Esta seção registra o
+que ele **consertou**, porque em quase todos os casos o problema não era de
+gosto: era a tela dizendo algo diferente do que o dado dizia, ou impedindo uma
+ação que ela mesma oferecia.
+
+### Defeitos encontrados olhando as telas renderizadas
+
+| Onde                 | O que estava errado                                                                                                                                                                                                                                                             |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Painel               | A faixa de entradas × saídas repartia a largura pela **soma** das duas (26% de vermelho) enquanto a frase abaixo dela dizia "você gastou 36% do que entrou". As duas contas estavam certas para perguntas diferentes. Agora o trilho é a receita e o preenchimento é a despesa. |
+| Orçamentos           | A tela afirmava "R$ 0,00 gastos" para toda categoria **sem limite**. `listBudgets` percorre a tabela `Budget`, então categoria sem orçamento não vem na resposta — Lazer aparecia zerado num mês com R$ 99,90 nele. Onde não há dado, a tela agora não afirma número.           |
+| Relatórios           | "Maiores despesas do período" imprimia a data de negócio crua: `2026-09-10` no meio de uma lista em português.                                                                                                                                                                  |
+| Painel lateral       | O foco ao abrir ia para o **×** do cabeçalho, não para o primeiro campo: quem abria o formulário com `N` e apertava Enter fechava o painel.                                                                                                                                     |
+| Atalho `N` / lateral | `?novo=1` não era lido por ninguém. O atalho vindo de outra tela levava para a lista e parava; o botão da barra lateral herdaria o mesmo silêncio.                                                                                                                              |
+| Celular (390px)      | A busca dos lançamentos era espremida a trinta pixels pelo `flex-1` e o rótulo "Buscar" saía por cima do "De". Na tabela, sobravam 68px para a descrição e todo lançamento virava "Stre…". A tabela dos próximos meses pedia 544px e os valores ficavam fora da vista.          |
+| Cabeçalho de tabela  | A classe utilitária `.overline` do Tailwind (`text-decoration-line`) venceu a classe de mesmo nome da camada base, e cada cabeçalho saiu com um risco em cima. Renomeada para `.eyebrow`.                                                                                       |
+
+### Duas correções no back que apareceram no caminho
+
+**A API caía ao gravar a resposta de um `204`.** `IdempotencyKey.responseBody` é
+uma coluna `Json` obrigatória, e um POST sem corpo (marcar notificações como
+lidas) chegava em `saveIdempotentResponse` com `undefined` — que para o Prisma
+significa "campo não informado", não "nulo". A validação falhava, e como a
+gravação era uma **promessa solta** (`void saveIdempotentResponse(...)`), a
+rejeição não tratada derrubava o processo inteiro da API. Uma requisição que já
+tinha dado certo e já tinha sido respondida ao cliente matava o servidor.
+Corrigido nos dois pontos: `Prisma.JsonNull` no lugar de `undefined`, e um
+`.catch` que registra e segue — perder a escrituração custa, no pior caso, um
+retry executado de novo.
+
+**A porta da API não era publicada pelo compose.** O `web` a alcança pela rede
+interna, então a aplicação funcionava; mas `http://localhost:3001/api/docs` não
+abria, e nenhuma chamada direta do host funcionava.
+
+### Decisões de desenho que valem registro
+
+- **Sem donut, sem gráfico novo.** O painel ganhou hierarquia, não decoração: os
+  quatro números do mês num bloco de abertura, com o patrimônio maior que os
+  outros três. Nenhum dado saiu da tela; mudou a ordem de leitura.
+- **Os onze destinos viraram três grupos.** Uma lista de onze linhas iguais
+  obriga a ler todos os rótulos para achar um; três grupos de três ou quatro
+  reduzem a busca a escolher um grupo.
+- **Filtros recolhidos, recorte em etiquetas.** Nove controles sempre abertos
+  empurravam a lista para 520px abaixo do topo, e um filtro aplicado era
+  invisível — um `<select>` mostrando "Alimentação" não se distingue de um
+  mostrando "Todas" sem lê-lo. Cada filtro ativo virou uma etiqueta com o seu
+  próprio ×.
+- **Orçamentos deixou de ser doze cartões.** Eram 1.400px de rolagem para
+  comparar limites que a tela existe para comparar lado a lado.

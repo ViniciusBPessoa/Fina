@@ -30,7 +30,7 @@ export default function NewWorkspacePage() {
   return (
     <div className="mx-auto max-w-md space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Novo espaço</h1>
+        <h1 className="text-[1.375rem] leading-8 font-semibold tracking-tight">Novo espaço</h1>
         <p className="text-muted-foreground mt-1 text-sm">
           Um espaço separa finanças que não se misturam — o seu e o da casa, por exemplo. Ele já
           nasce com as categorias padrão.

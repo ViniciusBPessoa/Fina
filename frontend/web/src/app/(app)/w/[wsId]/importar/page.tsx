@@ -42,7 +42,7 @@ export default function ImportPage() {
   return (
     <div className="space-y-6">
       <header>
-        <h1 className="text-2xl font-semibold">Importar extrato</h1>
+        <h1 className="text-[1.375rem] leading-8 font-semibold tracking-tight">Importar extrato</h1>
         <p className="text-muted-foreground mt-1 text-sm">
           Pare de digitar. Envie o arquivo do banco, confira o que ele trouxe e confirme.
         </p>

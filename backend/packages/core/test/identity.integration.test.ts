@@ -14,12 +14,14 @@ import {
   createWorkspace,
   findMembership,
   inviteMember,
+  findIdempotentResponse,
   issueSession,
   leaveWorkspace,
   registerUser,
   removeMember,
   requestPasswordReset,
   rotateSession,
+  saveIdempotentResponse,
 } from '../src';
 import { anonCtx, closeDatabase, ctxFor, prisma, resetDatabase } from './setup';
 
@@ -353,5 +355,56 @@ describe('auditoria e outbox andam com a escrita (§9.3)', () => {
     });
     expect(event.publishedAt).toBeNull();
     expect(event.subject).toBe(`fina.user.${userId}.user.registered`);
+  });
+});
+
+describe('UC-059 — a resposta guardada pela chave de idempotência', () => {
+  it('guarda e devolve um 204, que não tem corpo', async () => {
+    // Um 204 (revogar sessão, apagar anexo) chega aqui com o corpo indefinido.
+    // A coluna é Json obrigatória, e `undefined` significa "não informado" para
+    // o Prisma: sem tratar, a gravação falha — e a falha derrubava a API.
+    const { userId } = await register('sem-corpo@exemplo.com');
+
+    await saveIdempotentResponse(
+      prisma,
+      userId,
+      'chave-204',
+      { a: 1 },
+      {
+        status: 204,
+        body: undefined,
+      },
+    );
+
+    const guardada = await findIdempotentResponse(prisma, userId, 'chave-204', { a: 1 });
+    expect(guardada).toEqual({ status: 204, body: undefined });
+  });
+
+  it('a repetição devolve a mesma resposta, sem executar de novo', async () => {
+    const { userId } = await register('repetiu@exemplo.com');
+    const corpo = { name: 'Mercado', amountCents: 5000 };
+
+    await saveIdempotentResponse(prisma, userId, 'chave-201', corpo, {
+      status: 201,
+      body: { id: 'abc' },
+    });
+    // A segunda gravação com a mesma chave não sobrescreve a primeira.
+    await saveIdempotentResponse(prisma, userId, 'chave-201', corpo, {
+      status: 201,
+      body: { id: 'DUPLICADO' },
+    });
+
+    const guardada = await findIdempotentResponse(prisma, userId, 'chave-201', corpo);
+    expect(guardada).toEqual({ status: 201, body: { id: 'abc' } });
+  });
+
+  it('a mesma chave com outro conteúdo é conflito', async () => {
+    const { userId } = await register('reusou@exemplo.com');
+
+    await saveIdempotentResponse(prisma, userId, 'k', { a: 1 }, { status: 201, body: {} });
+
+    await expect(findIdempotentResponse(prisma, userId, 'k', { a: 2 })).rejects.toThrow(
+      /idempotência/i,
+    );
   });
 });
