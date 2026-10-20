@@ -63,9 +63,15 @@ COPY --from=build /app/frontend/web/.next/standalone ./
 # processo, mas ficam fora do bundle e precisam ser copiados à parte.
 COPY --from=build /app/frontend/web/.next/static ./frontend/web/.next/static
 
-# Não há `COPY public/`: este projeto não tem essa pasta — o único ícone é o
-# `app/icon.svg`, que o Next serve a partir do próprio bundle. Copiar um
-# diretório inexistente faz o build falhar, e não um aviso.
+# ETAPA 11: agora HÁ `public/`, e ela precisa ser copiada à parte pelo mesmo
+# motivo dos estáticos — o `standalone` não a inclui.
+#
+# O que mora lá é o que torna a aplicação instalável: os ícones do manifesto,
+# o `sw.js` e a casca offline. Sem esta linha o build passa, a imagem sobe, e
+# o PWA simplesmente não funciona — o manifesto aponta para ícones que
+# respondem 404 e o service worker nunca é encontrado. É a pior forma de
+# falhar: silenciosa e só no contêiner.
+COPY --from=build /app/frontend/web/public ./frontend/web/public
 
 USER node
 EXPOSE 3000

@@ -7,6 +7,14 @@
  * tabela) e "quanto preciso guardar" (o plano). A segunda depende da primeira,
  * por isso ela vem depois e não numa aba separada — separar faria a pessoa
  * conferir a sobra numa tela e a cobrança em outra.
+ *
+ * ETAPA 11: entra uma terceira pergunta no meio — "e se eu fizer isto?" (o
+ * simulador). Ela mora AQUI, e não numa tela própria, porque simular sem ter
+ * a previsão atual à vista não significa nada: o valor da simulação está na
+ * COMPARAÇÃO, e a base da comparação é o que está logo acima na tela.
+ *
+ * A ordem das três é a ordem em que a dúvida aparece: quanto vai sobrar, o
+ * que acontece se eu mexer, e quanto eu devia estar guardando.
  */
 
 import { useState } from 'react';
@@ -16,6 +24,7 @@ import type { SavingsPlanMode } from '@fina/contracts';
 import { useWorkspace } from '@/providers/workspace-provider';
 import { useForecastComparison, useSavingsPlan, useSavingsStatus } from '@/features/forecast/api';
 import { ForecastChart } from '@/features/forecast/forecast-chart';
+import { Simulator } from '@/features/forecast/simulator';
 import { SavingsPlanSheet } from '@/features/forecast/savings-plan-sheet';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -180,6 +189,15 @@ export default function ForecastPage() {
           </Card>
         </>
       )}
+
+      {/* ---------------------------------------------------- simulador */}
+
+      <Simulator
+        wsId={ws.workspaceId}
+        currency={ws.currency}
+        months={months}
+        goalNames={new Map((status.data?.goals ?? []).map((goal) => [goal.goalId, goal.goalName]))}
+      />
 
       {/* ------------------------------------------------ plano de poupança */}
 

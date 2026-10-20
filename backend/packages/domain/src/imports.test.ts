@@ -8,7 +8,14 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { amountTolerance, importHash, matchPlannedOccurrence, ruleFor, testRule } from './imports';
+import {
+  amountTolerance,
+  importHash,
+  matchPlannedOccurrence,
+  ruleFor,
+  suggestRules,
+  testRule,
+} from './imports';
 
 const base = {
   accountId: 'conta-1',
@@ -206,5 +213,152 @@ describe('testRule', () => {
 
   it('padrão vazio não casa com nada', () => {
     expect(testRule('', ['UBER']).matched).toEqual([]);
+  });
+});
+
+// ---------------------------------------------- regras aprendidas (etapa 11)
+
+describe('suggestRules', () => {
+  const linha = (description: string, categoryId: string) => ({ description, categoryId });
+
+  it('quatro linhas com a mesma palavra na mesma categoria viram sugestão', () => {
+    const [s, ...resto] = suggestRules(
+      [
+        linha('UBER TRIP 4471', 'transporte'),
+        linha('UBER TRIP 8830', 'transporte'),
+        linha('UBER TRIP 1209', 'transporte'),
+        linha('UBER EATS 7781', 'transporte'),
+      ],
+      [],
+    );
+
+    expect(resto).toEqual([]);
+    expect(s!.pattern).toBe('uber');
+    expect(s!.categoryId).toBe('transporte');
+    expect(s!.hits).toBe(4);
+    expect(s!.dominance).toBe(100);
+  });
+
+  it('palavra ambígua NÃO vira regra', () => {
+    // "mercado" aparece em duas categorias quase meio a meio: virar regra
+    // faria metade das linhas ser sugerida errada todo mês.
+    const found = suggestRules(
+      [
+        linha('MERCADO BOM PRECO', 'alimentacao'),
+        linha('MERCADO BOM PRECO', 'alimentacao'),
+        linha('MERCADO LIVRE', 'casa'),
+        linha('MERCADO LIVRE', 'casa'),
+      ],
+      [],
+    );
+
+    expect(found.map((s) => s.pattern)).not.toContain('mercado');
+  });
+
+  it('mas o par de palavras desambigua e é sugerido', () => {
+    const found = suggestRules(
+      [
+        linha('MERCADO BOM PRECO', 'alimentacao'),
+        linha('MERCADO BOM PRECO', 'alimentacao'),
+        linha('MERCADO BOM PRECO', 'alimentacao'),
+        linha('MERCADO LIVRE', 'casa'),
+        linha('MERCADO LIVRE', 'casa'),
+        linha('MERCADO LIVRE', 'casa'),
+      ],
+      [],
+    );
+
+    const patterns = found.map((s) => s.pattern);
+    expect(patterns).toContain('mercado bom');
+    expect(patterns).toContain('mercado livre');
+    expect(patterns).not.toContain('mercado');
+  });
+
+  it('duas linhas não bastam', () => {
+    expect(suggestRules([linha('SPOTIFY BR', 'lazer'), linha('SPOTIFY BR', 'lazer')], [])).toEqual(
+      [],
+    );
+  });
+
+  it('não propõe o que uma regra existente já cobre', () => {
+    const found = suggestRules(
+      [
+        linha('UBER TRIP 1', 'transporte'),
+        linha('UBER TRIP 2', 'transporte'),
+        linha('UBER TRIP 3', 'transporte'),
+      ],
+      [{ id: 'r1', pattern: 'UBER', categoryId: 'transporte', priority: 0 }],
+    );
+
+    expect(found).toEqual([]);
+  });
+
+  it('nem o padrão mais amplo que uma regra que a pessoa escreveu estreita', () => {
+    const found = suggestRules(
+      [
+        linha('UBER TRIP 1', 'transporte'),
+        linha('UBER TRIP 2', 'transporte'),
+        linha('UBER TRIP 3', 'transporte'),
+      ],
+      [{ id: 'r1', pattern: 'UBER TRIP', categoryId: 'transporte', priority: 0 }],
+    );
+
+    expect(found.map((s) => s.pattern)).not.toContain('uber');
+  });
+
+  it('descarta o redundante: mantém "uber", não "uber trip", na mesma categoria', () => {
+    const found = suggestRules(
+      [
+        linha('UBER TRIP 1', 'transporte'),
+        linha('UBER TRIP 2', 'transporte'),
+        linha('UBER TRIP 3', 'transporte'),
+        linha('UBER 4', 'transporte'),
+      ],
+      [],
+    );
+
+    expect(found.map((s) => s.pattern)).toEqual(['uber']);
+  });
+
+  it('ignora palavra curta, que casaria qualquer coisa', () => {
+    const found = suggestRules(
+      [
+        linha('PG DE CONTA LUZ', 'casa'),
+        linha('PG DE CONTA AGUA', 'casa'),
+        linha('PG DE CONTA GAS', 'casa'),
+      ],
+      [],
+    );
+
+    expect(found.map((s) => s.pattern)).not.toContain('pg');
+    expect(found.map((s) => s.pattern)).not.toContain('de');
+  });
+
+  it('sugestão recusada não volta', () => {
+    const linhas = [
+      linha('UBER TRIP 1', 'transporte'),
+      linha('UBER TRIP 2', 'transporte'),
+      linha('UBER TRIP 3', 'transporte'),
+    ];
+
+    expect(
+      suggestRules(linhas, [], { exclude: new Set(['uber']) }).map((s) => s.pattern),
+    ).not.toContain('uber');
+  });
+
+  it('o que a sugestão promete é o que uma regra com aquele padrão casaria', () => {
+    const linhas = [
+      linha('NETFLIX.COM 4471', 'lazer'),
+      linha('NETFLIX.COM 8830', 'lazer'),
+      linha('NETFLIX.COM 1209', 'lazer'),
+    ];
+
+    const [s] = suggestRules(linhas, []);
+    const prova = testRule(
+      s!.pattern,
+      linhas.map((l) => l.description),
+    );
+
+    expect(prova.matched).toHaveLength(s!.hits);
   });
 });

@@ -13,6 +13,7 @@ import {
   CategoryType,
   PlannedAmountMode,
   PlannedCertainty,
+  PlannedEstimateMode,
   PlannedFrequency,
   PlannedOverrideStatus,
 } from './enums';
@@ -119,8 +120,10 @@ const plannedItemFields = {
   amountCents: positiveCentsSchema.nullish(),
   minCents: positiveCentsSchema.nullish(),
   maxCents: positiveCentsSchema.nullish(),
-  /** `VARIABLE`: quantas realizações entram na média (UC-075). */
+  /** `VARIABLE`: quantas realizações entram na estimativa (UC-075). */
   estimateFromLastN: z.number().int().min(1).max(24).nullish(),
+  /** Como essas realizações são resumidas. Mediana no padrão (etapa 11). */
+  estimateMode: PlannedEstimateMode.default('MEDIAN'),
 
   certainty: PlannedCertainty.default('CONFIRMED'),
   /** Débito automático e salário: o worker confirma sozinho (UC-086). */
@@ -164,6 +167,7 @@ export const plannedItemSchema = z.object({
   minCents: centsSchema.nullable(),
   maxCents: centsSchema.nullable(),
   estimateFromLastN: z.number().int().nullable(),
+  estimateMode: PlannedEstimateMode,
 
   certainty: PlannedCertainty,
   autoConfirm: z.boolean(),

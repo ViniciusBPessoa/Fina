@@ -25,11 +25,14 @@ import type {
   SavingsPlan,
   SavingsPlanStatus,
   SavingsStatusQuery,
+  SimulationInput,
+  SimulationResponse,
   UpsertSavingsPlanInput,
 } from '@fina/contracts';
 import {
   computeForecast,
   savingsPlan as computeSavingsPlan,
+  simulate,
   addMonthsToKey,
   type ForecastOccurrence,
   type ForecastScenario,
@@ -539,4 +542,78 @@ export async function workspacesWithForecast(prisma: PrismaClient): Promise<stri
     select: { id: true },
   });
   return rows.map((r) => r.id);
+}
+
+// -------------------------------------------- simulação "e se" (etapa 11)
+
+/**
+ * UC-137: a previsão com e sem a hipótese, lado a lado.
+ *
+ * O QUE FAZ ESTA FUNÇÃO SER CONFIÁVEL é reusar `forecastInputs`. A comparação
+ * só significa algo se os dois lados partirem do MESMO saldo de abertura, da
+ * mesma janela, das mesmas ocorrências já previstas, das mesmas faturas em
+ * aberto e dos mesmos orçamentos variáveis. Montar os dados de novo aqui —
+ * mesmo com o cuidado de copiar a lógica — criaria um segundo jeito de montar
+ * a previsão, e a primeira divergência entre os dois apareceria como um
+ * "custo da decisão" errado que ninguém saberia explicar.
+ *
+ * As metas entram se existirem. `plan` pode ser nulo, e isso tem significado
+ * definido em `projectGoalReach` (sem plano, o que se guarda é a sobra).
+ */
+export async function simulateWorkspaceForecast(
+  prisma: PrismaClient,
+  workspaceId: string,
+  input: SimulationInput,
+): Promise<SimulationResponse> {
+  const [inputs, plan, goals, goalNames] = await Promise.all([
+    forecastInputs(prisma, workspaceId, { months: input.months, scenario: input.scenario }),
+    getSavingsPlan(prisma, workspaceId),
+    goalSpecs(prisma, workspaceId),
+    prisma.goal.findMany({
+      where: { workspaceId, deletedAt: null },
+      select: { id: true, name: true },
+    }),
+  ]);
+
+  const names = new Map(goalNames.map((g) => [g.id, g.name]));
+
+  const result = simulate(
+    { ...inputs, scenario: input.scenario },
+    {
+      items: input.items.map((item) => ({
+        label: item.label,
+        type: item.type,
+        amountCents: item.amountCents,
+        frequency: item.frequency,
+        startDate: item.startDate,
+        endDate: item.endDate ?? null,
+      })),
+      purchases: input.purchases,
+      incomeDeltaPercent: input.incomeDeltaPercent,
+    },
+    {
+      plan: plan
+        ? {
+            mode: plan.mode,
+            amountCents: plan.amountCents,
+            percent: plan.percent,
+            startMonth: plan.startMonth,
+            active: plan.active,
+          }
+        : null,
+      goals,
+    },
+  );
+
+  return {
+    scenario: input.scenario,
+    months: result.months,
+    firstNegativeBaseline: result.firstNegativeBaseline,
+    firstNegativeSimulated: result.firstNegativeSimulated,
+    endBalanceDeltaCents: result.endBalanceDeltaCents,
+    goals: result.goals.map((impact) => ({
+      ...impact,
+      goalName: names.get(impact.goalId) ?? '',
+    })),
+  };
 }

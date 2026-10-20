@@ -17,6 +17,7 @@ import type {
   CreatePlannedItemInput,
   PlannedAmountMode,
   PlannedCertainty,
+  PlannedEstimateMode,
   PlannedFrequency,
   PlannedItem,
 } from '@fina/contracts';
@@ -75,6 +76,9 @@ export function PlannedItemSheet({
   const [minCents, setMinCents] = useState<number | null>(item?.minCents ?? null);
   const [maxCents, setMaxCents] = useState<number | null>(item?.maxCents ?? null);
   const [estimateFromLastN, setEstimateFromLastN] = useState(String(item?.estimateFromLastN ?? ''));
+  const [estimateMode, setEstimateMode] = useState<PlannedEstimateMode>(
+    item?.estimateMode ?? 'MEDIAN',
+  );
   const [certainty, setCertainty] = useState<PlannedCertainty>(item?.certainty ?? 'CONFIRMED');
   const [autoConfirm, setAutoConfirm] = useState(item?.autoConfirm ?? false);
 
@@ -105,6 +109,7 @@ export function PlannedItemSheet({
       maxCents: amountMode === 'RANGE' ? maxCents : null,
       estimateFromLastN:
         amountMode === 'VARIABLE' && estimateFromLastN ? Number(estimateFromLastN) : null,
+      estimateMode,
       certainty,
       autoConfirm,
     };
@@ -319,15 +324,42 @@ export function PlannedItemSheet({
         )}
 
         {amountMode === 'VARIABLE' && (
-          <Input
-            label="Estimar pela média das últimas (opcional)"
-            type="number"
-            min={1}
-            max={24}
-            value={estimateFromLastN}
-            onChange={(e) => setEstimateFromLastN(e.target.value)}
-            hint="Ex.: 3 usa a média das três últimas vezes que você confirmou este previsto."
-          />
+          <>
+            <Input
+              label="Estimar pelas últimas (opcional)"
+              type="number"
+              min={1}
+              max={24}
+              value={estimateFromLastN}
+              onChange={(e) => setEstimateFromLastN(e.target.value)}
+              hint="Ex.: 6 olha as seis últimas vezes que você confirmou este previsto."
+            />
+
+            {/* ETAPA 11. O campo era só o "quantas"; o "como" estava fixo na
+                média, e a média é contaminada por um mês atípico: seis meses de
+                mercado a R$ 800 mais um mês de R$ 3.000 dão média de R$ 1.114, e
+                a previsão passa a reservar meio ano de um dinheiro que não vai
+                ser gasto. A mediana devolve R$ 800.
+
+                Os dois modos existem porque a resposta certa depende do gasto:
+                luz oscila de verdade entre verão e inverno, e ali o mês alto não
+                é acidente, é metade do ano. */}
+            {estimateFromLastN && (
+              <Select
+                label="Como resumir essas vezes"
+                value={estimateMode}
+                onChange={(e) => setEstimateMode(e.target.value as PlannedEstimateMode)}
+                hint={
+                  estimateMode === 'MEDIAN'
+                    ? 'A mediana ignora o mês fora do normal. Boa para gasto que tem um valor típico e um mês atípico de vez em quando.'
+                    : 'A média conta todos os meses por igual. Boa para gasto que oscila de verdade, como luz no verão e no inverno.'
+                }
+              >
+                <option value="MEDIAN">Valor do meio (mediana)</option>
+                <option value="MEAN">Média</option>
+              </Select>
+            )}
+          </>
         )}
 
         <hr className="border-border" />

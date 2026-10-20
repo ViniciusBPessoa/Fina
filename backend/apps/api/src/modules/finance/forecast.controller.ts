@@ -7,11 +7,12 @@
  * é puro.
  */
 
-import { Body, Controller, Get, Param, Put, Query } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Put, Query } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
   forecastQuerySchema,
   savingsStatusQuerySchema,
+  simulationInputSchema,
   upsertSavingsPlanSchema,
   type ForecastComparison,
   type ForecastQuery,
@@ -19,6 +20,8 @@ import {
   type SavingsPlan,
   type SavingsPlanStatus,
   type SavingsStatusQuery,
+  type SimulationInput,
+  type SimulationResponse,
   type UpsertSavingsPlanInput,
 } from '@fina/contracts';
 import {
@@ -26,6 +29,7 @@ import {
   forecastComparison,
   getSavingsPlan,
   savingsPlanStatus,
+  simulateWorkspaceForecast,
   upsertSavingsPlan,
   type Ctx,
 } from '@fina/core';
@@ -72,6 +76,29 @@ export class ForecastController {
     @UseCaseCtx() ctx: Omit<Ctx, 'prisma'>,
   ): Promise<SavingsPlan> {
     return upsertSavingsPlan({ ...ctx, prisma: this.prisma.client }, body);
+  }
+
+  /**
+   * UC-137: a previsão com e sem a hipótese.
+   *
+   * `POST` numa operação que NÃO ESCREVE NADA, e isso é deliberado. O que
+   * justifica o verbo aqui é o corpo: a hipótese tem itens, parcelamentos e
+   * uma lista aninhada, e isso não cabe em query string sem virar uma
+   * codificação caseira. A alternativa — gravar a hipótese como um previsto
+   * "de teste" e consultar por GET — é muito pior: um previsto de teste
+   * esquecido no banco passa a contar na previsão de verdade, nos alertas e
+   * no plano de poupança.
+   *
+   * Pelo mesmo motivo não pede `Idempotency-Key`: não há o que duplicar. E
+   * exige apenas leitura de membro, porque simular não muda o espaço.
+   */
+  @Post('forecast/simulate')
+  @ApiOperation({ summary: 'Simula uma decisão contra a previsão, sem gravar nada' })
+  async simulate(
+    @Param('wsId') wsId: string,
+    @Body(zodBody(simulationInputSchema)) body: SimulationInput,
+  ): Promise<SimulationResponse> {
+    return simulateWorkspaceForecast(this.prisma.client, wsId, body);
   }
 
   /** UC-093 e UC-105. */

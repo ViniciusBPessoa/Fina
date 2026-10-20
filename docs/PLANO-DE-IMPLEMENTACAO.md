@@ -637,3 +637,41 @@ E um sexto, da rede desta máquina e não do projeto: o registro npm respondendo
 ## Ao final da etapa 10
 
 A aplicação está concluída conforme o escopo MVP do [ARQUITETURA.md](./ARQUITETURA.md). Fica para a fase 2, por decisão registrada na §6.3: investimentos com posições, dívidas com amortização, categorização aprendida, Web Push, multi-moeda com cotação, PWA e read model separado para relatórios.
+
+---
+
+## Etapa 11 · Sugestões, simulação e fecho do mês
+
+**Fora do plano original.** Nasceu da pergunta "o que poderia melhorar?", respondida lendo o código em vez da lista de funcionalidades. O diagnóstico está na [§22 do ARQUITETURA.md](./ARQUITETURA.md): a previsão responde "o que acontece se nada mudar", e nenhuma decisão tem essa forma.
+
+Duas das entregas estavam listadas acima como fase 2 e foram antecipadas: **categorização aprendida** (porque o motor de regras já existia e só faltava quem olhasse o histórico) e **PWA** (porque o layout mobile já estava pronto desde a etapa 10, e sem manifesto o aplicativo continuava sendo uma aba de navegador).
+
+### Entregáveis
+
+| Entrega                 | UC     | Onde                                                                     |
+| ----------------------- | ------ | ------------------------------------------------------------------------ |
+| Detecção de recorrência | UC-140 | `domain/recurring.ts`, `core/finance/suggestions.ts`, `/w/:id/sugestoes` |
+| Regras aprendidas       | UC-140 | `suggestRules` em `domain/imports.ts`                                    |
+| Simulador "e se"        | UC-137 | `domain/simulation.ts`, `POST /forecast/simulate`, painel na previsão    |
+| O que mudou             | UC-138 | `domain/variation.ts`, `GET /reports/variation`, aba dos relatórios      |
+| Fecho do mês            | UC-139 | `GET /reports/close`, `/w/:id/fecho`                                     |
+| Instalável (PWA)        | —      | `app/manifest.ts`, `public/sw.js`, `public/offline.html`, ícones         |
+| Mediana na estimativa   | —      | `estimateVariable`, campo `estimateMode` no previsto                     |
+
+### Critério de aceite
+
+- Um histórico de 13 meses produz sugestão de recorrência com conta, categoria e próxima data, e **não** sugere o que já virou previsto.
+- Recusar uma sugestão a remove para sempre; desfazer a traz de volta.
+- A simulação de uma compra em 12× devolve o custo no fim da janela e, havendo meta, em quantos meses ela atrasa — sem gravar nada.
+- O relatório de variação ordena pelo que MUDOU e nomeia os lançamentos que explicam.
+- O fecho do mês conta as quatro pendências e leva a cada uma com o filtro certo.
+
+### O que fica de fora
+
+- **Simular vários cenários salvos lado a lado.** A simulação é descartável por decisão (§22); comparar hipóteses nomeadas exigiria persistir, e persistir é exatamente o que cria resíduo na previsão de verdade.
+- **Aplicar a regra sugerida retroativamente.** A regra sugere categoria em importações FUTURAS. Recategorizar o passado em lote é outra operação, com outro risco, e merece a sua própria tela de revisão.
+- **Alerta de aumento de preço por notificação.** A detecção existe e aparece na tela; mandar pelo sino exigiria um cron e uma regra de não repetir o aviso a cada execução.
+
+### O que a construção corrigiu
+
+Além dos quatro defeitos de tela listados na §22, um achado de empacotamento: o `docker/web.Dockerfile` dizia, com comentário explicando, que **não** copiava `public/` porque a pasta não existia. Ela passou a existir nesta etapa. Sem a linha nova o build passa, a imagem sobe, e o PWA não funciona — manifesto apontando para ícones 404 e service worker inexistente. Falha silenciosa e só no contêiner.

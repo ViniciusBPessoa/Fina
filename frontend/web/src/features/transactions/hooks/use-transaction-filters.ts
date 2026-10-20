@@ -24,6 +24,10 @@ const parsers = {
   to: parseAsString,
   accountId: parseAsString,
   categoryId: parseAsString,
+  // Vem do fecho do mês como `?uncategorized=1`. Literal e não booleano
+  // porque o contrato recebe a string da URL e a converte (ver
+  // `transactionFilterSchema`).
+  uncategorized: parseAsStringLiteral(['1'] as const),
   tagId: parseAsString,
   type: parseAsStringLiteral(TYPES),
   status: parseAsStringLiteral(STATUSES),
@@ -73,6 +77,7 @@ export function useTransactionFilters() {
       to: null,
       accountId: null,
       categoryId: null,
+      uncategorized: null,
       tagId: null,
       type: null,
       status: null,
@@ -95,6 +100,7 @@ export function useTransactionFilters() {
         state.to,
         state.accountId,
         state.categoryId,
+        state.uncategorized,
         state.tagId,
         state.type,
         state.status,

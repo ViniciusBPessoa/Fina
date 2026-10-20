@@ -76,6 +76,7 @@ const itemSelect = {
   minCents: true,
   maxCents: true,
   estimateFromLastN: true,
+  estimateMode: true,
   certainty: true,
   autoConfirm: true,
   active: true,
@@ -99,6 +100,7 @@ interface ItemRow {
   minCents: number | null;
   maxCents: number | null;
   estimateFromLastN: number | null;
+  estimateMode: PlannedItemSpec['estimateMode'];
   certainty: PlannedItemSpec['certainty'];
   autoConfirm: boolean;
   active: boolean;

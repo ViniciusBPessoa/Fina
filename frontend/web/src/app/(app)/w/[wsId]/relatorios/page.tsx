@@ -9,10 +9,21 @@
  *
  * O link carrega os MESMOS parâmetros que a tela está mostrando (UC-122):
  * exportar tem que devolver o que se está vendo, não o relatório padrão.
+ *
+ * ETAPA 11 — "O QUE MUDOU" VIROU A PRIMEIRA ABA, E O PADRÃO.
+ *
+ * Mudança deliberada de comportamento. As quatro abas anteriores respondem
+ * "quanto gastei em X", e essa é uma pergunta cuja resposta a pessoa já sabe
+ * de cabeça, com erro de uns 20%. A pergunta que leva alguém a abrir um
+ * aplicativo de finanças é "por que este mês foi pior?", e nenhuma das abas
+ * respondia: ordenadas por VALOR, o aluguel lidera todo mês e não informa
+ * nada, porque ele é igual todo mês.
+ *
+ * As outras quatro continuam a um clique de distância.
  */
 
 import { parseAsString, parseAsStringLiteral, useQueryStates } from 'nuqs';
-import { ArrowLeft, Download } from 'lucide-react';
+import { ArrowLeft, Download, Equal } from 'lucide-react';
 import { useWorkspace } from '@/providers/workspace-provider';
 import {
   exportUrl,
@@ -20,9 +31,14 @@ import {
   useByNature,
   useNetWorth,
   useSavingsRate,
+  useVariation,
 } from '@/features/reports/api';
 import { CategoryBars } from '@/features/reports/category-bars';
+import { VariationList } from '@/features/reports/variation-list';
 import { Button, buttonClass } from '@/components/ui/button';
+import { EmptyState } from '@/components/ui/empty-state';
+import { Segmented } from '@/components/ui/segmented';
+import { SkeletonRows } from '@/components/ui/skeleton';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { MonthNav } from '@/components/ui/month-nav';
 import { PageHeader } from '@/components/ui/page-header';
@@ -35,14 +51,17 @@ import {
 } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
-const ABAS = ['categoria', 'natureza', 'patrimonio', 'poupanca'] as const;
+const ABAS = ['mudou', 'categoria', 'natureza', 'patrimonio', 'poupanca'] as const;
+const BASES = ['previous', 'average3'] as const;
 const MESES_SERIE = 12;
 
 export default function ReportsPage() {
   const ws = useWorkspace();
-  const [{ aba, mes, dentro }, setState] = useQueryStates(
+  const [{ aba, base, mes, dentro }, setState] = useQueryStates(
     {
-      aba: parseAsStringLiteral(ABAS).withDefault('categoria'),
+      aba: parseAsStringLiteral(ABAS).withDefault('mudou'),
+      /** Contra o que o mês é comparado na aba "O que mudou". */
+      base: parseAsStringLiteral(BASES).withDefault('previous'),
       mes: parseAsString.withDefault(currentMonth()),
       /** A categoria aberta no drill-down (UC-118). */
       dentro: parseAsString,
@@ -50,6 +69,7 @@ export default function ReportsPage() {
     { history: 'replace' },
   );
 
+  const variation = useVariation(ws.workspaceId, mes, base);
   const byCategory = useByCategory(ws.workspaceId, mes, dentro ?? undefined);
   const byNature = useByNature(ws.workspaceId, mes);
   const netWorth = useNetWorth(ws.workspaceId, MESES_SERIE);
@@ -75,17 +95,25 @@ export default function ReportsPage() {
         actions={
           /* Um link, não um botão com `fetch`: é o servidor que manda o
              `Content-Disposition`, e é ele que faz o browser baixar o arquivo
-             em vez de trazer o CSV para a memória do JavaScript. */
-          <a href={exportHref()} download className={buttonClass({ variant: 'outline' })}>
-            <Download aria-hidden />
-            Exportar CSV
-          </a>
+             em vez de trazer o CSV para a memória do JavaScript.
+
+             Some na aba "O que mudou" porque o `exportQuerySchema` não tem
+             esse relatório. Um botão que baixasse o relatório POR CATEGORIA
+             dizendo "Exportar CSV" numa tela de variação entregaria um
+             arquivo diferente do que está na tela — e ninguém conferiria. */
+          aba !== 'mudou' && (
+            <a href={exportHref()} download className={buttonClass({ variant: 'outline' })}>
+              <Download aria-hidden />
+              Exportar CSV
+            </a>
+          )
         }
       />
 
       <nav className="border-border flex gap-1 border-b" aria-label="Relatórios">
         {(
           [
+            ['mudou', 'O que mudou'],
             ['categoria', 'Por categoria'],
             ['natureza', 'Fixo e escolha'],
             ['patrimonio', 'Patrimônio'],
@@ -108,8 +136,77 @@ export default function ReportsPage() {
         ))}
       </nav>
 
-      {(aba === 'categoria' || aba === 'natureza') && (
+      {(aba === 'mudou' || aba === 'categoria' || aba === 'natureza') && (
         <MonthNav month={mes} onChange={(m) => void setState({ mes: m })} />
+      )}
+
+      {aba === 'mudou' && (
+        <Card className="space-y-4">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <CardTitle>O que mudou</CardTitle>
+              <CardDescription className="mt-1">
+                {variation.data
+                  ? base === 'previous'
+                    ? `Despesas de ${formatMonthShort(mes)} comparadas com ${formatMonthShort(variation.data.baselineLabel)}.`
+                    : 'Despesas comparadas com a média dos três meses anteriores.'
+                  : 'Carregando a comparação…'}
+              </CardDescription>
+            </div>
+
+            <Segmented
+              label="Comparar com"
+              size="sm"
+              value={base}
+              onChange={(value) => void setState({ base: value })}
+              options={[
+                { value: 'previous', label: 'Mês anterior' },
+                {
+                  value: 'average3',
+                  label: 'Média de 3 meses',
+                  title: 'Melhor quando o mês anterior foi ele mesmo atípico',
+                },
+              ]}
+            />
+          </div>
+
+          {variation.isPending && !variation.data ? (
+            <SkeletonRows rows={5} />
+          ) : !variation.data || variation.data.categories.length === 0 ? (
+            /* Lista vazia aqui é boa notícia, e precisa ser dita como tal:
+               "nada mudou" é diferente de "não há dados". */
+            <EmptyState
+              icon={Equal}
+              title="Nada mudou de forma relevante"
+              description={`As suas despesas de ${formatMonthShort(mes)} ficaram próximas da base, sem variação acima de ${formatCents(500, ws.currency)} em nenhuma categoria.`}
+            />
+          ) : (
+            <>
+              <div className="border-border flex flex-wrap items-baseline justify-between gap-2 border-b pb-3">
+                <span className="text-sm">
+                  No total:{' '}
+                  <strong
+                    className={cn(
+                      'font-mono tabular-nums',
+                      variation.data.deltaCents > 0 ? 'text-expense' : 'text-income',
+                    )}
+                  >
+                    {variation.data.deltaCents > 0 ? '+' : '−'}
+                    {formatCents(Math.abs(variation.data.deltaCents), ws.currency)}
+                  </strong>
+                  {variation.data.percent !== null &&
+                    ` (${variation.data.percent > 0 ? '+' : ''}${variation.data.percent}%)`}
+                </span>
+                <span className="text-muted-foreground text-xs">
+                  {formatCents(variation.data.baselineTotalCents, ws.currency)} →{' '}
+                  {formatCents(variation.data.currentTotalCents, ws.currency)}
+                </span>
+              </div>
+
+              <VariationList categories={variation.data.categories} currency={ws.currency} />
+            </>
+          )}
+        </Card>
       )}
 
       {aba === 'categoria' && byCategory.data && (

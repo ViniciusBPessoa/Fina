@@ -104,4 +104,14 @@ export const queryKeys = {
   reports: (wsId: string) => ['workspaces', wsId, 'reports'] as const,
   report: (wsId: string, name: string, params: Record<string, unknown>) =>
     ['workspaces', wsId, 'reports', name, params] as const,
+
+  // --------------------------------------------------- sugestões (etapa 11)
+  //
+  // Prefixo próprio porque o que invalida as sugestões é quase tudo: criar
+  // previsto tira uma recorrência da lista, criar regra tira uma regra,
+  // categorizar lançamento muda o que o histórico ensina. Quem escreve
+  // invalida o prefixo inteiro em vez de adivinhar qual folha mudou.
+  suggestions: (wsId: string) => ['workspaces', wsId, 'suggestions'] as const,
+  suggestionList: (wsId: string, params: Record<string, unknown>) =>
+    ['workspaces', wsId, 'suggestions', 'list', params] as const,
 } as const;

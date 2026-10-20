@@ -24,17 +24,27 @@ import type {
   CategorySlice,
   ExportQuery,
   NetWorthResponse,
+  MonthCloseResponse,
   SavingsRateResponse,
   SummaryResponse,
   UpcomingItem,
+  VariationQuery,
+  VariationResponse,
 } from '@fina/contracts';
-import { addMonthsToKey, savingsRate } from '@fina/domain';
+import {
+  addMonthsToKey,
+  averageSlices,
+  computeVariations,
+  savingsRate,
+  type PeriodSlice,
+} from '@fina/domain';
 import type { PrismaClient } from '@fina/db';
 import { today, type ISODate } from '@fina/utils';
 import { listAccounts } from './accounts';
 import { listBudgets, periodOf } from './budgets';
-import { toDbDate } from './db-dates';
+import { fromDbDate, toDbDate } from './db-dates';
 import { computeWorkspaceForecast, savingsPlanStatus } from './forecast';
+import { chainForAccount } from './invoice-resolution';
 import { listGoals } from './goals';
 import { listOccurrences } from './planned-occurrences';
 
@@ -586,4 +596,332 @@ export async function exportCsv(
       };
     }
   }
+}
+
+// -------------------------------------------- o que mudou (etapa 11)
+
+/** Os meses que servem de base, e como a tela deve chamá-los. */
+function baselineMonths(month: string, baseline: 'previous' | 'average3'): string[] {
+  return baseline === 'previous'
+    ? [addMonthsToKey(month, -1)]
+    : [addMonthsToKey(month, -1), addMonthsToKey(month, -2), addMonthsToKey(month, -3)];
+}
+
+/**
+ * UC-138: o relatório que responde "por que este mês foi pior?".
+ *
+ * A diferença entre este relatório e o `by-category` não é o dado, é a
+ * ORDENAÇÃO: lá as categorias vêm pelo tamanho, aqui pela mudança. Ordenado
+ * por tamanho, o aluguel lidera todo mês e não informa nada, porque ele é
+ * igual todo mês.
+ *
+ * Os `drivers` são a parte que transforma o número em explicação. "Mercado
+ * +R$ 430" ainda é um número; "mercado +R$ 430, e foram estas duas compras de
+ * R$ 300" é a resposta. Eles são sempre do período ATUAL — o que explica a
+ * alta é o que foi gasto agora, não o que não foi gasto antes.
+ */
+export async function reportVariation(
+  prisma: PrismaClient,
+  workspaceId: string,
+  userId: string,
+  query: VariationQuery,
+): Promise<VariationResponse> {
+  const target = query.month ?? today().slice(0, 7);
+  const months = baselineMonths(target, query.baseline);
+
+  const [current, ...baselines] = await Promise.all([
+    periodOf(prisma, userId, target).then((period) =>
+      slicesFor(prisma, workspaceId, period.from, period.to, { type: query.type }),
+    ),
+    ...months.map((month) =>
+      periodOf(prisma, userId, month).then((period) =>
+        slicesFor(prisma, workspaceId, period.from, period.to, { type: query.type }),
+      ),
+    ),
+  ]);
+
+  const toPeriodSlice = (slices: CategorySlice[]): PeriodSlice[] =>
+    slices.map((slice) => ({
+      categoryId: slice.categoryId,
+      categoryName: slice.categoryName,
+      parentId: slice.parentId,
+      color: slice.color,
+      amountCents: slice.amountCents,
+      transactionCount: slice.transactionCount,
+    }));
+
+  const summary = computeVariations(
+    toPeriodSlice(current!.slices),
+    query.baseline === 'previous'
+      ? toPeriodSlice(baselines[0]!.slices)
+      : averageSlices(baselines.map((b) => toPeriodSlice(b.slices))),
+    { minDeltaCents: query.minDeltaCents },
+  );
+
+  const drivers = await driversFor(
+    prisma,
+    workspaceId,
+    userId,
+    target,
+    query.type,
+    summary.categories.map((c) => c.categoryId),
+  );
+
+  return {
+    month: target,
+    baseline: query.baseline,
+    baselineLabel: query.baseline === 'previous' ? months[0]! : `média de ${months.length} meses`,
+    currentTotalCents: summary.currentTotalCents,
+    baselineTotalCents: summary.baselineTotalCents,
+    deltaCents: summary.deltaCents,
+    percent: summary.percent,
+    categories: summary.categories.map((category) => ({
+      ...category,
+      drivers: drivers.get(category.categoryId) ?? [],
+    })),
+  };
+}
+
+/** Quantos lançamentos explicam a variação de cada categoria. */
+const DRIVERS_PER_CATEGORY = 2;
+
+/**
+ * Os maiores lançamentos do período, agrupados pela categoria RAIZ.
+ *
+ * A subida à raiz existe porque as fatias comparadas são as raízes: a
+ * variação aparece em "Alimentação", e a compra que a explica está em
+ * "Alimentação › Supermercado". Sem subir, as categorias com variação não
+ * teriam lançamento nenhum para mostrar e a explicação ficaria vazia
+ * justamente nas árvores bem organizadas.
+ */
+async function driversFor(
+  prisma: PrismaClient,
+  workspaceId: string,
+  userId: string,
+  month: string,
+  type: 'INCOME' | 'EXPENSE',
+  categoryIds: readonly string[],
+): Promise<
+  Map<string, Array<{ id: string; date: ISODate; description: string; amountCents: number }>>
+> {
+  const out = new Map<
+    string,
+    Array<{ id: string; date: ISODate; description: string; amountCents: number }>
+  >();
+  if (categoryIds.length === 0) return out;
+
+  const { from, to } = await periodOf(prisma, userId, month);
+  const wanted = new Set(categoryIds);
+
+  const [categories, transactions] = await Promise.all([
+    prisma.category.findMany({
+      where: { workspaceId, deletedAt: null },
+      select: { id: true, parentId: true },
+    }),
+    prisma.transaction.findMany({
+      where: {
+        workspaceId,
+        deletedAt: null,
+        type,
+        categoryId: { not: null },
+        date: { gte: toDbDate(from), lte: toDbDate(to) },
+      },
+      orderBy: { amountCents: 'desc' },
+      select: { id: true, date: true, description: true, amountCents: true, categoryId: true },
+    }),
+  ]);
+
+  const parentOf = new Map(categories.map((c) => [c.id, c.parentId]));
+
+  const rootOf = (categoryId: string): string => {
+    let current = categoryId;
+    const seen = new Set<string>();
+    while (!wanted.has(current)) {
+      const parent = parentOf.get(current) ?? null;
+      if (!parent || seen.has(parent)) return current;
+      seen.add(parent);
+      current = parent;
+    }
+    return current;
+  };
+
+  for (const transaction of transactions) {
+    const root = rootOf(transaction.categoryId!);
+    if (!wanted.has(root)) continue;
+
+    const list = out.get(root) ?? [];
+    if (list.length >= DRIVERS_PER_CATEGORY) continue;
+
+    list.push({
+      id: transaction.id,
+      date: fromDbDate(transaction.date),
+      description: transaction.description,
+      amountCents: transaction.amountCents,
+    });
+    out.set(root, list);
+  }
+
+  return out;
+}
+
+// ------------------------------------------------ fecho do mês (etapa 11)
+
+/**
+ * UC-139: o fecho do mês num lugar só.
+ *
+ * POR QUE ISTO EXISTE, e não é por falta de tela. Tudo que o fecho precisa já
+ * existia — confirmar previstos está no planejamento, categorizar está nos
+ * lançamentos, a fatura está no cartão, o veredito está nos relatórios. O que
+ * não existia era a SEQUÊNCIA. Ninguém visita cinco telas em ordem por
+ * disciplina própria uma vez por mês, e a consequência é que nenhuma delas é
+ * visitada: o mês fecha sozinho, com previsto pendente e lançamento sem
+ * categoria, e os relatórios do mês seguinte saem errados por isso.
+ *
+ * É a única feature da etapa que não acrescenta informação nenhuma. Ela
+ * acrescenta ORDEM, e é a que tem mais chance de mudar o uso: um aplicativo
+ * de finanças que não é aberto não serve para nada, e o que faz abrir não é
+ * recurso, é um ritual curto com fim visível.
+ *
+ * O passo com zero pendências continua na lista, marcado como feito. Esconder
+ * o que está resolvido deixaria a tela sempre com o mesmo tamanho de
+ * problema, e é justamente ver o riscado que dá a sensação de ter terminado.
+ */
+export async function reportMonthClose(
+  prisma: PrismaClient,
+  workspaceId: string,
+  userId: string,
+  month?: string,
+): Promise<MonthCloseResponse> {
+  const target = month ?? today().slice(0, 7);
+  const { from, to } = await periodOf(prisma, userId, target);
+  const reference = today();
+
+  const previousMonth = addMonthsToKey(target, -1);
+  const previousPeriod = await periodOf(prisma, userId, previousMonth);
+
+  const [occurrences, uncategorized, pending, invoices, totals, previousTotals, plan] =
+    await Promise.all([
+      listOccurrences(prisma, workspaceId, { from, to }),
+
+      prisma.transaction.count({
+        where: {
+          workspaceId,
+          deletedAt: null,
+          // Transferência não tem categoria por regra (§8.4): contá-la aqui
+          // criaria uma pendência que é impossível resolver.
+          type: { in: ['INCOME', 'EXPENSE'] },
+          categoryId: null,
+          date: { gte: toDbDate(from), lte: toDbDate(to) },
+        },
+      }),
+
+      prisma.transaction.aggregate({
+        where: {
+          workspaceId,
+          deletedAt: null,
+          status: 'PENDING',
+          // Só o que JÁ venceu. Lançamento pendente com data futura está
+          // pendente porque ainda não chegou a hora — não é pendência.
+          date: { gte: toDbDate(from), lte: toDbDate(min(to, reference)) },
+        },
+        _count: { _all: true },
+        _sum: { amountCents: true },
+      }),
+
+      unpaidInvoicesIn(prisma, workspaceId, from, to),
+
+      totalsIn(prisma, workspaceId, from, to),
+      totalsIn(prisma, workspaceId, previousPeriod.from, previousPeriod.to),
+      prisma.savingsPlan.findUnique({ where: { workspaceId } }),
+    ]);
+
+  const leftoverCents = totals.incomeCents - totals.expenseCents;
+
+  const steps: MonthCloseResponse['steps'] = [
+    {
+      key: 'occurrences',
+      count: occurrences.totals.pendingCount,
+      amountCents:
+        occurrences.totals.pendingCount > 0 ? occurrences.totals.plannedExpenseCents : null,
+    },
+    {
+      key: 'uncategorized',
+      count: uncategorized,
+      // Não há valor a mostrar aqui: o problema é a classificação, não o
+      // dinheiro, e somar o que está sem categoria não ajudaria a resolver.
+      amountCents: null,
+    },
+    {
+      key: 'pending',
+      count: pending._count._all,
+      amountCents: pending._count._all > 0 ? (pending._sum.amountCents ?? 0) : null,
+    },
+    {
+      key: 'invoices',
+      count: invoices.count,
+      amountCents: invoices.owedCents,
+    },
+  ];
+
+  return {
+    month: target,
+    period: { from, to },
+    // O mês do calendário pode ter acabado e o mês FINANCEIRO não: quem tem
+    // `monthStartDay` 5 só fecha março no dia 5 de abril.
+    closed: to < reference,
+    steps,
+    pendingSteps: steps.filter((step) => step.count > 0).length,
+    incomeCents: totals.incomeCents,
+    expenseCents: totals.expenseCents,
+    leftoverCents,
+    savingsPercent:
+      totals.incomeCents > 0 ? Math.round((leftoverCents * 100) / totals.incomeCents) : null,
+    savingsTargetCents: plan?.active
+      ? plan.mode === 'FIXED'
+        ? (plan.amountCents ?? 0)
+        : Math.round((totals.incomeCents * (plan.percent ?? 0)) / 100)
+      : null,
+    previousLeftoverCents: previousTotals.incomeCents - previousTotals.expenseCents,
+  };
+}
+
+const min = (a: ISODate, b: ISODate): ISODate => (a < b ? a : b);
+
+/**
+ * Faturas do período que ainda não foram pagas por inteiro.
+ *
+ * Usa `chainForAccount` + `computeInvoice`, que é quem sabe o que "paga"
+ * significa — a situação da fatura é DERIVADA dos pagamentos e não existe
+ * como coluna (§8.4). Consultar `status` aqui daria `CLOSED` para fatura
+ * quitada e mandaria a pessoa pagar de novo.
+ */
+async function unpaidInvoicesIn(
+  prisma: PrismaClient,
+  workspaceId: string,
+  from: ISODate,
+  to: ISODate,
+): Promise<{ count: number; owedCents: number | null }> {
+  const cards = await prisma.account.findMany({
+    where: { workspaceId, deletedAt: null, type: 'CREDIT_CARD' },
+    select: { id: true, name: true },
+  });
+  if (cards.length === 0) return { count: 0, owedCents: null };
+
+  let count = 0;
+  let owedCents = 0;
+
+  for (const card of cards) {
+    const chain = await chainForAccount(prisma, workspaceId, card.id);
+    for (const invoice of chain) {
+      if (invoice.dueDate < from || invoice.dueDate > to) continue;
+      if (invoice.situation === 'PAID') continue;
+      // Fatura fechada e vazia não é pendência: não há o que pagar nela.
+      if (invoice.remainingCents <= 0) continue;
+
+      count += 1;
+      owedCents += invoice.remainingCents;
+    }
+  }
+
+  return { count, owedCents: count > 0 ? owedCents : null };
 }

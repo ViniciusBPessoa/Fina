@@ -28,6 +28,7 @@
 | 16    | Decisões tomadas             | Respostas fechadas                                          |
 | 17–19 | Revisões                     | v1 crítica, v2 escopo, v3 consolidação                      |
 | 20–21 | O que mudou na prática       | A construção contra o documento, e o redesenho da interface |
+| 22    | **Etapa 11**                 | Sugestões, simulação, variação, fecho do mês e PWA          |
 
 ---
 
@@ -1498,15 +1499,17 @@ ação que ela mesma oferecia.
 
 ### Defeitos encontrados olhando as telas renderizadas
 
-| Onde                 | O que estava errado                                                                                                                                                                                                                                                             |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Painel               | A faixa de entradas × saídas repartia a largura pela **soma** das duas (26% de vermelho) enquanto a frase abaixo dela dizia "você gastou 36% do que entrou". As duas contas estavam certas para perguntas diferentes. Agora o trilho é a receita e o preenchimento é a despesa. |
-| Orçamentos           | A tela afirmava "R$ 0,00 gastos" para toda categoria **sem limite**. `listBudgets` percorre a tabela `Budget`, então categoria sem orçamento não vem na resposta — Lazer aparecia zerado num mês com R$ 99,90 nele. Onde não há dado, a tela agora não afirma número.           |
-| Relatórios           | "Maiores despesas do período" imprimia a data de negócio crua: `2026-09-10` no meio de uma lista em português.                                                                                                                                                                  |
-| Painel lateral       | O foco ao abrir ia para o **×** do cabeçalho, não para o primeiro campo: quem abria o formulário com `N` e apertava Enter fechava o painel.                                                                                                                                     |
-| Atalho `N` / lateral | `?novo=1` não era lido por ninguém. O atalho vindo de outra tela levava para a lista e parava; o botão da barra lateral herdaria o mesmo silêncio.                                                                                                                              |
-| Celular (390px)      | A busca dos lançamentos era espremida a trinta pixels pelo `flex-1` e o rótulo "Buscar" saía por cima do "De". Na tabela, sobravam 68px para a descrição e todo lançamento virava "Stre…". A tabela dos próximos meses pedia 544px e os valores ficavam fora da vista.          |
-| Cabeçalho de tabela  | A classe utilitária `.overline` do Tailwind (`text-decoration-line`) venceu a classe de mesmo nome da camada base, e cada cabeçalho saiu com um risco em cima. Renomeada para `.eyebrow`.                                                                                       |
+| Onde                 | O que estava errado                                                                                                                                                                                                                                                                                                                                                                                      |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Painel               | A faixa de entradas × saídas repartia a largura pela **soma** das duas (26% de vermelho) enquanto a frase abaixo dela dizia "você gastou 36% do que entrou". As duas contas estavam certas para perguntas diferentes. Agora o trilho é a receita e o preenchimento é a despesa.                                                                                                                          |
+| Orçamentos           | A tela afirmava "R$ 0,00 gastos" para toda categoria **sem limite**. `listBudgets` percorre a tabela `Budget`, então categoria sem orçamento não vem na resposta — Lazer aparecia zerado num mês com R$ 99,90 nele. Onde não há dado, a tela agora não afirma número.                                                                                                                                    |
+| Relatórios           | "Maiores despesas do período" imprimia a data de negócio crua: `2026-09-10` no meio de uma lista em português.                                                                                                                                                                                                                                                                                           |
+| Painel lateral       | O foco ao abrir ia para o **×** do cabeçalho, não para o primeiro campo: quem abria o formulário com `N` e apertava Enter fechava o painel.                                                                                                                                                                                                                                                              |
+| Atalho `N` / lateral | `?novo=1` não era lido por ninguém. O atalho vindo de outra tela levava para a lista e parava; o botão da barra lateral herdaria o mesmo silêncio.                                                                                                                                                                                                                                                       |
+| Celular (390px)      | A busca dos lançamentos era espremida a trinta pixels pelo `flex-1` e o rótulo "Buscar" saía por cima do "De". Na tabela, sobravam 68px para a descrição e todo lançamento virava "Stre…". A tabela dos próximos meses pedia 544px e os valores ficavam fora da vista.                                                                                                                                   |
+| Cabeçalho de tabela  | A classe utilitária `.overline` do Tailwind (`text-decoration-line`) venceu a classe de mesmo nome da camada base, e cada cabeçalho saiu com um risco em cima. Renomeada para `.eyebrow`.                                                                                                                                                                                                                |
+| Tela do espaço       | **Órfã.** Nenhum link em lugar nenhum apontava para `/w/{id}/workspace`, e com ela ficavam inalcançáveis renomear o espaço, ver e mudar membros, convidar e apagar — só digitando o endereço na barra. Não foi regressão do redesenho: já nascera assim. Resolvida com "Configurações do espaço" no menu do seletor, que é o único ponto presente no desktop (topo da lateral) e no celular (cabeçalho). |
+| Membros do espaço    | O cartão dizia "0 pessoas com acesso." **enquanto a lista carregava**, num espaço que tem gente. Mesma falha dos orçamentos, noutra tela: `members.data?.length ?? 0` trata "ainda não chegou" como "não existe". Agora o estado de carregamento tem frase própria e esqueleto.                                                                                                                          |
 
 ### Duas correções no back que apareceram no caminho
 
@@ -1540,3 +1543,115 @@ abria, e nenhuma chamada direta do host funcionava.
   próprio ×.
 - **Orçamentos deixou de ser doze cartões.** Eram 1.400px de rolagem para
   comparar limites que a tela existe para comparar lado a lado.
+
+---
+
+## 22. Etapa 11 — do extrato do futuro à ferramenta de decisão
+
+As dez etapas do plano entregaram o que ele prometia: registrar, planejar,
+prever, avisar. Esta etapa não estava no plano. Ela nasceu de uma pergunta —
+"o que poderia melhorar?" — e do exercício de responder olhando o código em
+vez de olhar a lista de funcionalidades.
+
+O diagnóstico, em uma frase: **a previsão responde "o que acontece se nada
+mudar", e nenhuma decisão financeira tem essa forma.** As decisões têm a forma
+"e se eu fizer isto?", e para essa pergunta não havia tela. O resto das
+entregas sai do mesmo raciocínio — a aplicação sabia muita coisa que nunca
+dizia.
+
+### O que entrou
+
+| #   | Entrega                 | A pergunta que passa a ter resposta                                      |
+| --- | ----------------------- | ------------------------------------------------------------------------ |
+| 1   | Detecção de recorrência | "O que se repete nos meus lançamentos e ainda não está no planejamento?" |
+| 2   | Regras aprendidas       | "Que regra de categorização o meu próprio histórico já contém?"          |
+| 3   | Simulador "e se"        | "Se eu parcelar isto em 12×, como ficam os próximos meses?"              |
+| 4   | O que mudou             | "Por que este mês foi pior que o anterior?"                              |
+| 5   | Fecho do mês            | "O que falta conferir antes de fechar o mês?"                            |
+| 6   | Instalável (PWA)        | — (não é pergunta: é o app deixar de ser uma aba de navegador)           |
+| 7   | Mediana na estimativa   | "Quanto esperar de um gasto variável, sem o mês atípico contaminar?"     |
+
+Casos de uso novos: **UC-137** (simulação), **UC-138** (variação),
+**UC-139** (fecho do mês) e **UC-140** (sugestões).
+
+### As decisões que organizam a etapa
+
+**A sugestão propõe; quem cria é o caminho de sempre.** Não existe
+`POST /suggestions/:id/accept`. Aprovar uma recorrência é um `POST
+/planned-items` com o formulário preenchido, e aprovar uma regra é um `POST
+/rules`. Um atalho que criasse o objeto por dentro teria validação, auditoria
+e modo de falhar próprios, paralelos aos do caminho normal — e o caminho de
+baixo uso é sempre o que fica para trás.
+
+**A hipótese da simulação não é gravada.** O endpoint é `POST` e não escreve
+nada, o que contraria o hábito e é deliberado: o que justifica o verbo é o
+tamanho do corpo, não a escrita. A alternativa — gravar um `PlannedItem` "de
+teste" — deixaria resíduo que passaria a contar na previsão de verdade, nos
+alertas e no plano de poupança, aparecendo como um aviso de saldo negativo que
+ninguém saberia explicar.
+
+**O "não" é gravado.** `SuggestionDismissal` existe porque sugestão calculada
+na leitura, sem memória da recusa, reaparece a cada visita — e a terceira vez
+que o sistema propõe o que já foi recusado ensina a pessoa a ignorar a tela
+inteira. A chave é o **assunto** (a descrição normalizada, o padrão), não um
+id de sugestão: a sugestão é recalculada amanhã a partir de transações novas e
+precisa continuar recusada.
+
+**Os números mostrados são fatos medidos, nunca confiança.** O detector tem um
+`score`, e ele serve só para ordenar a lista — não aparece na tela. "6
+cobranças, todo dia 12, R$ 39,90" é verificável num olhar; "92% de chance de
+ser assinatura" é um número que ninguém pode conferir e que convida a aprovar
+sem ler.
+
+**A mediana virou o padrão da estimativa, inclusive para os itens que já
+existiam.** `estimateVariable` usava a média, e a média é contaminada pelo mês
+atípico: seis meses de mercado a R$ 800 mais um mês de R$ 3.000 dão R$ 1.114, e
+a previsão passa a reservar meio ano de um dinheiro que não vai ser gasto — a
+estimativa fica _menos_ confiável quanto mais incomum foi o mês, que é o oposto
+do que se espera. A média continua disponível por item (`estimateMode`), porque
+para o gasto que oscila de verdade — luz no verão e no inverno — o mês alto não
+é acidente, é metade do ano. A migration aplica `MEDIAN` às linhas existentes:
+a média nunca foi uma escolha de ninguém, era um detalhe de implementação.
+
+**O service worker nunca serve dado financeiro do cache.** `/api/*` é
+network-only, sem exceção e sem fallback. Um saldo velho exibido como atual é
+pior que um erro de rede: o erro a pessoa vê e entende; o número velho ela usa
+para decidir. O cache guarda só o que não envelhece — os estáticos do Next, que
+têm hash no nome — e uma casca offline que não mostra número nenhum.
+
+### Defeitos encontrados olhando as telas renderizadas
+
+Pela terceira etapa seguida, olhar a tela achou o que os testes não pegam.
+
+| Onde                  | O que estava errado                                                                                                                                                                                                                                                                                                |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Fecho do mês          | O valor de cada passo saía **sem o `R$`** ("2.529,00 previstos e não confirmados"), porque a frase era montada no `core`, que não conhece a moeda do espaço. O contrato passou a mandar centavos (`amountCents`) e quem formata é o front. Junto disso, as frases repetiam as mesmas palavras duas vezes na linha. |
+| Sugestões             | "13 cobranças **em mensal** — todo mês, por volta do dia 12": redundante e fora da gramática. E "**toda** domingo", porque a frase montava um artigo fixo que acerta os dias úteis e erra sábado e domingo — justo o fim de semana, quando há mais compra recorrente.                                              |
+| Sugestões (regras)    | "**Casa** 52 lançamentos do seu histórico" era o verbo _casar_, e no começo da frase foi lido como o substantivo _casa_.                                                                                                                                                                                           |
+| Sugestões (previstos) | A seção "Previstos que **pararam** de acontecer" listava itens que **nunca** aconteceram. Nunca ter começado não é ter parado: um previsto cadastrado na semana passada aparecia acusado. `findStalePlanned` passou a exigir ao menos uma realização anterior.                                                     |
+
+### Limitações conhecidas, e por que elas ficam
+
+**O previsto parado depende de a ocorrência ter sido confirmada.** Quem paga o
+aluguel mas registra como lançamento solto, em vez de confirmar a ocorrência
+prevista, não "realiza" o previsto aos olhos do sistema. A exigência de uma
+realização anterior (acima) remove o caso mais ruidoso, mas quem nunca usa a
+confirmação continua sem essa sugestão. É consistente com o modelo do
+planejamento (§7.9) e mudar isso seria mudar o significado de "realizado" em
+toda a etapa 4.
+
+**A chave da recorrência quebra quando o nome ganha uma palavra.** "SPOTIFY BR"
+virando "SPOTIFY DUO BR" começa um grupo novo, e a sugestão espera três
+cobranças com o nome novo. Afrouxar a chave para cobrir isso juntaria "mercado
+livre" com "mercado pão de açúcar" — e sugestão falsa cria previsto que reserva
+dinheiro para despesa que não vem, um erro pior que o atraso.
+
+### Testes
+
+| Nível      | O que entrou                                                                                                                                                                                                                                                     |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Unit       | `detectRecurring` (cadência, valor estável × variável, mudança de preço, e o que ele deve **recusar**), `findStalePlanned`, `suggestRules`, `computeVariations`, `averageSlices`, `simulate`, `projectGoalReach`, `estimateVariable` nos dois modos              |
+| Integração | A **ligação** com o banco: recorrência que já virou previsto não é sugerida de novo (senão aprovar duas vezes dobra a despesa na previsão), o "não" sobrevive à releitura, transferência não vira sugestão, a recusa de um espaço não vaza para outro, auditoria |
+
+A suíte do domínio fechou a etapa com 314 asserções passando, e a de
+integração ganhou 10 casos nomeados por UC, como manda a §14.

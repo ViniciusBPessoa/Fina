@@ -12,6 +12,7 @@ import { ReportsController } from './reports.controller';
 import { GoalsController } from './goals.controller';
 import { PlannedItemsController } from './planned-items.controller';
 import { PlannedOccurrencesController } from './planned-occurrences.controller';
+import { SuggestionsController } from './suggestions.controller';
 import { TransactionsController } from './transactions.controller';
 
 /**
@@ -37,6 +38,7 @@ import { TransactionsController } from './transactions.controller';
     CreditCardsController,
     InvoicesController,
     InstallmentsController,
+    SuggestionsController,
   ],
 })
 export class FinanceModule {}

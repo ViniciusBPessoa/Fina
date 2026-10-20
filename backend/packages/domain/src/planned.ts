@@ -36,6 +36,7 @@ import {
 import type {
   PlannedAmountMode,
   PlannedCertainty,
+  PlannedEstimateMode,
   PlannedFrequency,
   PlannedOverrideStatus,
 } from '@fina/contracts';
@@ -69,6 +70,8 @@ export interface PlannedItemSpec {
   minCents: number | null;
   maxCents: number | null;
   estimateFromLastN: number | null;
+  /** Qual estatística resume as últimas N realizações (etapa 11). */
+  estimateMode: PlannedEstimateMode;
   certainty: PlannedCertainty;
 }
 
@@ -398,11 +401,43 @@ export function assertPlannedItemShape(item: PlannedItemSpec): void {
 }
 
 /**
+ * A mediana de uma amostra, em centavos.
+ *
+ * Par: a média dos dois centrais, arredondada. É a definição padrão, e o
+ * arredondamento mantém a promessa do projeto de que dinheiro é `Int` (§8.1).
+ */
+function medianOf(sample: readonly number[]): number {
+  const sorted = sample.slice().sort((a, b) => a - b);
+  const middle = Math.floor(sorted.length / 2);
+
+  return sorted.length % 2 === 1
+    ? sorted[middle]!
+    : Math.round((sorted[middle - 1]! + sorted[middle]!) / 2);
+}
+
+/**
  * UC-075 — quanto esperar de um item `VARIABLE` que não teve valor digitado.
  *
  * `realizedCents` chega da mais recente para a mais antiga, que é a ordem em
  * que o `core` lê as transações. Sem histórico, o valor padrão do item — e é
  * por isso que `amountCents` continua existindo em `VARIABLE`.
+ *
+ * ETAPA 11 — POR QUE A MEDIANA PASSOU A SER O PADRÃO.
+ *
+ * Isto era uma média, e a média tem um defeito que aparece justamente no caso
+ * mais comum: o mês atípico contamina a previsão pelos N meses seguintes.
+ * Mercado a R$ 800 por seis meses, mais um mês de R$ 3.000 — a festa, o
+ * estoque, o churrasco — e a estimativa vira R$ 1.114. A previsão passa a
+ * reservar por meio ano um dinheiro que não vai ser gasto, e o pior é que ela
+ * fica MENOS confiável quanto mais incomum foi o mês, que é o oposto do que
+ * se espera de um estimador.
+ *
+ * A mediana devolve R$ 800 e ignora o outlier. Não é melhor sempre: para o
+ * gasto que de fato oscila em torno de um centro — luz no verão e no inverno
+ * — o mês alto não é acidente, é metade do ano, e aí a média é a resposta
+ * certa. Por isso o modo é do item (`estimateMode`), com `MEDIAN` no padrão:
+ * o acidente é mais frequente que a oscilação, e errar para o lado da mediana
+ * erra menos.
  */
 export function estimateVariable(item: PlannedItemSpec, realizedCents: readonly number[]): number {
   const fallback = item.amountCents ?? 0;
@@ -414,5 +449,10 @@ export function estimateVariable(item: PlannedItemSpec, realizedCents: readonly 
   const sample = realizedCents.slice(0, n);
   if (sample.length === 0) return fallback;
 
-  return Math.round(sample.reduce((total, value) => total + value, 0) / sample.length);
+  // `MEAN` só quando pedido: ver o bloco acima para o motivo do padrão.
+  if (item.estimateMode === 'MEAN') {
+    return Math.round(sample.reduce((total, value) => total + value, 0) / sample.length);
+  }
+
+  return medianOf(sample);
 }

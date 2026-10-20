@@ -92,6 +92,19 @@ enum PlannedAmountMode {
   RANGE
 }
 
+/// Como um `VARIABLE` estima o valor do mês a partir do que já se realizou.
+///
+/// `MEDIAN` é o padrão porque a MÉDIA é contaminada por um mês atípico: seis
+/// meses de mercado a R$ 800 mais um mês de R$ 3.000 dão média de R$ 1.114, e
+/// a previsão passa a cobrar por N meses um dinheiro que não vai ser gasto. A
+/// mediana devolve R$ 800 e ignora o outlier. `MEAN` continua existindo para
+/// o gasto que de fato oscila em torno de um centro — conta de luz no verão e
+/// no inverno —, onde o mês alto não é acidente, é metade do ano.
+enum PlannedEstimateMode {
+  MEAN
+  MEDIAN
+}
+
 enum PlannedCertainty {
   CONFIRMED
   PROBABLE
@@ -219,6 +232,7 @@ model Workspace {
   importBatches ImportBatch[]
   auditLogs    AuditLog[]
   notifications Notification[]
+  dismissals   SuggestionDismissal[]
 
   @@index([ownerId])
   @@index([deletedAt])
@@ -544,8 +558,10 @@ model PlannedItem {
   amountCents Int?
   minCents    Int?
   maxCents    Int?
-  /// VARIABLE sem valor no mês: média das últimas N realizações.
+  /// VARIABLE sem valor no mês: estima pelas últimas N realizações.
   estimateFromLastN Int?
+  /// Qual estatística resume essas N realizações (etapa 11).
+  estimateMode      PlannedEstimateMode @default(MEDIAN)
 
   certainty   PlannedCertainty @default(CONFIRMED)
   /// Débito automático e salário: o worker confirma sozinho na data (UC-086).
@@ -689,6 +705,39 @@ model CategoryRule {
   category  Category  @relation(fields: [categoryId], references: [id])
 
   @@index([workspaceId, priority])
+}
+
+/// Sugestão que a pessoa recusou, para não voltar a aparecer (etapa 11).
+///
+/// É a tabela que faz a diferença entre uma ferramenta e um incômodo: uma
+/// sugestão calculada na leitura, sem memória do "não", reaparece a cada
+/// visita à tela — e a terceira vez que o sistema propõe o que já foi
+/// recusado ensina a pessoa a ignorar a tela inteira.
+///
+/// A chave é a `subject`, não um id: o que se recusa é o ASSUNTO ("não quero
+/// previsto para netflix"), e ele precisa continuar recusado quando a mesma
+/// sugestão for recalculada amanhã a partir de transações novas. Para
+/// recorrência a `subject` é o `descriptionKey`; para regra é o padrão
+/// proposto.
+model SuggestionDismissal {
+  workspaceId String
+  kind        SuggestionKind
+  subject     String
+  dismissedAt DateTime @default(now())
+  dismissedBy String
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@id([workspaceId, kind, subject])
+}
+
+enum SuggestionKind {
+  /// "Isto parece uma assinatura — criar previsto?"
+  RECURRING
+  /// "Você categorizou 4 linhas com UBER — criar regra?"
+  RULE
+  /// "Este previsto não se realiza há 3 meses — ainda existe?"
+  STALE_PLANNED
 }
 
 model ImportBatch {

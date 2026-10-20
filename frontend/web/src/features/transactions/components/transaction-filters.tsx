@@ -243,6 +243,12 @@ export function TransactionFilters({ filters, accounts, categories, tags }: Filt
           {categoryName && (
             <Chip label={categoryName} onRemove={() => setFilter({ categoryId: null })} />
           )}
+          {/* Sem este chip, quem chega do fecho do mês por `?uncategorized=1`
+              veria uma lista curta sem nada explicando por quê — e concluiria
+              que os lançamentos sumiram. */}
+          {state.uncategorized && (
+            <Chip label="sem categoria" onRemove={() => setFilter({ uncategorized: null })} />
+          )}
           {tagName && <Chip label={tagName} onRemove={() => setFilter({ tagId: null })} />}
           {state.type && (
             <Chip

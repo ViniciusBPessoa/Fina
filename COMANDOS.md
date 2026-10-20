@@ -1,0 +1,153 @@
+# Comandos
+
+Cola de bolso: o que digitar para subir e para derrubar. Tudo a partir da raiz
+do projeto (`C:\Users\Pichau\Desktop\Faculdade\Projects\Fina`).
+
+A explicação de cada coisa está no [README](README.md); aqui só os comandos.
+
+---
+
+## O caminho curto
+
+Para **usar** a aplicação, sem mexer no código:
+
+```bash
+docker compose --profile full up -d     # sobe tudo: banco, fila, e-mail, api, worker, web
+docker compose --profile full down      # derruba tudo, sem perder dado nenhum
+```
+
+Depois de subir, a aplicação está em <http://localhost:3000>.
+
+A primeira subida leva alguns minutos montando as imagens. As seguintes são
+rápidas. A migração do banco roda sozinha.
+
+> **Não existe `pnpm up`.** `up` é um comando de verdade do pnpm e **atualiza as
+> dependências** — não sobe nada. Para subir é `docker compose`, como acima.
+
+---
+
+## O caminho de desenvolvimento
+
+Quando for mexer no código e querer recarga automática:
+
+```bash
+pnpm infra:up      # só o que a aplicação precisa por baixo: banco, NATS e Mailpit
+pnpm dev           # api, worker e web, com watch — fica preso no terminal
+```
+
+Para parar:
+
+```bash
+# Ctrl+C no terminal do `pnpm dev`
+pnpm infra:down    # derruba os contêineres de infraestrutura
+```
+
+`Ctrl+C` sozinho para a api, o worker e o web. Os três contêineres continuam de
+pé até o `pnpm infra:down` — e deixá-los rodando não faz mal, só ocupa as
+portas.
+
+---
+
+## Na primeira vez
+
+Antes do caminho de desenvolvimento, uma vez só:
+
+```bash
+cp .env.example .env     # se ainda não existir .env
+pnpm install
+pnpm infra:up
+pnpm db:migrate
+pnpm db:seed             # opcional: cria dados de demonstração
+```
+
+O `pnpm db:seed` cria o usuário **`demo@fina.local`** com a senha
+**`fina-demo-123`**. Sem o seed, a primeira conta que você criar na tela vira o
+administrador do sistema.
+
+No caminho curto (Docker), nada disso é necessário além do `.env`: a migração
+roda dentro do contêiner.
+
+---
+
+## Atenção: o projeto Age ocupa as mesmas portas
+
+Os contêineres `age-*` (de `Projects/crowd-counting`) usam a **3000** e a
+**5432**, que são as mesmas do Fina. Com eles de pé, o `docker compose up` do
+Fina falha com _port is already allocated_ — e, pior, um `localhost:3000` pode
+responder o app errado.
+
+Para ver de quem são as portas agora:
+
+```bash
+docker ps --format "{{.Names}}\t{{.Ports}}"
+```
+
+Pare só os dois que colidem, e depois devolva:
+
+```bash
+docker stop age-web-prod-1 age-postgres-1     # libera 3000 e 5432
+docker start age-web-prod-1 age-postgres-1    # devolve quando terminar com o Fina
+```
+
+---
+
+## Conferir se subiu
+
+```bash
+docker compose ps                                  # estado de cada serviço
+curl http://localhost:3001/api/v1/health           # a api respondeu?
+docker compose logs -f api                         # acompanhar a api
+docker compose logs -f                             # acompanhar tudo
+```
+
+| Onde                             | O quê                                 |
+| -------------------------------- | ------------------------------------- |
+| <http://localhost:3000>          | a aplicação                           |
+| <http://localhost:8025>          | os e-mails que ela enviaria (Mailpit) |
+| <http://localhost:3001/api/docs> | a documentação da API                 |
+
+---
+
+## Derrubar, com e sem apagar
+
+```bash
+docker compose --profile full down       # para tudo e MANTÉM os dados
+docker compose --profile full down -v    # para tudo e APAGA o banco e a fila
+```
+
+O `-v` remove os volumes `fina_pgdata` e `fina_nats`. É irreversível e não
+pergunta nada.
+
+Se sobrar algum processo node preso na porta depois de um `Ctrl+C` que não
+pegou:
+
+```bash
+netstat -ano | findstr ":3000 :3001"     # descobre o PID
+taskkill /PID <pid> /F
+```
+
+---
+
+## Quando não sobe
+
+| Sintoma                               | Quase sempre é                                                                 |
+| ------------------------------------- | ------------------------------------------------------------------------------ |
+| `port is already allocated`           | o Age ocupando 3000 ou 5432 — ver a seção acima                                |
+| `Can't reach database server`         | Docker Desktop caiu. `docker ps` para confirmar                                |
+| `table ... does not exist` nos testes | falta `pnpm db:migrate` — e o banco de teste precisa da migração também        |
+| `EPERM` no `pnpm build`               | o `pnpm dev` está rodando e o Windows travou a DLL do Prisma. Pare o dev antes |
+| `localhost:3000` abre outro app       | é o Age. O Fina não subiu                                                      |
+
+---
+
+## O resto
+
+```bash
+pnpm test          # testes de unidade e integração
+pnpm lint          # ESLint, inclusive as regras de camada
+pnpm typecheck     # tsc em todos os pacotes
+pnpm e2e           # Playwright (precisa da aplicação no ar)
+pnpm db:studio     # abre o Prisma Studio no banco de desenvolvimento
+pnpm backup        # dump do banco + arquivos em data/backups/<timestamp>/
+pnpm restore data/backups/<timestamp>
+```

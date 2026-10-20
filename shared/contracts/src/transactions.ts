@@ -97,6 +97,21 @@ export const transactionFilterSchema = z.object({
   to: isoDateSchema.optional(),
   accountId: uuidSchema.optional(),
   categoryId: uuidSchema.optional(),
+  /**
+   * Só o que ficou SEM categoria (etapa 11).
+   *
+   * Um booleano separado, e não um valor especial em `categoryId`, porque as
+   * duas coisas são perguntas diferentes: `categoryId` pede uma categoria, e
+   * nenhuma categoria é justamente o que não cabe nesse campo. Serve ao passo
+   * do fecho do mês, onde o problema é achar 7 lançamentos entre 300.
+   *
+   * `TRANSFER` nunca entra: transferência não tem categoria por regra (§8.4),
+   * e incluí-la aqui mostraria uma pendência impossível de resolver.
+   */
+  uncategorized: z
+    .enum(['1', 'true'])
+    .transform(() => true)
+    .optional(),
   tagId: uuidSchema.optional(),
   type: TransactionType.optional(),
   status: TransactionStatus.optional(),

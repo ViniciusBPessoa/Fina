@@ -36,12 +36,14 @@ const SHARED: Array<[string, readonly string[]]> = [
   ['InvoiceStatus', contracts.InvoiceStatus.options],
   ['PlannedFrequency', contracts.PlannedFrequency.options],
   ['PlannedAmountMode', contracts.PlannedAmountMode.options],
+  ['PlannedEstimateMode', contracts.PlannedEstimateMode.options],
   ['PlannedCertainty', contracts.PlannedCertainty.options],
   ['PlannedOverrideStatus', contracts.PlannedOverrideStatus.options],
   ['SavingsPlanMode', contracts.SavingsPlanMode.options],
   ['ImportSource', contracts.ImportSource.options],
   ['ImportStatus', contracts.ImportStatus.options],
   ['AuditAction', contracts.AuditAction.options],
+  ['SuggestionKind', contracts.SuggestionKind.options],
 ];
 
 describe('paridade de enums entre @fina/contracts e schema.prisma', () => {

@@ -19,10 +19,12 @@ import { useEventStream } from '@/features/notifications/use-event-stream';
 import { ShortcutsProvider } from '@/features/shortcuts/shortcuts-provider';
 import {
   BarChart3,
+  CalendarCheck,
   CalendarClock,
   CreditCard,
   FileUp,
   Home,
+  Lightbulb,
   PieChart,
   Receipt,
   Tags,
@@ -70,12 +72,14 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           { href: `/w/${wsId}/previsao`, label: 'Previsão', icon: TrendingUp },
           { href: `/w/${wsId}/orcamentos`, label: 'Orçamentos', icon: PieChart },
           { href: `/w/${wsId}/metas`, label: 'Metas', icon: Target },
+          { href: `/w/${wsId}/fecho`, label: 'Fecho do mês', icon: CalendarCheck },
         ],
       },
       {
         label: 'Organizar',
         items: [
           { href: `/w/${wsId}/relatorios`, label: 'Relatórios', icon: BarChart3 },
+          { href: `/w/${wsId}/sugestoes`, label: 'Sugestões', icon: Lightbulb },
           { href: `/w/${wsId}/categorias`, label: 'Categorias', icon: Tags },
           { href: `/w/${wsId}/importar`, label: 'Importar', icon: FileUp },
         ],

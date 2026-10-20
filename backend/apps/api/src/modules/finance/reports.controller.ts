@@ -14,25 +14,31 @@ import {
   exportQuerySchema,
   reportPeriodQuerySchema,
   reportRangeQuerySchema,
+  variationQuerySchema,
   type ByCategoryQuery,
   type ByCategoryResponse,
   type ByNatureResponse,
   type CashflowResponse,
   type ExportQuery,
+  type MonthCloseResponse,
   type NetWorthResponse,
   type ReportPeriodQuery,
   type ReportRangeQuery,
   type SavingsRateResponse,
   type SummaryResponse,
+  type VariationQuery,
+  type VariationResponse,
 } from '@fina/contracts';
 import {
   exportCsv,
   reportByCategory,
   reportByNature,
   reportCashflow,
+  reportMonthClose,
   reportNetWorth,
   reportSavingsRate,
   reportSummary,
+  reportVariation,
 } from '@fina/core';
 import type { RequestUser } from '../../common/auth.guard';
 import { CurrentUser } from '../../common/current-user.decorator';
@@ -63,6 +69,34 @@ export class ReportsController {
     @Query(zodBody(byCategoryQuerySchema)) query: ByCategoryQuery,
   ): Promise<ByCategoryResponse> {
     return reportByCategory(this.prisma.client, wsId, user.id, query);
+  }
+
+  /**
+   * UC-138: o que mudou em relação ao passado.
+   *
+   * Separado de `by-category` embora leia os mesmos dados, porque a pergunta
+   * é outra e a ordenação é outra — aqui as categorias vêm pela MUDANÇA, e
+   * é isso que faz o aluguel sair da lista e o mercado aparecer.
+   */
+  @Get('variation')
+  @ApiOperation({ summary: 'As categorias ordenadas pelo quanto mudaram, e o que explica' })
+  async variation(
+    @Param('wsId') wsId: string,
+    @CurrentUser() user: RequestUser,
+    @Query(zodBody(variationQuerySchema)) query: VariationQuery,
+  ): Promise<VariationResponse> {
+    return reportVariation(this.prisma.client, wsId, user.id, query);
+  }
+
+  /** UC-139: as pendências do mês e o veredito, numa chamada. */
+  @Get('close')
+  @ApiOperation({ summary: 'O fecho do mês: o que falta resolver e como o mês foi' })
+  async close(
+    @Param('wsId') wsId: string,
+    @CurrentUser() user: RequestUser,
+    @Query(zodBody(reportPeriodQuerySchema)) query: ReportPeriodQuery,
+  ): Promise<MonthCloseResponse> {
+    return reportMonthClose(this.prisma.client, wsId, user.id, query.month);
   }
 
   /** UC-120. */

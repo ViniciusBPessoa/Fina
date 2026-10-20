@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import { Inter } from 'next/font/google';
+import { ServiceWorker } from '@/components/service-worker';
 import { Providers } from '@/providers';
 import './globals.css';
 
@@ -24,6 +25,17 @@ const inter = Inter({
 export const metadata: Metadata = {
   title: 'Fina',
   description: 'Controle e planejamento financeiro',
+  /**
+   * `manifest.ts` gera `/manifest.webmanifest`, e é ele que torna a aplicação
+   * instalável (etapa 11). `appleWebApp` porque o iOS ignora o manifesto para
+   * decidir se abre em tela cheia — lá quem manda ainda são estas metatags.
+   */
+  manifest: '/manifest.webmanifest',
+  appleWebApp: { capable: true, title: 'Fina', statusBarStyle: 'default' },
+  icons: {
+    icon: [{ url: '/favicon-32.png', sizes: '32x32', type: 'image/png' }],
+    apple: [{ url: '/icon-192.png', sizes: '192x192', type: 'image/png' }],
+  },
 };
 
 /**
@@ -62,6 +74,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body>
         <Providers>{children}</Providers>
+        <ServiceWorker />
       </body>
     </html>
   );

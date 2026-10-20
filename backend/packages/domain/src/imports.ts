@@ -187,3 +187,188 @@ export function testRule(
     total: descriptions.length,
   };
 }
+
+// ------------------------------------------- regras aprendidas (etapa 11)
+
+/** Uma transação já categorizada à mão: o que a pessoa ensinou sem saber. */
+export interface CategorizedDescription {
+  description: string;
+  categoryId: string;
+}
+
+export interface RuleSuggestion {
+  /** O padrão proposto, já normalizado — é o que vai para `CategoryRule`. */
+  pattern: string;
+  categoryId: string;
+  /** Quantas descrições do histórico este padrão casa. */
+  hits: number;
+  /** Dessas, quantas a pessoa categorizou NESTA categoria. */
+  agreeing: number;
+  /** `agreeing ÷ hits` em pontos percentuais. Nunca menor que o limiar. */
+  dominance: number;
+}
+
+/** Abaixo disto não é padrão, é coincidência. */
+const MIN_RULE_HITS = 3;
+
+/**
+ * Fração das descrições casadas que precisa concordar com a mesma categoria.
+ *
+ * Alto de propósito. "mercado" casando 10 linhas das quais 6 são Alimentação e
+ * 4 são Casa não é uma regra — é uma palavra ambígua, e virar regra faria 4
+ * linhas serem sugeridas erradas todo mês. Com 80% o padrão só é proposto
+ * quando a resposta é quase sempre a mesma.
+ */
+const MIN_DOMINANCE = 80;
+
+/** Palavra curta demais casa qualquer coisa como substring. */
+const MIN_TOKEN_LENGTH = 3;
+
+/** Quantas palavras de cada descrição entram como candidatas. */
+const MAX_TOKENS_PER_DESCRIPTION = 4;
+
+/**
+ * UC-044 revisitado: as regras que o histórico já contém (etapa 11).
+ *
+ * POR QUE ISTO EXISTE. Hoje a regra é um padrão que a PESSOA tem de pensar —
+ * abrir a tela, imaginar que "UBER" é o pedaço estável da descrição, digitar,
+ * escolher a categoria. Enquanto isso, cada linha de extrato que ela
+ * categoriza à mão é uma aula, e o sistema joga a aula fora. Esta função é o
+ * que escuta.
+ *
+ * O QUE ELA NÃO FAZ, e é a parte importante: ela não cria regra, não
+ * categoriza nada e não muda nenhum lançamento. Ela propõe o PADRÃO, e a
+ * pessoa aprova. É a mesma linha que o topo deste arquivo já traçava para
+ * `ruleFor` — "a regra SUGERE, nunca decide" —, aplicada um nível acima:
+ * agora o que se sugere é a própria regra.
+ *
+ * O casamento usa `descriptionKey` + `includes`, igual ao `ruleFor`. Tem que
+ * ser a mesma conta, senão a sugestão promete N linhas e a regra criada pega
+ * outro número — e a pessoa perde a confiança na tela com razão.
+ */
+export function suggestRules(
+  categorized: readonly CategorizedDescription[],
+  existing: readonly CategoryRuleSpec[],
+  options: { exclude?: ReadonlySet<string>; limit?: number } = {},
+): RuleSuggestion[] {
+  const exclude = options.exclude ?? new Set<string>();
+  const existingPatterns = existing
+    .map((rule) => descriptionKey(rule.pattern))
+    .filter((pattern) => pattern !== '');
+
+  const rows = categorized
+    .map((row) => ({ key: descriptionKey(row.description), categoryId: row.categoryId }))
+    .filter((row) => row.key !== '');
+
+  /**
+   * As linhas que as regras de hoje JÁ resolvem — medido pelo `ruleFor`, que é
+   * quem de fato decide na importação, e não por semelhança entre os textos
+   * dos padrões.
+   *
+   * A diferença não é teórica: com a regra "UBER" já criada, as linhas
+   * "UBER TRIP 4471" geram a candidata "trip", que não se parece com "uber"
+   * em nada e casa exatamente as mesmas linhas. Comparando texto, ela é
+   * proposta; comparando efeito, ela é o que é — nada.
+   */
+  const alreadyCovered = new Set<number>();
+  for (let i = 0; i < categorized.length; i += 1) {
+    if (ruleFor(categorized[i]!.description, existing)) alreadyCovered.add(i);
+  }
+
+  // --- 1. as palavras candidatas, sem número e sem palavra curta
+  const candidates = new Set<string>();
+  for (const row of rows) {
+    const tokens = row.key
+      .split(' ')
+      .filter((token) => token.length >= MIN_TOKEN_LENGTH && !/\d/.test(token))
+      .slice(0, MAX_TOKENS_PER_DESCRIPTION);
+
+    for (const token of tokens) candidates.add(token);
+    // Pares vizinhos também: "posto ipiranga" é mais preciso que "posto", e
+    // sem o par a sugestão para quem abastece em dois postos seria ambígua e
+    // morreria no limiar de dominância.
+    for (let i = 1; i < tokens.length; i += 1) candidates.add(`${tokens[i - 1]} ${tokens[i]}`);
+  }
+
+  // --- 2. para cada candidata, quem ela casa e em que categoria
+  const scored: Array<RuleSuggestion & { matched: ReadonlySet<number> }> = [];
+
+  for (const pattern of candidates) {
+    if (exclude.has(pattern)) continue;
+
+    // Padrão que uma regra existente já cobre não é notícia. Vale nos dois
+    // sentidos: se já existe "uber", propor "uber trip" é redundante; se já
+    // existe "uber trip", propor "uber" mudaria o alcance de uma regra que a
+    // pessoa escreveu de propósito — e isso é decisão dela, não da sugestão.
+    if (existingPatterns.some((p) => p.includes(pattern) || pattern.includes(p))) continue;
+
+    const matched = new Set<number>();
+    const counts = new Map<string, number>();
+    for (let i = 0; i < rows.length; i += 1) {
+      const row = rows[i]!;
+      if (!row.key.includes(pattern)) continue;
+      matched.add(i);
+      counts.set(row.categoryId, (counts.get(row.categoryId) ?? 0) + 1);
+    }
+
+    if (matched.size < MIN_RULE_HITS) continue;
+    if ([...matched].every((index) => alreadyCovered.has(index))) continue;
+
+    let categoryId = '';
+    let agreeing = 0;
+    for (const [id, count] of counts) {
+      if (count > agreeing) {
+        categoryId = id;
+        agreeing = count;
+      }
+    }
+
+    const dominance = Math.round((agreeing * 100) / matched.size);
+    if (dominance < MIN_DOMINANCE) continue;
+
+    scored.push({ pattern, categoryId, hits: matched.size, agreeing, dominance, matched });
+  }
+
+  // --- 3. o mais abrangente primeiro, e nada redundante depois dele
+  /**
+   * Mais acertos primeiro e, no empate, o padrão MAIS LONGO.
+   *
+   * O empate é onde mora a decisão. "mercado bom" e "bom" casam as mesmas
+   * três linhas de hoje, então pelos acertos são iguais — mas acertos medem
+   * o PASSADO, e a regra vai rodar sobre extratos que ainda não existem.
+   * "bom" vai casar "CHOCOLATE BOM" no mês que vem; "mercado bom" não. Na
+   * dúvida, o padrão que generaliza menos erra menos — e ainda por cima é o
+   * que faz sentido para quem for ler a lista de regras depois.
+   */
+  scored.sort(
+    (a, b) =>
+      b.hits - a.hits || b.pattern.length - a.pattern.length || a.pattern.localeCompare(b.pattern),
+  );
+
+  /**
+   * A DEDUPLICAÇÃO OLHA AS LINHAS CASADAS, NÃO O TEXTO DO PADRÃO.
+   *
+   * Comparar texto — descartar o candidato que contém um padrão já mantido
+   * — parece resolver e não resolve: "UBER TRIP 4471" gera "uber" e "trip",
+   * que não são substring um do outro e casam exatamente as mesmas linhas. O
+   * resultado seriam duas sugestões, duas regras e nenhum ganho — e a
+   * segunda delas com um padrão ("trip") que não significa nada para quem
+   * lesse a lista de regras depois.
+   *
+   * O que importa é o EFEITO: se tudo que o candidato pega já está pego por
+   * uma regra mantida da mesma categoria, ele não acrescenta nada.
+   */
+  const kept: Array<RuleSuggestion & { matched: ReadonlySet<number> }> = [];
+  for (const suggestion of scored) {
+    const covered = kept.some(
+      (k) =>
+        k.categoryId === suggestion.categoryId &&
+        [...suggestion.matched].every((index) => k.matched.has(index)),
+    );
+    if (!covered) kept.push(suggestion);
+  }
+
+  const result = kept.map(({ matched: _matched, ...suggestion }) => suggestion);
+
+  return options.limit === undefined ? result : result.slice(0, options.limit);
+}

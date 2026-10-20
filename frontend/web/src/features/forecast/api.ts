@@ -5,6 +5,8 @@ import type {
   ForecastComparison,
   SavingsPlan,
   SavingsPlanStatus,
+  SimulationInput,
+  SimulationResponse,
   UpsertSavingsPlanInput,
 } from '@fina/contracts';
 import { api } from '@/lib/api-client';
@@ -54,5 +56,27 @@ export function useUpsertSavingsPlan(wsId: string) {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.forecast(wsId) });
     },
+  });
+}
+
+/**
+ * UC-137: simular uma decisão contra a previsão.
+ *
+ * `useMutation` para uma operação de LEITURA, o que contraria o hábito e está
+ * certo aqui: o gatilho é um clique em "simular", não a abertura da tela, e o
+ * resultado não deve ser cacheado por chave — cada hipótese é diferente da
+ * anterior e ninguém volta à mesma. Um `useQuery` com a hipótese na chave
+ * encheria o cache de respostas que nunca serão reusadas.
+ *
+ * Nada é invalidado no sucesso: a simulação não muda nada no servidor.
+ */
+export function useSimulateForecast(wsId: string) {
+  return useMutation({
+    mutationFn: (input: SimulationInput) =>
+      api.post<SimulationResponse>(`/workspaces/${wsId}/forecast/simulate`, input, {
+        // Sem `Idempotency-Key`: não há criação para duplicar, e gravar uma
+        // chave por simulação encheria `IdempotencyKey` de lixo.
+        idempotencyKey: null,
+      }),
   });
 }

@@ -33,6 +33,7 @@ function item(patch: Partial<PlannedItemSpec> = {}): PlannedItemSpec {
     minCents: null,
     maxCents: null,
     estimateFromLastN: null,
+    estimateMode: 'MEDIAN',
     certainty: 'CONFIRMED',
     ...patch,
   };
@@ -477,7 +478,7 @@ describe('expandOccurrences — ocorrências com valor e situação', () => {
 describe('estimateVariable — UC-075', () => {
   const variavel = item({ amountMode: 'VARIABLE', amountCents: 20_000, estimateFromLastN: 3 });
 
-  it('média das últimas N realizações', () => {
+  it('resume as últimas N realizações', () => {
     expect(estimateVariable(variavel, [30_000, 20_000, 10_000])).toBe(20_000);
   });
 
@@ -487,7 +488,8 @@ describe('estimateVariable — UC-075', () => {
   });
 
   it('arredonda o centavo em vez de truncar', () => {
-    expect(estimateVariable(variavel, [10_000, 10_001])).toBe(10_001);
+    const media = item({ ...variavel, estimateMode: 'MEAN' });
+    expect(estimateVariable(media, [10_000, 10_001])).toBe(10_001);
   });
 
   it('sem histórico usa o valor padrão do item (UC-075)', () => {
@@ -506,6 +508,47 @@ describe('estimateVariable — UC-075', () => {
   it('só faz sentido em VARIABLE: FIXED devolve o próprio valor', () => {
     const fixo = item({ amountMode: 'FIXED', amountCents: 100_000, estimateFromLastN: 3 });
     expect(estimateVariable(fixo, [1, 2, 3])).toBe(100_000);
+  });
+});
+
+/**
+ * ETAPA 11 — o motivo de a mediana ter virado o padrão.
+ *
+ * Os testes acima não distinguiam os dois modos por acaso: a média e a
+ * mediana de [30k, 20k, 10k] são o mesmo número. O caso que separa os dois é
+ * justamente o que motivou a mudança — o mês atpípico — e ele não estava
+ * coberto.
+ */
+describe('estimateVariable — média × mediana', () => {
+  const comModo = (estimateMode: 'MEAN' | 'MEDIAN', estimateFromLastN = 7) =>
+    item({ amountMode: 'VARIABLE', amountCents: 0, estimateFromLastN, estimateMode });
+
+  /** Seis meses de mercado a R$ 800 e um mês de R$ 3.000. */
+  const mercado = [80_000, 80_000, 80_000, 300_000, 80_000, 80_000, 80_000];
+
+  it('a MÉDIA é contaminada pelo mês atípico', () => {
+    expect(estimateVariable(comModo('MEAN'), mercado)).toBe(111_429);
+  });
+
+  it('a MEDIANA ignora o mês atípico', () => {
+    expect(estimateVariable(comModo('MEDIAN'), mercado)).toBe(80_000);
+  });
+
+  it('o padrão do item é o que decide, e nada mais', () => {
+    expect(estimateVariable(comModo('MEDIAN'), mercado)).not.toBe(
+      estimateVariable(comModo('MEAN'), mercado),
+    );
+  });
+
+  it('amostra par: a mediana é a média dos dois centrais, arredondada', () => {
+    expect(estimateVariable(comModo('MEDIAN', 4), [10_000, 20_000, 30_000, 41_000])).toBe(25_000);
+  });
+
+  it('com valores estáveis os dois modos concordam', () => {
+    const estavel = [50_000, 50_000, 50_000];
+    expect(estimateVariable(comModo('MEAN', 3), estavel)).toBe(
+      estimateVariable(comModo('MEDIAN', 3), estavel),
+    );
   });
 });
 

@@ -49,6 +49,7 @@ const plannedItemSelect = {
   minCents: true,
   maxCents: true,
   estimateFromLastN: true,
+  estimateMode: true,
   certainty: true,
   autoConfirm: true,
   active: true,
@@ -83,6 +84,7 @@ function toDto(row: PlannedItemRow): PlannedItem {
     minCents: row.minCents,
     maxCents: row.maxCents,
     estimateFromLastN: row.estimateFromLastN,
+    estimateMode: row.estimateMode,
     certainty: row.certainty,
     autoConfirm: row.autoConfirm,
     active: row.active,
@@ -105,6 +107,7 @@ export function toSpec(row: {
   minCents: number | null;
   maxCents: number | null;
   estimateFromLastN: number | null;
+  estimateMode: PlannedItemSpec['estimateMode'];
   certainty: PlannedItemSpec['certainty'];
 }): PlannedItemSpec {
   return {
@@ -120,6 +123,7 @@ export function toSpec(row: {
     minCents: row.minCents,
     maxCents: row.maxCents,
     estimateFromLastN: row.estimateFromLastN,
+    estimateMode: row.estimateMode,
     certainty: row.certainty,
   };
 }
@@ -178,6 +182,7 @@ interface PreparedItem {
   minCents: number | null;
   maxCents: number | null;
   estimateFromLastN: number | null;
+  estimateMode: PlannedItemSpec['estimateMode'];
   certainty: PlannedItemSpec['certainty'];
   autoConfirm: boolean;
 }
@@ -261,6 +266,7 @@ export async function createPlannedItem(
       minCents: input.amountMode === 'RANGE' ? (input.minCents ?? null) : null,
       maxCents: input.amountMode === 'RANGE' ? (input.maxCents ?? null) : null,
       estimateFromLastN: input.amountMode === 'VARIABLE' ? (input.estimateFromLastN ?? null) : null,
+      estimateMode: input.estimateMode,
       certainty: input.certainty,
       autoConfirm: input.autoConfirm,
     };
@@ -355,6 +361,7 @@ export async function updatePlannedItem(
             ? current.estimateFromLastN
             : (input.estimateFromLastN ?? null)
           : null,
+      estimateMode: input.estimateMode ?? current.estimateMode,
       certainty: input.certainty ?? current.certainty,
       autoConfirm: input.autoConfirm ?? current.autoConfirm,
     };

@@ -284,6 +284,31 @@ function targetFor(
 }
 
 /**
+ * A ordem em que as metas disputam a sobra (UC-105).
+ *
+ * Exportada porque DUAS telas respondem perguntas sobre essa fila — o plano de
+ * poupança ("quem recebe este mês") e o simulador ("esta compra atrasa qual
+ * meta") — e duas implementações da mesma fila acabariam dando respostas
+ * diferentes sobre quem vem primeiro. Isso é pior que a duplicação de código:
+ * é a aplicação se contradizendo em duas telas que a pessoa olha em sequência.
+ *
+ * Metas concluídas saem da fila: não disputam o que já conquistaram.
+ */
+export function orderSavingsGoals(goals: readonly SavingsGoalSpec[]): SavingsGoalSpec[] {
+  return goals
+    .filter((g) => !g.completed)
+    .slice()
+    .sort((a, b) => {
+      if (a.priority !== b.priority) return a.priority - b.priority;
+      // Empate: quem vence antes disputa primeiro. Sem prazo vai para o fim.
+      if (a.deadline && b.deadline) return compareDates(a.deadline, b.deadline);
+      if (a.deadline) return -1;
+      if (b.deadline) return 1;
+      return a.id.localeCompare(b.id);
+    });
+}
+
+/**
  * O status do plano e a disputa das metas pela sobra (UC-093, UC-105).
  *
  * A distribuição olha a sobra do PRIMEIRO mês da previsão, não a soma da
@@ -312,17 +337,7 @@ export function savingsPlan(
 
   const firstMonth = forecast.months[0]?.month ?? null;
 
-  const ordered = goals
-    .filter((g) => !g.completed)
-    .slice()
-    .sort((a, b) => {
-      if (a.priority !== b.priority) return a.priority - b.priority;
-      // Empate: quem vence antes disputa primeiro. Sem prazo vai para o fim.
-      if (a.deadline && b.deadline) return compareDates(a.deadline, b.deadline);
-      if (a.deadline) return -1;
-      if (b.deadline) return 1;
-      return a.id.localeCompare(b.id);
-    });
+  const ordered = orderSavingsGoals(goals);
 
   let available = Math.max(0, forecast.months[0]?.leftoverCents ?? 0);
   const allocations: GoalAllocation[] = ordered.map((goal) => {

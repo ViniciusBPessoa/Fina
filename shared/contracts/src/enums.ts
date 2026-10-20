@@ -57,6 +57,16 @@ export type PlannedFrequency = z.infer<typeof PlannedFrequency>;
 export const PlannedAmountMode = z.enum(['FIXED', 'VARIABLE', 'RANGE']);
 export type PlannedAmountMode = z.infer<typeof PlannedAmountMode>;
 
+/**
+ * Como um `VARIABLE` resume as últimas N realizações (etapa 11).
+ *
+ * `MEDIAN` é o padrão: a média é contaminada por um mês atípico e passa a
+ * reservar, pelos N meses seguintes, um dinheiro que não vai ser gasto. O
+ * raciocínio inteiro está em `estimateVariable`, em @fina/domain.
+ */
+export const PlannedEstimateMode = z.enum(['MEAN', 'MEDIAN']);
+export type PlannedEstimateMode = z.infer<typeof PlannedEstimateMode>;
+
 /** Grau de certeza: define de quais cenários da previsão o item participa (§7.9). */
 export const PlannedCertainty = z.enum(['CONFIRMED', 'PROBABLE', 'UNCERTAIN']);
 export type PlannedCertainty = z.infer<typeof PlannedCertainty>;
@@ -79,6 +89,16 @@ export type ImportStatus = z.infer<typeof ImportStatus>;
 
 export const AuditAction = z.enum(['CREATE', 'UPDATE', 'DELETE', 'RESTORE', 'BULK']);
 export type AuditAction = z.infer<typeof AuditAction>;
+
+/**
+ * O tipo de sugestão que a pessoa pode recusar (etapa 11).
+ *
+ * O "não" é gravado por ASSUNTO, não por sugestão: a sugestão é recalculada a
+ * cada leitura a partir de transações novas, e sem memória do assunto ela
+ * reapareceria amanhã. Ver `SuggestionDismissal` no schema.
+ */
+export const SuggestionKind = z.enum(['RECURRING', 'RULE', 'STALE_PLANNED']);
+export type SuggestionKind = z.infer<typeof SuggestionKind>;
 
 export const NotificationType = z.enum([
   'WELCOME',

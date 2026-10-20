@@ -54,3 +54,6 @@ export * from './finance/installments';
 export * from './finance/rules';
 export * from './finance/imports';
 export * from './finance/attachments';
+
+// sugestões: recorrência, regras aprendidas e previsto parado (etapa 11)
+export * from './finance/suggestions';

@@ -30,3 +30,6 @@ export * from './imports';
 
 // anexos e administração (UC-056, UC-057, UC-128 a UC-136)
 export * from './admin';
+
+// sugestões: recorrência, regras aprendidas e previsto parado (etapa 11)
+export * from './suggestions';

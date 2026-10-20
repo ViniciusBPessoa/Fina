@@ -7,6 +7,11 @@
  * papel não permite aparece **desabilitada com explicação**, não escondida
  * (UC-029). Esconder deixa o usuário achando que o sistema está quebrado;
  * desabilitar com motivo ensina como o acesso funciona.
+ *
+ * O título é o NOME do espaço, não a palavra "Espaço". Quem chega aqui vem do
+ * menu do seletor, onde acabou de ler esse nome; repetir um rótulo genérico
+ * deixava a dúvida de QUAL espaço se está prestes a renomear ou apagar — e
+ * esta é a única tela da aplicação onde errar de espaço é irreversível.
  */
 
 import { useRouter } from 'next/navigation';
@@ -31,6 +36,8 @@ import { useWorkspace } from '@/providers/workspace-provider';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
+import { PageHeader } from '@/components/ui/page-header';
+import { SkeletonRows } from '@/components/ui/skeleton';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 
@@ -54,12 +61,10 @@ export default function WorkspaceSettingsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-[1.375rem] leading-8 font-semibold tracking-tight">Espaço</h1>
-        <p className="text-muted-foreground mt-1 text-sm">
-          Quem tem acesso a {ws.name} e o que cada um pode fazer.
-        </p>
-      </div>
+      <PageHeader
+        title={ws.name}
+        description="Renomear o espaço, quem tem acesso a ele e o que cada um pode fazer."
+      />
 
       {error && <Alert tone="error">{error}</Alert>}
 
@@ -74,21 +79,31 @@ export default function WorkspaceSettingsPage() {
       <Card className="space-y-4">
         <div>
           <CardTitle>Membros</CardTitle>
+          {/* Enquanto a lista não chega, a frase NÃO conta pessoas. Contava, e
+              dizia "0 pessoas com acesso." num espaço que tem gente — é a
+              mesma mentira do "R$ 0,00 gastos" dos orçamentos: afirmar zero é
+              pior do que não afirmar nada, porque quem lê acredita. */}
           <CardDescription className="mt-1">
-            {plural(members.data?.length ?? 0, 'pessoa', 'pessoas')} com acesso.
+            {members.isPending
+              ? 'Carregando quem tem acesso…'
+              : `${plural(members.data?.length ?? 0, 'pessoa', 'pessoas')} com acesso.`}
           </CardDescription>
         </div>
 
-        <ul className="divide-border divide-y">
-          {members.data?.map((member) => (
-            <MemberRow
-              key={member.userId}
-              member={member}
-              isSelf={member.userId === me.data?.user.id}
-              onError={report}
-            />
-          ))}
-        </ul>
+        {members.isPending ? (
+          <SkeletonRows rows={2} />
+        ) : (
+          <ul className="divide-border divide-y">
+            {members.data?.map((member) => (
+              <MemberRow
+                key={member.userId}
+                member={member}
+                isSelf={member.userId === me.data?.user.id}
+                onError={report}
+              />
+            ))}
+          </ul>
+        )}
       </Card>
 
       {ws.canManage && <InviteCard onError={report} invitations={invitations.data ?? []} />}

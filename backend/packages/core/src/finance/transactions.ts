@@ -127,6 +127,11 @@ function whereOf(workspaceId: string, filter: TransactionFilter): Prisma.Transac
   }
 
   if (filter.categoryId) and.push({ categoryId: filter.categoryId });
+  // Transferência fora: ela NÃO pode ter categoria (§8.4), então listá-la
+  // como "sem categoria" criaria uma pendência que ninguém consegue resolver.
+  if (filter.uncategorized) {
+    and.push({ categoryId: null, type: { in: ['INCOME', 'EXPENSE'] } });
+  }
   if (filter.tagId) and.push({ tags: { some: { tagId: filter.tagId } } });
   if (filter.type) and.push({ type: filter.type });
   if (filter.status) and.push({ status: filter.status });

@@ -15,6 +15,7 @@
  *   etapa 5  computeForecast · savingsPlan · projectGoal
  *   etapa 8  resolveInvoice · splitInstallments · computeInvoice
  *   etapa 9  importHash · matchPlannedOccurrence
+ *   etapa 11 detectRecurring · suggestRules · computeVariations · simulate
  */
 
 export * from './errors';
@@ -39,3 +40,8 @@ export * from './invoices';
 
 // etapa 9: importação de extrato
 export * from './imports';
+
+// etapa 11: sugestões, comparação com o passado e simulação
+export * from './recurring';
+export * from './variation';
+export * from './simulation';

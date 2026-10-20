@@ -4,9 +4,12 @@ import { useQuery } from '@tanstack/react-query';
 import type {
   ByCategoryResponse,
   ByNatureResponse,
+  MonthCloseResponse,
   NetWorthResponse,
   SavingsRateResponse,
   SummaryResponse,
+  VariationBaseline,
+  VariationResponse,
 } from '@fina/contracts';
 import { api } from '@/lib/api-client';
 import { queryKeys } from '@/lib/query-keys';
@@ -37,6 +40,33 @@ export function useByNature(wsId: string, month: string) {
     queryKey: queryKeys.report(wsId, 'by-nature', { month }),
     queryFn: () =>
       api.get<ByNatureResponse>(`/workspaces/${wsId}/reports/by-nature?month=${month}`),
+  });
+}
+
+/**
+ * UC-138: o que mudou em relação ao passado.
+ *
+ * `placeholderData` mantendo o anterior é o que faz trocar de mês não piscar
+ * a lista inteira — e aqui isso importa mais que nas outras telas, porque a
+ * lista muda de TAMANHO entre meses e a tela saltaria.
+ */
+export function useVariation(wsId: string, month: string, baseline: VariationBaseline) {
+  return useQuery({
+    queryKey: queryKeys.report(wsId, 'variation', { month, baseline }),
+    queryFn: () =>
+      api.get<VariationResponse>(
+        `/workspaces/${wsId}/reports/variation?month=${month}&baseline=${baseline}`,
+      ),
+    placeholderData: (previous) => previous,
+  });
+}
+
+/** UC-139: o fecho do mês. */
+export function useMonthClose(wsId: string, month: string) {
+  return useQuery({
+    queryKey: queryKeys.report(wsId, 'close', { month }),
+    queryFn: () => api.get<MonthCloseResponse>(`/workspaces/${wsId}/reports/close?month=${month}`),
+    placeholderData: (previous) => previous,
   });
 }
 

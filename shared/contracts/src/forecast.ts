@@ -9,7 +9,7 @@
 
 import { z } from 'zod';
 import { ForecastScenario, SavingsPlanMode } from './enums';
-import { centsSchema, monthSchema, positiveCentsSchema, uuidSchema } from './common';
+import { centsSchema, isoDateSchema, monthSchema, positiveCentsSchema, uuidSchema } from './common';
 
 export const MAX_FORECAST_MONTHS = 24;
 
@@ -144,3 +144,91 @@ export const savingsStatusQuerySchema = z.object({
   from: monthSchema.optional(),
 });
 export type SavingsStatusQuery = z.infer<typeof savingsStatusQuerySchema>;
+
+// --------------------------------------------- simulação "e se" (etapa 11)
+
+/**
+ * A hipótese que se quer testar contra a previsão.
+ *
+ * NADA DISTO É GRAVADO. A hipótese viaja no corpo da requisição, é usada para
+ * calcular, e morre com a resposta — ver o topo de `simulation.ts` em
+ * @fina/domain para o motivo (um previsto "de teste" esquecido no banco
+ * passaria a contar na previsão de verdade e nos alertas).
+ *
+ * É por isso que o endpoint é `POST` sem criar nada, o que parece errado e
+ * não é: o que justifica o POST aqui é o tamanho e a forma do corpo, não a
+ * escrita. A requisição não leva `Idempotency-Key` porque não há o que
+ * duplicar.
+ */
+export const hypotheticalItemSchema = z.object({
+  label: z.string().min(1).max(120),
+  type: z.enum(['INCOME', 'EXPENSE']),
+  amountCents: positiveCentsSchema,
+  frequency: z.enum(['ONCE', 'WEEKLY', 'MONTHLY', 'YEARLY']),
+  startDate: isoDateSchema,
+  endDate: isoDateSchema.nullish(),
+});
+export type HypotheticalItemInput = z.infer<typeof hypotheticalItemSchema>;
+
+/** Uma compra parcelada hipotética: o caso que mais se simula. */
+export const hypotheticalPurchaseSchema = z.object({
+  label: z.string().min(1).max(120),
+  totalCents: positiveCentsSchema,
+  installments: z.number().int().min(2).max(48),
+  firstDate: isoDateSchema,
+});
+export type HypotheticalPurchaseInput = z.infer<typeof hypotheticalPurchaseSchema>;
+
+export const simulationInputSchema = z
+  .object({
+    scenario: forecastScenarioSchema.default('expected'),
+    months: z.number().int().min(1).max(MAX_FORECAST_MONTHS).default(12),
+    items: z.array(hypotheticalItemSchema).max(10).default([]),
+    purchases: z.array(hypotheticalPurchaseSchema).max(10).default([]),
+    /** `-20` simula perder um quinto da renda. Zero é "não mexer". */
+    incomeDeltaPercent: z.number().int().min(-100).max(500).default(0),
+  })
+  .refine(
+    (input) =>
+      input.items.length > 0 || input.purchases.length > 0 || input.incomeDeltaPercent !== 0,
+    {
+      // Sem hipótese nenhuma a resposta seria a previsão atual comparada com
+      // ela mesma: zero em toda linha. Recusar é melhor que devolver uma tela
+      // de zeros que parece defeito.
+      message: 'Informe ao menos uma hipótese para simular',
+      path: ['items'],
+    },
+  );
+export type SimulationInput = z.infer<typeof simulationInputSchema>;
+
+export const simulationMonthSchema = z.object({
+  month: monthSchema,
+  baselineClosingCents: centsSchema,
+  simulatedClosingCents: centsSchema,
+  /** Simulado − base. Negativo é o que a hipótese custa. */
+  deltaCents: centsSchema,
+});
+export type SimulationMonthDto = z.infer<typeof simulationMonthSchema>;
+
+export const simulationGoalImpactSchema = z.object({
+  goalId: uuidSchema,
+  goalName: z.string(),
+  baselineReachMonth: monthSchema.nullable(),
+  simulatedReachMonth: monthSchema.nullable(),
+  /** Meses de atraso; negativo antecipa. `null` = não dá para comparar. */
+  delayMonths: z.number().int().nullable(),
+  /** Fechava dentro da janela e deixou de fechar. */
+  lostInWindow: z.boolean(),
+});
+export type SimulationGoalImpactDto = z.infer<typeof simulationGoalImpactSchema>;
+
+export const simulationResponseSchema = z.object({
+  scenario: forecastScenarioSchema,
+  months: z.array(simulationMonthSchema),
+  firstNegativeBaseline: monthSchema.nullable(),
+  firstNegativeSimulated: monthSchema.nullable(),
+  /** O custo total da hipótese: quanto muda o caixa no fim da janela. */
+  endBalanceDeltaCents: centsSchema,
+  goals: z.array(simulationGoalImpactSchema),
+});
+export type SimulationResponse = z.infer<typeof simulationResponseSchema>;
