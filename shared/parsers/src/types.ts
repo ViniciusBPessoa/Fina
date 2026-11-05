@@ -45,6 +45,23 @@ export interface CsvColumnMapping {
   dateFormat?: string;
   /** `true` quando o arquivo usa vírgula como separador decimal. */
   decimalComma?: boolean;
+  /**
+   * Índice (entre as linhas não vazias) da linha que tem os nomes das colunas.
+   * Ausente, é detectado: extratos como o do Inter trazem conta, período e
+   * saldo em linhas ANTES do cabeçalho (etapa 12).
+   */
+  headerRow?: number;
+  /**
+   * Inverte o sinal: positivo vira saída. É o caso do extrato de CARTÃO, em
+   * que a compra vem positiva — sem isto, a fatura importada virava receita.
+   */
+  invertSign?: boolean;
+  /**
+   * Linhas cuja descrição casa com esta expressão (sem diferenciar maiúsculas)
+   * ficam de fora, com aviso. Ex.: "Pagamento recebido" no CSV da fatura do
+   * Nubank — o pagamento da fatura é transferência, não estorno.
+   */
+  skipPattern?: string;
 }
 
 export class ParseError extends Error {

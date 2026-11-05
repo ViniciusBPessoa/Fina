@@ -20,7 +20,8 @@ import { descriptionSchema } from './transactions';
 /** UC-107. Qual coluna do CSV é o quê, montado no preview do browser. */
 export const csvColumnMappingSchema = z.object({
   date: z.string().min(1),
-  amount: z.string().min(1),
+  /** Vazio quando entrada e saída vêm em colunas separadas (`credit`/`debit`). */
+  amount: z.string(),
   description: z.string().min(1),
   externalId: z.string().optional(),
   debit: z.string().optional(),
@@ -28,6 +29,10 @@ export const csvColumnMappingSchema = z.object({
   /** `DD/MM/YYYY` ou `MM/DD/YYYY`. Declarado, nunca deduzido. */
   dateFormat: z.string().optional(),
   decimalComma: z.boolean().optional(),
+  /** Etapa 12: ver `CsvColumnMapping` em `@fina/parsers`. */
+  headerRow: z.number().int().min(0).optional(),
+  invertSign: z.boolean().optional(),
+  skipPattern: z.string().max(200).optional(),
 });
 export type CsvColumnMappingInput = z.infer<typeof csvColumnMappingSchema>;
 

@@ -27,6 +27,7 @@ import {
   testCategoryRule,
   updateImportRows,
 } from '../src';
+import { detectBankFormat, previewCsv } from '@fina/parsers';
 import { anonCtx, closeDatabase, ctxFor, prisma, resetDatabase } from './setup';
 
 beforeEach(resetDatabase);
@@ -541,5 +542,61 @@ describe('listagem', () => {
     const { imports } = await listImports(prisma, s.workspaceId, { limit: 20 });
     expect(imports).toHaveLength(2);
     expect(imports[0]!.accountName).toBe('Conta corrente');
+  });
+});
+
+// ------------------------------------------------------------------ etapa 12
+
+describe('Etapa 12 — fatura do Nubank importada num cartão', () => {
+  it('as compras viram despesas DO CARTÃO, cada uma na fatura da sua data', async () => {
+    const s = await scenario();
+    const { id: cardId } = await createAccount(s.ctx, {
+      name: 'Cartão',
+      type: 'CREDIT_CARD',
+      initialBalanceCents: 0,
+      initialBalanceDate: '2026-01-01',
+      currency: 'BRL',
+      includeInTotal: true,
+      creditCard: {
+        closingDay: 10,
+        dueDay: 17,
+        limitCents: 500_000,
+        paymentAccountId: s.accountId,
+      },
+    });
+
+    const csv = [
+      'date,title,amount',
+      '2026-03-05,Ifood *Ifood,54.90',
+      '2026-03-12,Uber* Trip,23.10',
+      '2026-03-15,Pagamento recebido,-1520.33',
+    ].join('\n');
+    const { mapping } = detectBankFormat(previewCsv(csv).headers);
+
+    const { importId } = await createImportBatch(s.ctx, {
+      accountId: cardId,
+      source: 'CSV',
+      fileName: 'nubank.csv',
+      storagePath: 'imports/fake.csv',
+      columnMapping: JSON.stringify(mapping),
+    });
+    await processImportBatch(s.ctx, importId, csv);
+
+    const rows = await prisma.importRow.findMany({ where: { importBatchId: importId } });
+    // o pagamento da fatura ficou de fora, e nenhuma compra virou receita
+    expect(rows.map((r) => r.type)).toEqual(['EXPENSE', 'EXPENSE']);
+
+    await commitImport(s.ctx, importId);
+
+    const created = await prisma.transaction.findMany({
+      where: { accountId: cardId, importBatchId: importId },
+      include: { invoice: { select: { referenceMonth: true } } },
+      orderBy: { date: 'asc' },
+    });
+    // dia 5 cai na fatura de março (fecha dia 10); dia 12, na de abril
+    expect(created.map((t) => t.invoice?.referenceMonth.toISOString().slice(0, 7))).toEqual([
+      '2026-03',
+      '2026-04',
+    ]);
   });
 });

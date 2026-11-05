@@ -69,16 +69,28 @@ export function splitLine(line: string, separator: string): string[] {
  * separador; a consistência entre linhas é o que a distingue.
  */
 export function detectSeparator(lines: readonly string[]): string {
-  const sample = lines.slice(0, 20);
+  const sample = lines.slice(0, 30);
   let best = SEPARATORS[0] as string;
   let bestScore = -1;
 
   for (const candidate of SEPARATORS) {
     const counts = sample.map((line) => splitLine(line, candidate).length);
-    const columns = counts[0] ?? 1;
+    // A contagem que MAIS se repete, e não a da primeira linha: extratos com
+    // linhas de conta e período antes do cabeçalho (Inter) faziam a primeira
+    // linha decidir o separador sozinha, e decidia errado (etapa 12).
+    const frequency = new Map<number, number>();
+    for (const count of counts) frequency.set(count, (frequency.get(count) ?? 0) + 1);
+    let columns = 1;
+    let consistent = 0;
+    for (const [count, times] of frequency) {
+      if (count < 2) continue;
+      if (times > consistent || (times === consistent && count > columns)) {
+        columns = count;
+        consistent = times;
+      }
+    }
     if (columns < 2) continue;
 
-    const consistent = counts.filter((c) => c === columns).length;
     // Desempate por número de colunas: com duas opções igualmente
     // consistentes, a que separa mais é a que de fato separa.
     const score = consistent * 100 + columns;
@@ -91,7 +103,32 @@ export function detectSeparator(lines: readonly string[]): string {
   return best;
 }
 
-/** Linhas úteis: sem BOM, sem `\r`, sem linha vazia. */
+const HEADER_HINT = /^(data|date|dt)\b/;
+
+function normalizeHeader(header: string): string {
+  return header
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .replace(/\s+/g, ' ');
+}
+
+/**
+ * A linha que tem os nomes das colunas: a primeira, entre as quinze do
+ * começo, que tem o número de colunas do arquivo e uma coluna de data. Sem
+ * nenhuma assim, a primeira linha — o comportamento de sempre.
+ */
+export function detectHeaderRow(lines: readonly string[], separator: string): number {
+  const columns = splitLine(lines[Math.min(lines.length - 1, 15)] ?? '', separator).length;
+  for (let i = 0; i < Math.min(lines.length - 1, 15); i += 1) {
+    const fields = splitLine(lines[i]!, separator);
+    if (fields.length < 2 || fields.length < columns) continue;
+    if (fields.some((field) => HEADER_HINT.test(normalizeHeader(field)))) return i;
+  }
+  return 0;
+}
+
 function usefulLines(content: string): string[] {
   return content
     .replace(/^﻿/, '')
@@ -103,20 +140,24 @@ function usefulLines(content: string): string[] {
 export function previewCsv(
   content: string,
   maxRows = 20,
-): { headers: string[]; rows: string[][]; separator: string } {
+): { headers: string[]; rows: string[][]; separator: string; headerRow: number } {
   const lines = usefulLines(content);
   if (lines.length === 0) throw new ParseError('O arquivo está vazio');
 
   const separator = detectSeparator(lines);
-  const headers = splitLine(lines[0]!, separator);
+  const headerRow = detectHeaderRow(lines, separator);
+  const headers = splitLine(lines[headerRow]!, separator);
   if (headers.length < 2) {
     throw new ParseError('Não foi possível separar as colunas deste arquivo');
   }
 
   return {
     headers,
-    rows: lines.slice(1, maxRows + 1).map((line) => splitLine(line, separator)),
+    rows: lines
+      .slice(headerRow + 1, headerRow + maxRows + 1)
+      .map((line) => splitLine(line, separator)),
     separator,
+    headerRow,
   };
 }
 
@@ -158,7 +199,9 @@ export function parseCsv(content: string, mapping: CsvColumnMapping): ParseResul
   if (lines.length < 2) throw new ParseError('O arquivo não tem linhas para importar');
 
   const separator = detectSeparator(lines);
-  const headers = splitLine(lines[0]!, separator);
+  const headerRow = mapping.headerRow ?? detectHeaderRow(lines, separator);
+  const headers = splitLine(lines[headerRow] ?? '', separator);
+  const skip = mapping.skipPattern ? new RegExp(mapping.skipPattern, 'i') : null;
   const indexOf = (name: string | undefined): number =>
     name === undefined ? -1 : headers.findIndex((h) => h === name);
 
@@ -180,13 +223,18 @@ export function parseCsv(content: string, mapping: CsvColumnMapping): ParseResul
   const rows: ParsedRow[] = [];
   const warnings: string[] = [];
 
-  for (let i = 1; i < lines.length; i += 1) {
+  for (let i = headerRow + 1; i < lines.length; i += 1) {
     const fields = splitLine(lines[i]!, separator);
 
     try {
       const date = parseDate(fields[dateAt] ?? '', mapping.dateFormat);
       const description = (fields[descriptionAt] ?? '').trim();
-      const signed = amountFrom(fields, { amountAt, debitAt, creditAt });
+      if (skip?.test(description)) {
+        warnings.push(`Linha ${i + 1} ignorada: "${description}" fica de fora deste extrato`);
+        continue;
+      }
+      const raw = amountFrom(fields, { amountAt, debitAt, creditAt });
+      const signed = mapping.invertSign ? -raw : raw;
 
       if (signed === 0) {
         warnings.push(`Linha ${i + 1} ignorada: valor zero`);

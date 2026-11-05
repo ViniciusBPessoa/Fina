@@ -96,13 +96,19 @@ no NATS JetStream, com outbox transacional. Avaliação:
 - Ocultar valores (olho no topo, lembrado entre visitas).
 - Ações rápidas no Início: lançar, transferir, colar notificação, importar extrato, pagar fatura.
 - Colar notificação → lançamento pré-preenchido (parser puro em `shared/parsers`, com testes).
-- Modelos de extrato por banco (Nubank conta e cartão, Inter, C6, Itaú, Bradesco, Santander, Banco do Brasil, Caixa — CSV) e detecção automática pelo cabeçalho.
+- Modelos de extrato por banco reconhecidos pelo cabeçalho — Nubank (conta e fatura do cartão) e Inter —, e para os demais um palpite pelos nomes das colunas que entende entrada e saída em colunas separadas e nunca toma o saldo por valor. O cabeçalho é achado mesmo com linhas de conta e período antes dele.
+- Importar a fatura do cartão (a tela escondia os cartões; a confirmação já resolvia a fatura pela data).
 - Arrastar e soltar o arquivo na importação.
 - Configurações → Aparência (claro, escuro, sistema) e Privacidade (abrir com valores ocultos).
 
 **Propostas para depois (registradas, não feitas aqui):**
 
-- **Conciliação automática previsto × lançamento**: hoje, um aluguel importado do extrato não "realiza" o aluguel previsto, e a previsão conta os dois. O sistema deveria sugerir o vínculo quando conta, categoria, valor (±10%) e data (±5 dias) batem. É mudança de regra de negócio (etapa 4) e merece etapa própria.
+- **Conciliação do lançamento DIGITADO com o previsto**: a importação já faz
+  isso (UC-112 — a linha do extrato que bate com uma ocorrência prevista é
+  oferecida como confirmação dela), mas um aluguel lançado à mão, sem passar
+  por "confirmar" no Planejamento, não realiza o previsto, e a previsão conta
+  os dois. O formulário deveria oferecer o vínculo quando conta, categoria,
+  valor e data batem. Mexe na regra da etapa 4 e merece etapa própria.
 - **Estimativa variável com fallback** na mediana da categoria quando o item ainda não tem realização.
 - **Divisão de despesas** entre membros do espaço (quem pagou, quem deve).
 - **Calendário de contas** (mês em grade com vencimentos).
