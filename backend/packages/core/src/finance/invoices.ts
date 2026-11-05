@@ -129,7 +129,11 @@ function usageOf(chain: readonly ComputedInvoice[]): {
 
   for (const invoice of chain) {
     if (invoice.status === 'CLOSED') openInvoicesCents = invoice.remainingCents;
-    else unbilledCents += invoice.purchasesCents;
+    // Menos os pagamentos: pagar a fatura ANTES de ela fechar (o adiantamento
+    // que todo banco digital permite) libera limite na hora. Somando só as
+    // compras, o dinheiro adiantado sumia — e uma fatura que o cron ainda não
+    // fechou, mas já foi paga, aparecia inteira como limite usado.
+    else unbilledCents += invoice.purchasesCents - invoice.paymentsCents;
   }
 
   return { openInvoicesCents, unbilledCents: Math.max(0, unbilledCents) };

@@ -26,7 +26,7 @@ export function Stat({
   className,
 }: {
   label: string;
-  value: string;
+  value: React.ReactNode;
   hint?: React.ReactNode;
   tone?: Tone;
   /** Para `tone="auto"`: o valor é negativo? */
@@ -52,8 +52,8 @@ export function Stat({
       </div>
       <p
         className={cn(
-          'numeral mt-1.5 font-semibold',
-          size === 'lg' ? 'text-[2rem] leading-9' : 'text-[1.5rem] leading-8',
+          'numeral mt-1.5 font-bold',
+          size === 'lg' ? 'text-[2rem] leading-9' : 'text-[1.375rem] leading-8',
           color,
         )}
       >

@@ -106,14 +106,24 @@ export function Sheet({
         ref={panel}
         className={cn(
           'bg-card border-border shadow-overlay relative z-10 flex flex-col overflow-hidden',
-          side === 'right'
-            ? 'animate-slide-from-right ml-auto h-full w-full max-w-lg border-l'
-            : 'animate-slide-from-bottom mt-auto max-h-[90dvh] w-full rounded-t-2xl border-t',
+          // No celular todo painel é uma gaveta que sobe de baixo, ao alcance
+          // do polegar, como nos apps de banco. A lateral só existe a partir de
+          // `md`, onde há largura para a lista continuar visível atrás.
+          'animate-slide-from-bottom mt-auto max-h-[92dvh] w-full rounded-t-3xl border-t',
+          side === 'right' &&
+            'md:animate-slide-from-right md:mt-0 md:ml-auto md:h-full md:max-h-none md:max-w-lg md:rounded-none md:border-t-0 md:border-l',
         )}
       >
+        <span
+          aria-hidden
+          className={cn(
+            'bg-input mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full',
+            side === 'right' && 'md:hidden',
+          )}
+        />
         <header className="border-border flex items-start justify-between gap-4 border-b px-6 py-4">
           <div className="min-w-0">
-            <h2 className="text-base font-semibold tracking-tight">{title}</h2>
+            <h2 className="text-lg font-bold tracking-tight">{title}</h2>
             {description && (
               <p className="text-muted-foreground mt-0.5 text-sm leading-5">{description}</p>
             )}
@@ -121,7 +131,7 @@ export function Sheet({
           <button
             type="button"
             onClick={onClose}
-            className="text-muted-foreground hover:bg-accent hover:text-foreground -mr-1.5 rounded-md p-1.5 transition-colors"
+            className="text-muted-foreground hover:bg-accent hover:text-foreground bg-muted -mr-1.5 grid size-8 place-items-center rounded-full transition-colors"
             aria-label="Fechar"
           >
             <X className="size-4" />
@@ -137,7 +147,9 @@ export function Sheet({
         {/* O rodapé ganhou fundo próprio. Colado ao formulário, o botão de
             salvar se perdia como se fosse mais um campo. */}
         {footer && (
-          <footer className="border-border bg-muted/40 border-t px-6 py-4">{footer}</footer>
+          <footer className="border-border bg-card border-t px-6 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+            {footer}
+          </footer>
         )}
       </div>
     </div>

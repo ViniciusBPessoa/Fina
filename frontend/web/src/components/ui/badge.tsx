@@ -19,7 +19,7 @@ const tones: Record<Tone, string> = {
   // Entrou na etapa 4, para a ocorrência ADIADA: ela não é boa nem ruim, é um
   // estado de atenção, e pintá-la de verde ou vermelho daria juízo errado.
   warning: 'bg-warning-soft text-warning',
-  primary: 'bg-primary-soft text-primary',
+  primary: 'bg-primary-soft text-primary-ink',
 };
 
 /** Etiqueta pequena: status do lançamento, natureza da categoria, tag. */
@@ -31,7 +31,7 @@ export function Badge({
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap',
+        'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold whitespace-nowrap',
         tones[tone],
         className,
       )}

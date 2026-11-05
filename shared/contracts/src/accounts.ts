@@ -135,6 +135,12 @@ export const accountsResponseSchema = z.object({
     /** Soma das contas com `includeInTotal`; cartão entra negativo (UC-035). */
     netWorthCents: z.number().int(),
     projectedNetWorthCents: z.number().int(),
+    /**
+     * O mesmo total SEM os cartões: o dinheiro que está nas contas. É a base
+     * da previsão de caixa, e o número principal do Início (etapa 12).
+     */
+    cashCents: z.number().int(),
+    projectedCashCents: z.number().int(),
   }),
 });
 export type AccountsResponse = z.infer<typeof accountsResponseSchema>;

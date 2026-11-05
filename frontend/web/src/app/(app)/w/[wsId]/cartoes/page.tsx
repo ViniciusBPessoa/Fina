@@ -22,6 +22,7 @@ import { SITUATION_LABEL, SITUATION_TONE } from '@/features/credit-cards/labels'
 import { formatCents, formatDate, formatMonthLong } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
+import { Money } from '@/components/ui/money';
 export default function CardsPage() {
   const ws = useWorkspace();
   const cards = useCreditCards(ws.workspaceId);
@@ -103,7 +104,7 @@ function CardSummary({ card, wsId }: { card: CreditCard; wsId: string }) {
           <div
             className={cn(
               'h-full rounded-full',
-              card.percentUsed >= 100 ? 'bg-expense' : 'bg-primary',
+              card.percentUsed >= 100 ? 'bg-expense-vivid' : 'bg-primary',
             )}
             style={{ width: `${Math.min(100, card.percentUsed)}%` }}
           />
@@ -113,11 +114,15 @@ function CardSummary({ card, wsId }: { card: CreditCard; wsId: string }) {
       <dl className="border-border mt-4 space-y-2 border-t pt-4 text-sm">
         <div className="flex items-baseline justify-between">
           <dt className="text-muted-foreground">Faturas em aberto</dt>
-          <dd className="tabular-nums">{formatCents(card.openInvoicesCents)}</dd>
+          <dd className="tabular-nums">
+            <Money cents={card.openInvoicesCents} />
+          </dd>
         </div>
         <div className="flex items-baseline justify-between">
           <dt className="text-muted-foreground">Compras ainda não faturadas</dt>
-          <dd className="tabular-nums">{formatCents(card.unbilledCents)}</dd>
+          <dd className="tabular-nums">
+            <Money cents={card.unbilledCents} />
+          </dd>
         </div>
       </dl>
 
@@ -132,7 +137,7 @@ function CardSummary({ card, wsId }: { card: CreditCard; wsId: string }) {
             </Badge>
           </div>
           <p className="mt-1 text-lg font-medium tabular-nums">
-            {formatCents(invoice.totalDueCents)}
+            <Money cents={invoice.totalDueCents} />
           </p>
           <p className="text-muted-foreground text-xs">
             Fecha em {formatDate(invoice.closingDate)} · vence em {formatDate(invoice.dueDate)}

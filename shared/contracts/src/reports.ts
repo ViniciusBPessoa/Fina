@@ -72,6 +72,9 @@ export const summaryResponseSchema = z.object({
 
   netWorthCents: centsSchema,
   projectedNetWorthCents: centsSchema,
+  /** Saldo em contas, sem os cartões — a mesma base de `forecastMonths`. */
+  cashCents: centsSchema,
+  projectedCashCents: centsSchema,
 
   incomeCents: centsSchema,
   expenseCents: centsSchema,

@@ -11,6 +11,7 @@
 
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import {
+  listAccounts,
   bulkTransactions,
   categoryTree,
   closeInvoices,
@@ -100,6 +101,18 @@ const invoiceOf = async (s: Scenario, referenceMonth: string) => {
 };
 
 // ------------------------------------------------------------------- UC-060
+
+describe('Etapa 12 — saldo em contas (caixa) × patrimônio', () => {
+  it('o caixa ignora a dívida do cartão; o patrimônio a desconta', async () => {
+    const s = await scenario();
+    await comprar(s, '2026-02-05', 30_000);
+    await comprar(s, '2026-02-06', 12_000);
+
+    const { totals } = await listAccounts(prisma, s.workspaceId);
+    expect(totals.cashCents).toBe(5_000_000);
+    expect(totals.netWorthCents).toBe(5_000_000 - 42_000);
+  });
+});
 
 describe('UC-060 — a compra cai na fatura certa', () => {
   it('no dia do fechamento entra na fatura do mês; no dia seguinte, na próxima', async () => {
@@ -597,6 +610,24 @@ describe('UC-072 — limite disponível', () => {
     expect(card.unbilledCents).toBe(50_000);
     expect(card.usedCents).toBe(250_000);
     expect(card.availableCents).toBe(750_000);
+  });
+
+  it('pagar a fatura antes de ela fechar libera o limite na hora', async () => {
+    const s = await scenario();
+
+    await comprar(s, '2026-11-05', 300_000);
+    const aberta = await invoiceOf(s, '2026-11');
+    expect(aberta.status).toBe('OPEN');
+
+    await payInvoice(s.ctx, aberta.id, {
+      amountCents: 100_000,
+      date: '2026-11-06',
+      status: 'CLEARED',
+    });
+
+    const card = await getCreditCard(prisma, s.workspaceId, s.cardId);
+    expect(card.unbilledCents).toBe(200_000);
+    expect(card.availableCents).toBe(800_000);
   });
 
   it('a dívida carregada NÃO é contada duas vezes', async () => {

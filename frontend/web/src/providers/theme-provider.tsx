@@ -31,6 +31,9 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     const next = theme === 'system' ? systemTheme() : theme;
     setResolved(next);
     document.documentElement.classList.toggle('dark', next === 'dark');
+    // Sem isto os controles nativos (rolagem, seletor de data) ficavam claros
+    // sobre a tela escura.
+    document.documentElement.style.colorScheme = next;
   }, [theme]);
 
   // Acompanha a troca no sistema operacional enquanto o usuário está em 'system'
@@ -41,6 +44,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       const next = systemTheme();
       setResolved(next);
       document.documentElement.classList.toggle('dark', next === 'dark');
+      document.documentElement.style.colorScheme = next;
     };
     media.addEventListener('change', onChange);
     return () => media.removeEventListener('change', onChange);

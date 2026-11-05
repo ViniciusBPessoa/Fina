@@ -15,7 +15,7 @@ import { useState } from 'react';
 import { Check, CalendarClock, Pencil, RotateCcw, X } from 'lucide-react';
 import type { Occurrence } from '@fina/contracts';
 import { ApiError } from '@/lib/api-client';
-import { formatCents, formatDate } from '@/lib/format';
+import { formatDate } from '@/lib/format';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -24,6 +24,7 @@ import { MoneyInput } from '@/components/ui/money-input';
 import { Sheet } from '@/components/ui/sheet';
 import { useConfirmOccurrence, useUpsertOverrides } from '../api';
 
+import { Money } from '@/components/ui/money';
 type Mode = 'menu' | 'confirm' | 'adjust' | 'postpone';
 
 interface OccurrenceSheetProps {
@@ -63,7 +64,9 @@ export function OccurrenceSheet({ wsId, occurrences, onClose, canEdit }: Occurre
                 <span>{formatDate(occurrence.date)}</span>
                 <span className="flex items-center gap-2">
                   <StatusBadge occurrence={occurrence} />
-                  <span className="tabular-nums">{formatCents(occurrence.amountCents)}</span>
+                  <span className="tabular-nums">
+                    <Money cents={occurrence.amountCents} />
+                  </span>
                 </span>
               </button>
             </li>
@@ -157,7 +160,7 @@ function OccurrenceDetail({
         <div className="flex items-center justify-between gap-3 py-1">
           <dt className="text-muted-foreground">Previsto</dt>
           <dd className="tabular-nums">
-            {formatCents(occurrence.amountCents)}
+            <Money cents={occurrence.amountCents} />
             {occurrence.estimated && (
               <span className="text-muted-foreground ml-1 text-xs">estimado</span>
             )}
@@ -181,11 +184,13 @@ function OccurrenceDetail({
           <div className="flex items-center justify-between gap-3 py-1">
             <dt className="text-muted-foreground">Realizado</dt>
             <dd className="tabular-nums font-medium">
-              {formatCents(occurrence.realizedAmountCents)}
+              <Money cents={occurrence.realizedAmountCents} />
               {occurrence.realizedAmountCents !== occurrence.amountCents && (
                 <span className="text-muted-foreground ml-1 text-xs">
                   {occurrence.realizedAmountCents > occurrence.amountCents ? '+' : '−'}
-                  {formatCents(Math.abs(occurrence.realizedAmountCents - occurrence.amountCents))}
+                  <Money
+                    cents={Math.abs(occurrence.realizedAmountCents - occurrence.amountCents)}
+                  />
                 </span>
               )}
             </dd>

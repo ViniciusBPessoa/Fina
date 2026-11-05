@@ -27,9 +27,10 @@ import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
-import { formatCents, formatDayMonth, plural } from '@/lib/format';
+import { formatDayMonth, plural } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
+import { Money } from '@/components/ui/money';
 /** O que a pessoa mudou na grade e ainda não gravou. */
 interface Draft {
   selected?: boolean;
@@ -278,7 +279,7 @@ export default function ImportReviewPage() {
                           )}
                         >
                           {row.type === 'INCOME' ? '+ ' : '− '}
-                          {formatCents(row.amountCents)}
+                          <Money cents={row.amountCents} />
                         </td>
                       </tr>
                     );

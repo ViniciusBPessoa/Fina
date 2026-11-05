@@ -49,6 +49,7 @@ import { SkeletonRows } from '@/components/ui/skeleton';
 import { Stat } from '@/components/ui/stat';
 import { currentMonth, formatCents, formatMonthLong, plural } from '@/lib/format';
 
+import { Money } from '@/components/ui/money';
 /**
  * O texto de cada passo e para onde ele leva.
  *
@@ -278,11 +279,19 @@ function Verdict({ data, currency }: { data: MonthCloseResponse; currency: strin
       </div>
 
       <div className="grid gap-4 sm:grid-cols-3">
-        <Stat label="Entrou" value={formatCents(data.incomeCents, currency)} tone="income" />
-        <Stat label="Saiu" value={formatCents(data.expenseCents, currency)} tone="expense" />
+        <Stat
+          label="Entrou"
+          value={<Money cents={data.incomeCents} currency={currency} />}
+          tone="income"
+        />
+        <Stat
+          label="Saiu"
+          value={<Money cents={data.expenseCents} currency={currency} />}
+          tone="expense"
+        />
         <Stat
           label="Sobrou"
-          value={formatCents(leftoverCents, currency)}
+          value={<Money cents={leftoverCents} currency={currency} />}
           negative={leftoverCents < 0}
           hint={
             compared === null

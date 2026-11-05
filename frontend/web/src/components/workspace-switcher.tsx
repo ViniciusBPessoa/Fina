@@ -58,7 +58,7 @@ export function WorkspaceSwitcher() {
         aria-haspopup="menu"
         // Largura cheia porque agora ele mora no topo da barra lateral, e não
         // no cabeçalho: ali ele é o cabeçalho do espaço, não um item solto.
-        className="hover:bg-accent border-border flex w-full items-center justify-between gap-2 rounded-md border px-2.5 py-2 text-sm font-medium transition-colors"
+        className="flex w-full items-center justify-between gap-2 rounded-xl border border-current/15 px-3 py-2 text-sm font-semibold transition-colors hover:bg-current/5"
       >
         <span className="truncate">{current?.name ?? 'Escolher espaço'}</span>
         <ChevronsUpDown className="text-muted-foreground size-3.5 shrink-0" aria-hidden />
@@ -70,7 +70,7 @@ export function WorkspaceSwitcher() {
           <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} aria-hidden />
           <div
             role="menu"
-            className="border-border bg-card shadow-overlay animate-slide-up absolute left-0 z-20 mt-1.5 w-60 overflow-hidden rounded-xl border p-1.5"
+            className="border-border bg-card text-foreground shadow-overlay animate-slide-up absolute left-0 z-20 mt-1.5 w-64 overflow-hidden rounded-2xl border p-2"
           >
             <p className="eyebrow px-2.5 pt-1 pb-1.5">Espaços</p>
             {workspaces.map((ws) => (
@@ -83,8 +83,8 @@ export function WorkspaceSwitcher() {
                   router.push(`/w/${ws.id}`);
                 }}
                 className={cn(
-                  'hover:bg-accent flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-2 text-left text-sm transition-colors',
-                  ws.id === current?.id && 'text-primary font-medium',
+                  'hover:bg-accent flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left text-sm transition-colors',
+                  ws.id === current?.id && 'text-primary-ink font-semibold',
                 )}
               >
                 <span className="truncate">{ws.name}</span>

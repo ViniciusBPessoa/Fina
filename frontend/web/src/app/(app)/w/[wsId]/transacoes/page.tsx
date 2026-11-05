@@ -18,7 +18,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { parseAsString, useQueryStates } from 'nuqs';
-import { Copy, History, Plus, Receipt, Trash2 } from 'lucide-react';
+import { ClipboardPaste, Copy, History, Plus, Receipt, Trash2 } from 'lucide-react';
 import type { Transaction, TransactionStatus } from '@fina/contracts';
 import { useWorkspace } from '@/providers/workspace-provider';
 import { ApiError } from '@/lib/api-client';
@@ -45,12 +45,20 @@ import { TransactionFilters } from '@/features/transactions/components/transacti
 import { TransactionHistorySheet } from '@/features/transactions/components/transaction-history-sheet';
 import { TransactionSheet } from '@/features/transactions/components/transaction-sheet';
 import { TransactionTable } from '@/features/transactions/components/transaction-table';
+import {
+  PasteNotificationSheet,
+  type TransactionDraft,
+} from '@/features/transactions/components/paste-notification';
 import { useTransactionFilters } from '@/features/transactions/hooks/use-transaction-filters';
 
+import { Money } from '@/components/ui/money';
 export default function TransactionsPage() {
   const ws = useWorkspace();
   const filters = useTransactionFilters();
-  const [{ novo }, setNovo] = useQueryStates({ novo: parseAsString }, { history: 'replace' });
+  const [{ novo, tipo, colar }, setNovo] = useQueryStates(
+    { novo: parseAsString, tipo: parseAsString, colar: parseAsString },
+    { history: 'replace' },
+  );
 
   const accounts = useAccounts(ws.workspaceId, true);
   const categories = useCategories(ws.workspaceId);
@@ -64,6 +72,8 @@ export default function TransactionsPage() {
   const [error, setError] = useState<string | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [editing, setEditing] = useState<Transaction | null>(null);
+  const [draft, setDraft] = useState<TransactionDraft | undefined>(undefined);
+  const [pasteOpen, setPasteOpen] = useState(false);
   const [menuFor, setMenuFor] = useState<Transaction | null>(null);
   const [historyFor, setHistoryFor] = useState<Transaction | null>(null);
   const [deleting, setDeleting] = useState<Transaction | null>(null);
@@ -72,11 +82,15 @@ export default function TransactionsPage() {
   const report = (err: unknown) =>
     setError(err instanceof ApiError ? err.message : 'Algo deu errado.');
 
-  const openNew = useCallback(() => {
-    if (!ws.canEdit) return;
-    setEditing(null);
-    setSheetOpen(true);
-  }, [ws.canEdit]);
+  const openNew = useCallback(
+    (initial?: TransactionDraft) => {
+      if (!ws.canEdit) return;
+      setEditing(null);
+      setDraft(initial);
+      setSheetOpen(true);
+    },
+    [ws.canEdit],
+  );
 
   /**
    * `?novo=1` abre o formulário.
@@ -92,10 +106,16 @@ export default function TransactionsPage() {
    * URL que as pessoas compartilham.
    */
   useEffect(() => {
-    if (!novo) return;
-    void setNovo({ novo: null });
-    openNew();
-  }, [novo, setNovo, openNew]);
+    if (novo) {
+      // `?tipo=TRANSFER` vem do atalho "Transferir" (etapa 12).
+      const type = tipo === 'TRANSFER' || tipo === 'INCOME' ? tipo : undefined;
+      void setNovo({ novo: null, tipo: null });
+      openNew(type ? { type } : undefined);
+    } else if (colar) {
+      void setNovo({ colar: null });
+      if (ws.canEdit) setPasteOpen(true);
+    }
+  }, [novo, tipo, colar, setNovo, openNew, ws.canEdit]);
 
   // Atalho `N`. Ignorado enquanto o foco está num campo — senão digitar "novo"
   // numa busca abriria o painel no meio da palavra.
@@ -133,21 +153,35 @@ export default function TransactionsPage() {
   return (
     <div className="space-y-5">
       <PageHeader
-        title="Lançamentos"
+        title="Extrato"
         description={
           <>
-            O que entrou e o que saiu. Aperte{' '}
-            <kbd className="border-border bg-muted rounded border px-1 py-0.5 font-mono text-[0.6875rem]">
-              N
-            </kbd>{' '}
-            para lançar.
+            Tudo o que entrou e saiu.{' '}
+            <span className="hidden md:inline">
+              Aperte{' '}
+              <kbd className="border-border bg-muted rounded border px-1 py-0.5 font-mono text-[0.6875rem]">
+                N
+              </kbd>{' '}
+              para lançar.
+            </span>
           </>
         }
         actions={
-          <Button onClick={openNew} disabled={!ws.canEdit}>
-            <Plus aria-hidden />
-            Novo lançamento
-          </Button>
+          <>
+            <Button
+              variant="outline"
+              onClick={() => setPasteOpen(true)}
+              disabled={!ws.canEdit}
+              className="hidden sm:inline-flex"
+            >
+              <ClipboardPaste aria-hidden />
+              Colar notificação
+            </Button>
+            <Button onClick={() => openNew()} disabled={!ws.canEdit}>
+              <Plus aria-hidden />
+              Novo lançamento
+            </Button>
+          </>
         }
       />
 
@@ -166,21 +200,21 @@ export default function TransactionsPage() {
             <div className="p-4">
               <Stat
                 label="Entradas"
-                value={formatCents(summary.incomeCents, ws.currency)}
+                value={<Money cents={summary.incomeCents} currency={ws.currency} />}
                 tone="income"
               />
             </div>
             <div className="p-4">
               <Stat
                 label="Saídas"
-                value={formatCents(summary.expenseCents, ws.currency)}
+                value={<Money cents={summary.expenseCents} currency={ws.currency} />}
                 tone="expense"
               />
             </div>
             <div className="p-4">
               <Stat
                 label="Saldo do período"
-                value={formatCents(summary.netCents, ws.currency)}
+                value={<Money cents={summary.netCents} currency={ws.currency} />}
                 tone={summary.netCents < 0 ? 'expense' : 'income'}
               />
             </div>
@@ -234,7 +268,7 @@ export default function TransactionsPage() {
                 </Button>
               ) : (
                 ws.canEdit && (
-                  <Button onClick={openNew}>
+                  <Button onClick={() => openNew()}>
                     <Plus className="size-4" />
                     Lançar
                   </Button>
@@ -250,6 +284,7 @@ export default function TransactionsPage() {
           transactions={transactions}
           currency={ws.currency}
           canEdit={ws.canEdit}
+          grouped={filters.state.sort.startsWith('date')}
           selected={selected}
           onToggleSelect={(id) =>
             setSelected((current) => {
@@ -284,6 +319,20 @@ export default function TransactionsPage() {
         />
       )}
 
+      {filters.endsToday && list.data && (
+        <p className="text-muted-foreground text-center text-sm">
+          O extrato vai até hoje.{' '}
+          <button
+            type="button"
+            onClick={() => filters.setFilter({ futuros: '1' })}
+            className="text-primary-ink font-semibold hover:underline"
+          >
+            Mostrar também os lançamentos futuros
+          </button>
+          , como as próximas parcelas do cartão.
+        </p>
+      )}
+
       {meta && meta.totalPages > 1 && (
         <div className="flex items-center justify-between text-sm">
           <Button
@@ -310,16 +359,27 @@ export default function TransactionsPage() {
 
       {sheetOpen && (
         <TransactionSheet
-          key={editing?.id ?? 'novo'}
+          key={editing?.id ?? `novo-${draft?.description ?? ''}-${draft?.type ?? ''}`}
           wsId={ws.workspaceId}
           open={sheetOpen}
           onClose={() => setSheetOpen(false)}
           transaction={editing}
+          draft={editing ? undefined : draft}
           accounts={accounts.data?.accounts ?? []}
           categories={categories.data ?? []}
           tags={tags.data ?? []}
         />
       )}
+
+      <PasteNotificationSheet
+        open={pasteOpen}
+        onClose={() => setPasteOpen(false)}
+        accounts={accounts.data?.accounts ?? []}
+        onContinue={(next) => {
+          setPasteOpen(false);
+          openNew(next);
+        }}
+      />
 
       {menuFor && (
         <Dialog open onClose={() => setMenuFor(null)} title={menuFor.description}>

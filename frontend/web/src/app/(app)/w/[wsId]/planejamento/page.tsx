@@ -51,6 +51,7 @@ import {
 import { GridLegend, PlannedGrid } from '@/features/planned/components/planned-grid';
 import { PlannedItemSheet } from '@/features/planned/components/planned-item-sheet';
 
+import { Money } from '@/components/ui/money';
 /** Seis colunas: um semestre cabe na tela e ainda dá contexto suficiente. */
 const MONTHS_VISIBLE = 6;
 
@@ -199,13 +200,19 @@ export default function PlanningPage() {
               <Card>
                 <CardDescription>Ainda vai entrar</CardDescription>
                 <CardTitle className="text-income mt-1 tabular-nums">
-                  {formatCents(occurrences.data.totals.plannedIncomeCents, ws.currency)}
+                  <Money
+                    cents={occurrences.data.totals.plannedIncomeCents}
+                    currency={ws.currency}
+                  />
                 </CardTitle>
               </Card>
               <Card>
                 <CardDescription>Ainda vai sair</CardDescription>
                 <CardTitle className="text-expense mt-1 tabular-nums">
-                  {formatCents(occurrences.data.totals.plannedExpenseCents, ws.currency)}
+                  <Money
+                    cents={occurrences.data.totals.plannedExpenseCents}
+                    currency={ws.currency}
+                  />
                 </CardTitle>
               </Card>
               <Card>
@@ -291,7 +298,7 @@ export default function PlanningPage() {
                           </span>
                         </td>
                         <td className="px-3 py-2 text-right tabular-nums">
-                          {formatCents(row.plannedCents, ws.currency)}
+                          <Money cents={row.plannedCents} currency={ws.currency} />
                         </td>
                         <td className="px-3 py-2 text-right tabular-nums">
                           {row.realized > 0 ? formatCents(row.actualCents, ws.currency) : '—'}
@@ -306,10 +313,7 @@ export default function PlanningPage() {
                             ? '—'
                             : row.differenceCents === 0
                               ? 'no previsto'
-                              : `${row.differenceCents > 0 ? '+' : '−'}${formatCents(
-                                  Math.abs(row.differenceCents),
-                                  ws.currency,
-                                )}`}
+                              : `${row.differenceCents > 0 ? '+' : '−'}${formatCents(Math.abs(row.differenceCents), ws.currency)}`}
                         </td>
                         <td className="text-muted-foreground px-3 py-2 text-right tabular-nums">
                           {row.pending > 0 ? formatCents(row.pendingCents, ws.currency) : '—'}
@@ -324,31 +328,49 @@ export default function PlanningPage() {
                     <tr>
                       <th className="px-3 py-2 text-left font-medium">Entradas</th>
                       <td className="px-3 py-2 text-right tabular-nums">
-                        {formatCents(comparison.data.totals.plannedIncomeCents, ws.currency)}
+                        <Money
+                          cents={comparison.data.totals.plannedIncomeCents}
+                          currency={ws.currency}
+                        />
                       </td>
                       <td className="px-3 py-2 text-right tabular-nums">
-                        {formatCents(comparison.data.totals.actualIncomeCents, ws.currency)}
+                        <Money
+                          cents={comparison.data.totals.actualIncomeCents}
+                          currency={ws.currency}
+                        />
                       </td>
                       {/* A diferença fica vazia no rodapé: somar diferenças de
                           linhas que ainda têm pendência daria um número que não
                           significa nada. O pendente vai na coluna dele. */}
                       <td />
                       <td className="px-3 py-2 text-right tabular-nums">
-                        {formatCents(comparison.data.totals.pendingIncomeCents, ws.currency)}
+                        <Money
+                          cents={comparison.data.totals.pendingIncomeCents}
+                          currency={ws.currency}
+                        />
                       </td>
                       <td />
                     </tr>
                     <tr className="border-border border-t">
                       <th className="px-3 py-2 text-left font-medium">Saídas</th>
                       <td className="px-3 py-2 text-right tabular-nums">
-                        {formatCents(comparison.data.totals.plannedExpenseCents, ws.currency)}
+                        <Money
+                          cents={comparison.data.totals.plannedExpenseCents}
+                          currency={ws.currency}
+                        />
                       </td>
                       <td className="px-3 py-2 text-right tabular-nums">
-                        {formatCents(comparison.data.totals.actualExpenseCents, ws.currency)}
+                        <Money
+                          cents={comparison.data.totals.actualExpenseCents}
+                          currency={ws.currency}
+                        />
                       </td>
                       <td />
                       <td className="px-3 py-2 text-right tabular-nums">
-                        {formatCents(comparison.data.totals.pendingExpenseCents, ws.currency)}
+                        <Money
+                          cents={comparison.data.totals.pendingExpenseCents}
+                          currency={ws.currency}
+                        />
                       </td>
                       <td />
                     </tr>
@@ -381,10 +403,7 @@ export default function PlanningPage() {
                   <div className="text-right">
                     <p className="font-semibold tabular-nums">
                       {item.amountMode === 'RANGE'
-                        ? `${formatCents(item.minCents ?? 0, ws.currency)} – ${formatCents(
-                            item.maxCents ?? 0,
-                            ws.currency,
-                          )}`
+                        ? `${formatCents(item.minCents ?? 0, ws.currency)} – ${formatCents(item.maxCents ?? 0, ws.currency)}`
                         : formatCents(item.amountCents ?? 0, ws.currency)}
                     </p>
                     <Badge tone={item.type === 'INCOME' ? 'income' : 'expense'}>

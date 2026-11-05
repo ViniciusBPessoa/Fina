@@ -1,52 +1,58 @@
 'use client';
 
 /**
- * UC-117 — o painel.
+ * UC-117 — o Início.
  *
- * Uma chamada só (`reports/summary`) traz tudo. Dez requisições fariam a tela
- * aparecer em pedaços e repetiriam a mesma expansão de ocorrências no
- * servidor dez vezes.
+ * ETAPA 12 (repaginação, no formato dos apps de banco). A ordem é a das
+ * perguntas de quem abre o app:
  *
- * A ordem dos blocos é a das perguntas, não a da arquitetura: quanto eu tenho,
- * como foi o mês, o que ainda vem, onde o dinheiro foi, e o que eu prometi
- * para mim mesmo.
+ *   1. quanto eu tenho?            → o cabeçalho com o saldo em contas
+ *   2. o que eu quero fazer agora? → a fileira de atalhos redondos
+ *   3. tem algo me esperando?      → "Para você" (só aparece quando tem)
+ *   4. e o cartão?                 → fatura atual e limite
+ *   5. como vai o mês?             → entrou × saiu × previsto, e onde foi
+ *   6. o que ainda vem?            → previstos do mês, próximos meses
  *
- * REDESENHO: eram dez cartões de peso idêntico empilhados, e a tela não tinha
- * primeiro lugar nenhum — o patrimônio, que é a resposta à pergunta que faz a
- * pessoa abrir o aplicativo, estava do mesmo tamanho que o rodapé "4 categorias
- * com gasto no período". Agora os quatro números do mês estão juntos num bloco
- * de abertura, com o patrimônio maior que os outros três, e o resto vem depois
- * em pares. Nenhum dado saiu da tela; o que mudou foi a ordem de leitura.
+ * O que saiu daqui: "fixo e escolha" e "essencial × não essencial" foram
+ * para Relatórios — são análise, e o Início é para o dia a dia. O plano de
+ * poupança virou uma linha dentro do bloco de metas.
+ *
+ * Uma chamada só (`reports/summary`) traz quase tudo. Cartões, sugestões e
+ * fecho do mês vêm das próprias rotas porque já existem e já têm cache.
  */
 
 import Link from 'next/link';
 import { parseAsString, useQueryStates } from 'nuqs';
-import { TrendingDown } from 'lucide-react';
-import { useWorkspace } from '@/providers/workspace-provider';
+import { useMe } from '@/features/auth/api';
+import { CardStrip } from '@/features/home/card-strip';
+import { HomeHero } from '@/features/home/home-hero';
+import { Nudges } from '@/features/home/nudges';
+import { QuickActions } from '@/features/home/quick-actions';
+import { RecentTransactions } from '@/features/home/recent-transactions';
 import { useSummary } from '@/features/reports/api';
 import { CategoryBars } from '@/features/reports/category-bars';
-import { Alert } from '@/components/ui/alert';
+import { useWorkspace } from '@/providers/workspace-provider';
 import { Badge } from '@/components/ui/badge';
+import { CategoryAvatar } from '@/components/ui/category-avatar';
 import { Card, CardDescription, CardHeader, CardTitle, cardLinkClass } from '@/components/ui/card';
+import { Money } from '@/components/ui/money';
 import { MonthNav } from '@/components/ui/month-nav';
-import { PageHeader } from '@/components/ui/page-header';
 import { Progress } from '@/components/ui/progress';
-import { Skeleton, SkeletonRows, SkeletonStat } from '@/components/ui/skeleton';
-import { Stat } from '@/components/ui/stat';
-import {
-  NATURE_LABEL,
-  currentMonth,
-  formatCents,
-  formatDate,
-  formatDayMonth,
-  formatMonthLong,
-  formatMonthShort,
-  plural,
-} from '@/lib/format';
+import { SkeletonRows } from '@/components/ui/skeleton';
+import { currentMonth, firstName, formatDayMonth, formatMonthShort } from '@/lib/format';
 import { cn } from '@/lib/utils';
+import type { SummaryResponse } from '@fina/contracts';
 
-export default function DashboardPage() {
+function greeting(name: string | undefined): string {
+  const hour = new Date().getHours();
+  const hello =
+    hour < 5 ? 'Boa noite' : hour < 12 ? 'Bom dia' : hour < 18 ? 'Boa tarde' : 'Boa noite';
+  return name ? `${hello}, ${firstName(name)}` : hello;
+}
+
+export default function HomePage() {
   const ws = useWorkspace();
+  const me = useMe();
   const [{ mes }, setState] = useQueryStates(
     { mes: parseAsString.withDefault(currentMonth()) },
     { history: 'replace' },
@@ -54,453 +60,483 @@ export default function DashboardPage() {
 
   const summary = useSummary(ws.workspaceId, mes);
   const data = summary.data;
-
   const base = `/w/${ws.workspaceId}`;
+  const atual = currentMonth();
 
   return (
-    <div className="space-y-5">
-      <PageHeader
-        title={ws.name}
-        description={data ? formatMonthLong(data.month) : 'Carregando…'}
-        actions={<MonthNav month={mes} onChange={(m) => void setState({ mes: m })} />}
+    <div className="space-y-6">
+      <HomeHero
+        greeting={greeting(me.data?.user.name)}
+        accountsHref={`${base}/contas`}
+        data={
+          data && {
+            month: data.month,
+            cashCents: data.cashCents,
+            monthEndCashCents:
+              data.forecastMonths.find((m) => m.month === atual)?.closingBalanceCents ?? null,
+            netWorthCents: data.netWorthCents,
+            incomeCents: data.incomeCents,
+            expenseCents: data.expenseCents,
+            leftoverCents: data.leftoverCents,
+          }
+        }
       />
 
-      {summary.isPending && (
+      <QuickActions base={base} />
+
+      <div className="grid items-start gap-5 lg:grid-cols-3">
+        {/* ---------------------------------------------- coluna principal */}
+        <div className="min-w-0 space-y-5 lg:col-span-2">
+          <Nudges
+            wsId={ws.workspaceId}
+            base={base}
+            firstNegativeMonth={data?.firstNegativeMonth ?? null}
+          />
+
+          {/* No celular o cartão vem logo aqui; no desktop ele mora na coluna
+              da direita. A mesma consulta, em cache: renderizar duas vezes não
+              busca duas vezes. */}
+          <div className="lg:hidden">
+            <CardStrip wsId={ws.workspaceId} base={base} />
+          </div>
+
+          <MonthCard
+            month={mes}
+            onMonthChange={(m) => void setState({ mes: m })}
+            data={data}
+            reportsHref={`${base}/relatorios?mes=${mes}`}
+          />
+
+          {data && (
+            <UpcomingMonths months={data.forecastMonths} forecastHref={`${base}/previsao`} />
+          )}
+
+          <RecentTransactions wsId={ws.workspaceId} base={base} />
+        </div>
+
+        {/* ------------------------------------------------- coluna lateral */}
+        <div className="min-w-0 space-y-5">
+          <div className="hidden lg:block">
+            <CardStrip wsId={ws.workspaceId} base={base} />
+          </div>
+
+          <StillToCome data={data} planningHref={`${base}/planejamento`} />
+          <Budgets data={data} budgetsHref={`${base}/orcamentos`} />
+          <Goals data={data} goalsHref={`${base}/metas`} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ------------------------------------------------------------------ o mês
+
+/**
+ * O mês: quanto entrou e saiu contra o que estava previsto, e para onde foi.
+ *
+ * Cada linha é uma barra de "realizado de previsto": o trilho é o previsto e
+ * o preenchimento, o realizado. Passou do previsto, a barra enche e o número
+ * conta o resto — esconder o estouro seria mentir por arredondamento.
+ */
+function MonthCard({
+  month,
+  onMonthChange,
+  data,
+  reportsHref,
+}: {
+  month: string;
+  onMonthChange: (month: string) => void;
+  data?: SummaryResponse;
+  reportsHref: string;
+}) {
+  return (
+    <Card>
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <CardTitle className="text-lg">Resumo do mês</CardTitle>
+        <MonthNav month={month} onChange={onMonthChange} />
+      </div>
+
+      {!data ? (
+        <SkeletonRows rows={4} />
+      ) : (
         <>
-          <p className="sr-only" role="status">
-            Montando o painel…
-          </p>
-          <Card>
-            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-              {[0, 1, 2, 3].map((i) => (
-                <SkeletonStat key={i} />
-              ))}
+          <div className="grid gap-5 sm:grid-cols-2">
+            <PlannedVsActual
+              label="Entrou"
+              actualCents={data.incomeCents}
+              plannedCents={data.plannedIncomeCents}
+              tone="income"
+            />
+            <PlannedVsActual
+              label="Saiu"
+              actualCents={data.expenseCents}
+              plannedCents={data.plannedExpenseCents}
+              tone="expense"
+            />
+          </div>
+
+          <SpentSentence incomeCents={data.incomeCents} expenseCents={data.expenseCents} />
+
+          <div className="border-border mt-5 border-t pt-5">
+            <div className="mb-4 flex items-center justify-between gap-3">
+              <h3 className="text-[0.9375rem] font-bold">Para onde foi</h3>
+              <Link href={reportsHref} className={cardLinkClass}>
+                Relatórios
+              </Link>
             </div>
-          </Card>
-          <div className="grid gap-4 lg:grid-cols-3">
-            <Card className="lg:col-span-2">
-              <Skeleton className="mb-4 h-5 w-32" />
-              <SkeletonRows rows={5} />
-            </Card>
-            <Card>
-              <Skeleton className="mb-4 h-5 w-28" />
-              <SkeletonRows rows={4} />
-            </Card>
+            <CategoryBars slices={data.byCategory} totalCents={data.expenseCents} limit={5} />
           </div>
         </>
       )}
+    </Card>
+  );
+}
 
-      {data && (
+function PlannedVsActual({
+  label,
+  actualCents,
+  plannedCents,
+  tone,
+}: {
+  label: string;
+  actualCents: number;
+  plannedCents: number;
+  tone: 'income' | 'expense';
+}) {
+  const percent = plannedCents > 0 ? Math.round((actualCents * 100) / plannedCents) : 0;
+  return (
+    <div>
+      <p className="text-muted-foreground text-[0.8125rem] font-medium">{label}</p>
+      <p
+        className={cn(
+          'numeral mt-0.5 text-2xl font-extrabold',
+          tone === 'income' ? 'text-income' : 'text-expense',
+        )}
+      >
+        <Money cents={actualCents} />
+      </p>
+      {plannedCents > 0 ? (
         <>
-          {data.firstNegativeMonth && (
-            <Alert tone="error" icon={false}>
-              <span className="flex items-start gap-2.5">
-                <TrendingDown className="mt-0.5 size-4 shrink-0" aria-hidden />
-                <span>
-                  Seu saldo previsto fica negativo em{' '}
-                  <strong>{formatMonthLong(data.firstNegativeMonth)}</strong>.{' '}
-                  <Link href={`${base}/previsao`} className="font-medium underline">
-                    Ver a previsão
-                  </Link>
-                  .
-                </span>
-              </span>
-            </Alert>
-          )}
-
-          {/* ------------------------------------------ os quatro do mês */}
-          <Card flush>
-            {/* `divide-x` só a partir de `lg`: em duas colunas os traços
-                verticais cortariam a segunda linha no lugar errado, e no
-                celular, empilhado, a divisão é horizontal. */}
-            <div className="divide-border grid divide-y sm:grid-cols-2 lg:grid-cols-4 lg:divide-x lg:divide-y-0">
-              <div className="p-5">
-                <Stat
-                  label="Patrimônio"
-                  value={formatCents(data.netWorthCents)}
-                  size="lg"
-                  tone="auto"
-                  negative={data.netWorthCents < 0}
-                  hint={`Projetado ${formatCents(data.projectedNetWorthCents)}`}
-                />
-              </div>
-              <div className="p-5">
-                <Stat
-                  label="Entrou no mês"
-                  value={formatCents(data.incomeCents)}
-                  tone="income"
-                  hint={`Previsto ${formatCents(data.plannedIncomeCents)}`}
-                />
-              </div>
-              <div className="p-5">
-                <Stat
-                  label="Saiu no mês"
-                  value={formatCents(data.expenseCents)}
-                  tone="expense"
-                  hint={`Previsto ${formatCents(data.plannedExpenseCents)}`}
-                />
-              </div>
-              <div className="p-5">
-                <Stat
-                  label="Sobrou no mês"
-                  value={formatCents(data.leftoverCents)}
-                  tone={data.leftoverCents < 0 ? 'expense' : 'income'}
-                  /* O recorte real, e não "setembro": com `monthStartDay`
-                     diferente de 1 ele não coincide com o mês do calendário, e
-                     esta é a única pista que o usuário tem disso. */
-                  hint={`${formatDate(data.period.from)} a ${formatDate(data.period.to)}`}
-                />
-              </div>
-            </div>
-
-            <InOutBar incomeCents={data.incomeCents} expenseCents={data.expenseCents} />
-          </Card>
-
-          <div className="grid items-start gap-4 lg:grid-cols-3">
-            {/* ------------------------------------------- onde o dinheiro foi */}
-            <Card className="lg:col-span-2">
-              <CardHeader
-                action={
-                  <Link href={`${base}/relatorios`} className={cardLinkClass}>
-                    Ver tudo
-                  </Link>
-                }
-              >
-                <CardTitle>Para onde foi</CardTitle>
-              </CardHeader>
-              <CategoryBars slices={data.byCategory} totalCents={data.expenseCents} limit={6} />
-            </Card>
-
-            {/* ------------------------------------------- fixas × variáveis */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Fixo e escolha</CardTitle>
-                <CardDescription className="mt-0.5">
-                  O que já estava contratado e o que foi decisão sua.
-                </CardDescription>
-              </CardHeader>
-
-              <dl className="space-y-2.5 text-sm">
-                {data.byNature.map((n) => (
-                  <div
-                    key={n.nature ?? 'sem'}
-                    className="flex items-baseline justify-between gap-2"
-                  >
-                    <dt className="truncate">
-                      {n.nature ? NATURE_LABEL[n.nature] : 'Sem classificação'}
-                    </dt>
-                    <dd className="shrink-0 tabular-nums">
-                      {formatCents(n.amountCents)}
-                      <span className="text-muted-foreground ml-2">{n.percent}%</span>
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-
-              <div className="border-border mt-4 space-y-2.5 border-t pt-4 text-sm">
-                <div className="flex items-baseline justify-between">
-                  <span>Essencial</span>
-                  <span className="tabular-nums">{formatCents(data.essentialCents)}</span>
-                </div>
-                <div className="flex items-baseline justify-between">
-                  <span className="text-muted-foreground">Não essencial</span>
-                  <span className="tabular-nums">{formatCents(data.nonEssentialCents)}</span>
-                </div>
-              </div>
-            </Card>
-          </div>
-
-          <div className="grid items-start gap-4 lg:grid-cols-2">
-            {/* --------------------------------------------- o que ainda vem */}
-            <Card>
-              <CardHeader
-                action={
-                  <Link href={`${base}/planejamento`} className={cardLinkClass}>
-                    Planejamento
-                  </Link>
-                }
-              >
-                <CardTitle>Ainda vem neste mês</CardTitle>
-              </CardHeader>
-
-              {data.upcoming.length === 0 ? (
-                <p className="text-muted-foreground text-sm">
-                  Nada pendente no período. Tudo que estava previsto já foi confirmado.
-                </p>
-              ) : (
-                <ul className="-mx-2 text-sm">
-                  {data.upcoming.map((item) => (
-                    <li
-                      key={`${item.plannedItemId}-${item.date}`}
-                      className="flex items-baseline justify-between gap-3 rounded-md px-2 py-1.5"
-                    >
-                      <span className="min-w-0 truncate">
-                        <span className="text-muted-foreground mr-2.5 tabular-nums">
-                          {formatDayMonth(item.date)}
-                        </span>
-                        {item.name}
-                      </span>
-                      <span
-                        className={cn(
-                          'shrink-0 tabular-nums',
-                          item.type === 'INCOME' ? 'text-income' : 'text-expense',
-                        )}
-                      >
-                        {formatCents(item.amountCents)}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </Card>
-
-            {/* ------------------------------------------------- orçamentos */}
-            <Card>
-              <CardHeader
-                action={
-                  <Link href={`${base}/orcamentos`} className={cardLinkClass}>
-                    Ajustar
-                  </Link>
-                }
-              >
-                <CardTitle>Orçamentos</CardTitle>
-              </CardHeader>
-
-              {data.budgets.length === 0 ? (
-                <p className="text-muted-foreground text-sm">
-                  Nenhum limite definido. Defina um e o Fina avisa antes de estourar.
-                </p>
-              ) : (
-                <ul className="space-y-3.5 text-sm">
-                  {data.budgets.slice(0, 5).map((b) => (
-                    <li key={b.id}>
-                      <div className="mb-1.5 flex items-baseline justify-between gap-2">
-                        <span className="truncate">{b.categoryName}</span>
-                        <span className="text-muted-foreground shrink-0 tabular-nums">
-                          <span className="text-foreground">{formatCents(b.spentCents)}</span> /{' '}
-                          {formatCents(b.limitCents)}
-                          {b.percent >= 80 && (
-                            <Badge tone={b.percent >= 100 ? 'expense' : 'warning'} className="ml-2">
-                              {b.percent}%
-                            </Badge>
-                          )}
-                        </span>
-                      </div>
-                      <Progress percent={b.percent} tone="budget" label={b.categoryName} />
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </Card>
-          </div>
-
-          <div className="grid items-start gap-4 lg:grid-cols-2">
-            {/* ------------------------------------------------------ metas */}
-            <Card>
-              <CardHeader
-                action={
-                  <Link href={`${base}/metas`} className={cardLinkClass}>
-                    Ver todas
-                  </Link>
-                }
-              >
-                <CardTitle>Metas</CardTitle>
-              </CardHeader>
-
-              {data.goals.length === 0 ? (
-                <p className="text-muted-foreground text-sm">Nenhuma meta aberta no momento.</p>
-              ) : (
-                <ul className="space-y-3.5 text-sm">
-                  {data.goals.slice(0, 4).map((g) => (
-                    <li key={g.id}>
-                      <div className="mb-1.5 flex items-baseline justify-between gap-2">
-                        <span className="truncate">{g.name}</span>
-                        <span className="text-muted-foreground shrink-0 tabular-nums">
-                          <span className="text-foreground">{formatCents(g.accumulatedCents)}</span>{' '}
-                          / {formatCents(g.targetCents)}
-                        </span>
-                      </div>
-                      <Progress percent={g.progressPercent} label={g.name} />
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </Card>
-
-            {/* -------------------------------------- plano de poupança */}
-            <Card>
-              <CardHeader
-                action={
-                  <Link href={`${base}/previsao`} className={cardLinkClass}>
-                    Previsão
-                  </Link>
-                }
-              >
-                <CardTitle>Plano de poupança</CardTitle>
-              </CardHeader>
-
-              {data.savingsMonths.every((m) => m.targetCents === 0) ? (
-                <p className="text-muted-foreground text-sm">
-                  Nenhum plano definido. Diga quanto quer guardar por mês.
-                </p>
-              ) : (
-                <ul className="space-y-3 text-sm">
-                  {data.savingsMonths.slice(0, 4).map((m) => (
-                    <li key={m.month} className="flex items-center justify-between gap-2">
-                      <span className="flex items-center gap-2">
-                        {formatMonthLong(m.month)}
-                        {m.shortfallCents > 0 && (
-                          <Badge tone="warning">falta {formatCents(m.shortfallCents)}</Badge>
-                        )}
-                      </span>
-                      <span className="text-muted-foreground shrink-0 tabular-nums">
-                        <span className="text-foreground">{formatCents(m.coveredCents)}</span> de{' '}
-                        {formatCents(m.targetCents)}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </Card>
-          </div>
-
-          <UpcomingMonths months={data.forecastMonths} />
-
-          <p className="text-muted-foreground text-xs">
-            {plural(data.byCategory.length, 'categoria com gasto', 'categorias com gasto')} no
-            período.
+          <Progress
+            className="mt-2.5"
+            percent={percent}
+            tone={tone}
+            label={`${label}: realizado do previsto`}
+          />
+          <p className="text-muted-foreground mt-1.5 text-xs">
+            de <Money cents={plannedCents} /> previstos
           </p>
         </>
+      ) : (
+        <p className="text-muted-foreground mt-2 text-xs">Nada previsto para o mês</p>
       )}
     </div>
   );
 }
 
-/**
- * Quanto do que entrou já saiu.
- *
- * O trilho inteiro é a receita do período e o preenchimento é a despesa. A
- * primeira versão desta faixa dividia a largura entre entrada e saída, cada
- * uma proporcional à SOMA das duas — e aí a faixa mostrava 26% de vermelho
- * enquanto a frase embaixo dizia "você gastou 36% do que entrou". As duas
- * estavam certas para contas diferentes, o que é a pior forma de estar errado
- * num painel. Agora a barra e a frase respondem à mesma pergunta.
- *
- * Passar de 100% não transborda: a barra fica cheia e muda de recado, porque
- * uma barra que sai da caixa não diz "gastei 140%", diz que a tela quebrou.
- */
-function InOutBar({ incomeCents, expenseCents }: { incomeCents: number; expenseCents: number }) {
+/** A frase que responde "gastei quanto do que entrou?", sem barra que a contradiga. */
+function SpentSentence({
+  incomeCents,
+  expenseCents,
+}: {
+  incomeCents: number;
+  expenseCents: number;
+}) {
   if (incomeCents === 0 && expenseCents === 0) return null;
-
-  const spentPercent = incomeCents > 0 ? Math.round((expenseCents * 100) / incomeCents) : 100;
+  const percent = incomeCents > 0 ? Math.round((expenseCents * 100) / incomeCents) : null;
   const over = expenseCents > incomeCents;
 
   return (
-    <div className="border-border border-t px-5 py-4">
-      <Progress
-        percent={spentPercent}
-        tone={over ? 'expense' : spentPercent >= 80 ? 'warning' : 'income'}
-        label="Parte da receita do período que já foi gasta"
-      />
-      <p className="text-muted-foreground mt-2 text-xs">
-        {incomeCents === 0
-          ? 'Nada entrou neste período.'
-          : over
-            ? `Saiu ${formatCents(expenseCents - incomeCents)} a mais do que entrou neste período.`
-            : `Você gastou ${spentPercent}% do que entrou.`}
-      </p>
-    </div>
+    <p
+      className={cn(
+        'mt-5 rounded-xl px-3.5 py-2.5 text-sm',
+        over ? 'bg-expense-soft text-expense' : 'bg-muted text-foreground',
+      )}
+    >
+      {incomeCents === 0 ? (
+        'Nada entrou neste período ainda.'
+      ) : over ? (
+        <>
+          Saiu <Money cents={expenseCents - incomeCents} className="font-bold" /> a mais do que
+          entrou.
+        </>
+      ) : (
+        <>
+          Você gastou <strong className="font-bold">{percent}%</strong> do que entrou.
+        </>
+      )}
+    </p>
   );
 }
 
+// ---------------------------------------------------------- o que ainda vem
+
+function StillToCome({ data, planningHref }: { data?: SummaryResponse; planningHref: string }) {
+  return (
+    <Card>
+      <CardHeader
+        action={
+          <Link href={planningHref} className={cardLinkClass}>
+            Planejamento
+          </Link>
+        }
+      >
+        <CardTitle>Ainda vem neste mês</CardTitle>
+      </CardHeader>
+
+      {!data ? (
+        <SkeletonRows rows={4} />
+      ) : data.upcoming.length === 0 ? (
+        <p className="text-muted-foreground text-sm">
+          Nada pendente no período. Tudo que estava previsto já foi confirmado.
+        </p>
+      ) : (
+        <ul className="-my-1">
+          {data.upcoming.slice(0, 7).map((item) => (
+            <li key={`${item.plannedItemId}-${item.date}`} className="flex items-center gap-3 py-2">
+              <span className="bg-muted flex size-10 shrink-0 flex-col items-center justify-center rounded-xl leading-none">
+                <span className="text-[0.9375rem] font-extrabold">{item.date.slice(8, 10)}</span>
+                <span className="text-muted-foreground text-[0.625rem] font-semibold uppercase">
+                  {formatDayMonth(item.date).slice(3)}
+                </span>
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-semibold">{item.name}</span>
+                {item.certainty !== 'CONFIRMED' && (
+                  <span className="text-muted-foreground block text-xs">
+                    {item.certainty === 'PROBABLE' ? 'provável' : 'incerto'}
+                  </span>
+                )}
+              </span>
+              {item.amountCents === 0 ? (
+                // Um variável sem histórico vinha como "R$ 0,00": a tela
+                // afirmava um valor que ninguém estimou.
+                <span className="text-muted-foreground shrink-0 text-xs">a estimar</span>
+              ) : (
+                <Money
+                  cents={item.amountCents}
+                  signed={item.type}
+                  className={cn(
+                    'shrink-0 text-sm font-semibold',
+                    item.type === 'INCOME' && 'text-income',
+                  )}
+                />
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
+}
+
+// -------------------------------------------------------------- orçamentos
+
+function Budgets({ data, budgetsHref }: { data?: SummaryResponse; budgetsHref: string }) {
+  return (
+    <Card>
+      <CardHeader
+        action={
+          <Link href={budgetsHref} className={cardLinkClass}>
+            Ajustar
+          </Link>
+        }
+      >
+        <CardTitle>Orçamentos</CardTitle>
+      </CardHeader>
+
+      {!data ? (
+        <SkeletonRows rows={3} />
+      ) : data.budgets.length === 0 ? (
+        <p className="text-muted-foreground text-sm">
+          Nenhum limite definido. Defina um e o Fina avisa antes de estourar.
+        </p>
+      ) : (
+        <ul className="space-y-4">
+          {[...data.budgets]
+            .sort((a, b) => b.percent - a.percent)
+            .slice(0, 5)
+            .map((b) => (
+              <li key={b.id}>
+                <div className="mb-1.5 flex items-center gap-2.5">
+                  <CategoryAvatar name={b.categoryName} size="sm" />
+                  <span className="min-w-0 flex-1 truncate text-sm font-semibold">
+                    {b.categoryName}
+                  </span>
+                  {b.percent >= 80 && (
+                    <Badge tone={b.percent >= 100 ? 'expense' : 'warning'}>{b.percent}%</Badge>
+                  )}
+                </div>
+                <Progress percent={b.percent} tone="budget" label={b.categoryName} />
+                <p className="text-muted-foreground mt-1.5 text-xs">
+                  <Money cents={b.spentCents} className="text-foreground font-semibold" /> de{' '}
+                  <Money cents={b.limitCents} />
+                </p>
+              </li>
+            ))}
+        </ul>
+      )}
+    </Card>
+  );
+}
+
+// ------------------------------------------------------------------- metas
+
+function Goals({ data, goalsHref }: { data?: SummaryResponse; goalsHref: string }) {
+  const plan = data?.savingsMonths[0];
+  const hasPlan = data ? data.savingsMonths.some((m) => m.targetCents > 0) : false;
+
+  return (
+    <Card>
+      <CardHeader
+        action={
+          <Link href={goalsHref} className={cardLinkClass}>
+            Ver todas
+          </Link>
+        }
+      >
+        <CardTitle>Metas</CardTitle>
+      </CardHeader>
+
+      {!data ? (
+        <SkeletonRows rows={3} />
+      ) : (
+        <>
+          {data.goals.length === 0 ? (
+            <p className="text-muted-foreground text-sm">Nenhuma meta aberta no momento.</p>
+          ) : (
+            <ul className="space-y-4">
+              {data.goals.slice(0, 3).map((g) => (
+                <li key={g.id}>
+                  <div className="mb-1.5 flex items-baseline justify-between gap-2">
+                    <span className="truncate text-sm font-semibold">{g.name}</span>
+                    <span className="text-muted-foreground shrink-0 text-xs font-semibold">
+                      {g.progressPercent}%
+                    </span>
+                  </div>
+                  <Progress percent={g.progressPercent} label={g.name} />
+                  <p className="text-muted-foreground mt-1.5 text-xs">
+                    <Money cents={g.accumulatedCents} className="text-foreground font-semibold" />{' '}
+                    de <Money cents={g.targetCents} />
+                  </p>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          {hasPlan && plan && (
+            <div className="border-border mt-5 border-t pt-4">
+              <p className="text-sm font-semibold">Plano de poupança</p>
+              <p className="text-muted-foreground mt-0.5 text-xs leading-5">
+                {plan.shortfallCents > 0 ? (
+                  <>
+                    Em {formatMonthShort(plan.month)}, a sobra prevista cobre{' '}
+                    <Money cents={plan.coveredCents} className="text-foreground font-semibold" /> de{' '}
+                    <Money cents={plan.targetCents} />.{' '}
+                    <span className="text-warning font-semibold">
+                      Faltam <Money cents={plan.shortfallCents} />.
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    Em {formatMonthShort(plan.month)} a sobra prevista cobre os{' '}
+                    <Money cents={plan.targetCents} className="text-foreground font-semibold" /> que
+                    você quer guardar.
+                  </>
+                )}
+              </p>
+            </div>
+          )}
+        </>
+      )}
+    </Card>
+  );
+}
+
+// ------------------------------------------------------------ próximos meses
+
 /**
- * A sobra prevista dos próximos meses.
+ * A sobra prevista dos próximos meses e o saldo em contas com que cada um
+ * termina — na mesma base do número grande do topo.
  *
- * Era uma tabela de três colunas de números. Números em coluna respondem
- * "quanto", mas a pergunta aqui é "está melhorando ou piorando?", e essa só se
- * responde comparando os valores entre si — que é trabalho para o olho, não
- * para a leitura. A barra faz essa comparação; os números continuam ao lado,
- * porque a resposta exata também importa na hora de decidir.
- *
- * Continua sendo uma `<table>` com cabeçalho: a barra é decoração sobre dados
- * que seguem tabulares para quem navega por leitor de tela.
+ * A barra compara os meses entre si ("está melhorando ou piorando?"); os
+ * números continuam ao lado porque a resposta exata importa na hora de
+ * decidir. A escala é o maior valor ABSOLUTO: um mês de −2.000 precisa de uma
+ * barra tão longa quanto um de +2.000.
  */
 function UpcomingMonths({
   months,
+  forecastHref,
 }: {
-  months: ReadonlyArray<{ month: string; leftoverCents: number; closingBalanceCents: number }>;
+  months: SummaryResponse['forecastMonths'];
+  forecastHref: string;
 }) {
-  // A escala é o maior valor ABSOLUTO: um mês de −2.000 precisa de uma barra
-  // tão longa quanto um de +2.000, senão o mês ruim parece pequeno.
+  if (months.length === 0) return null;
   const scale = Math.max(1, ...months.map((m) => Math.abs(m.leftoverCents)));
 
   return (
     <Card>
-      <CardHeader>
+      <CardHeader
+        action={
+          <Link href={forecastHref} className={cardLinkClass}>
+            Previsão
+          </Link>
+        }
+      >
         <CardTitle>Próximos meses</CardTitle>
         <CardDescription className="mt-0.5">
-          A sobra prevista, mês a mês, no cenário esperado.
+          Quanto sobra em cada mês e com quanto as contas terminam, no cenário esperado.
         </CardDescription>
       </CardHeader>
 
-      {/* Sem rolagem lateral no celular: a coluna da barra é a mais larga e é
-          a única decorativa, então some abaixo de `sm`. Com ela, a tabela
-          pedia 544px numa tela de 390 e os dois valores ficavam fora da vista
-          — quem olha no celular via barras sem números. */}
-      <div>
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-border border-b">
-              <th className="eyebrow pb-2 text-left">Mês</th>
-              <th className="eyebrow pb-2 text-right sm:text-left">Sobra</th>
-              <th className="eyebrow pb-2 text-right">Saldo final</th>
-            </tr>
-          </thead>
-          <tbody>
-            {months.map((m) => {
-              const negative = m.leftoverCents < 0;
-              const width = Math.max(2, Math.round((Math.abs(m.leftoverCents) * 100) / scale));
-
-              return (
-                <tr key={m.month} className="border-border border-b last:border-0">
-                  <td className="text-muted-foreground py-2.5 pr-4 whitespace-nowrap">
-                    {formatMonthShort(m.month)}
-                  </td>
-                  <td className="py-2.5 pr-4 sm:w-full sm:pr-6">
-                    <div className="flex items-center gap-3">
-                      <div className="bg-muted hidden h-2 min-w-24 flex-1 overflow-hidden rounded-full sm:block">
-                        <div
-                          className={cn(
-                            'h-full rounded-full',
-                            negative ? 'bg-expense' : 'bg-income',
-                          )}
-                          style={{ width: `${width}%` }}
-                        />
-                      </div>
-                      <span
+      <table className="w-full text-sm">
+        <thead className="sr-only">
+          <tr>
+            <th>Mês</th>
+            <th>Sobra</th>
+            <th>Saldo em contas no fim do mês</th>
+          </tr>
+        </thead>
+        <tbody>
+          {months.map((m) => {
+            const negative = m.leftoverCents < 0;
+            const width = Math.max(3, Math.round((Math.abs(m.leftoverCents) * 100) / scale));
+            return (
+              <tr key={m.month} className="border-border border-b last:border-0">
+                <td className="text-muted-foreground w-14 py-3 pr-3 font-semibold whitespace-nowrap capitalize">
+                  {formatMonthShort(m.month)}
+                </td>
+                <td className="py-3 pr-4">
+                  <div className="flex items-center gap-3">
+                    <div className="bg-muted hidden h-2 min-w-16 flex-1 overflow-hidden rounded-full sm:block">
+                      <div
                         className={cn(
-                          'flex-1 text-right tabular-nums sm:w-28 sm:flex-none',
-                          negative && 'text-expense',
+                          'h-full rounded-full',
+                          negative ? 'bg-expense-vivid' : 'bg-income-vivid',
                         )}
-                      >
-                        {formatCents(m.leftoverCents)}
-                      </span>
+                        style={{ width: `${width}%` }}
+                      />
                     </div>
-                  </td>
-                  <td
-                    className={cn(
-                      'py-2.5 text-right font-medium tabular-nums whitespace-nowrap',
-                      m.closingBalanceCents < 0 && 'text-expense',
-                    )}
-                  >
-                    {formatCents(m.closingBalanceCents)}
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
+                    <Money
+                      cents={m.leftoverCents}
+                      className={cn(
+                        'flex-1 text-right font-semibold sm:w-28 sm:flex-none',
+                        negative ? 'text-expense' : 'text-income',
+                      )}
+                    />
+                  </div>
+                </td>
+                <td className="py-3 text-right whitespace-nowrap">
+                  <Money
+                    cents={m.closingBalanceCents}
+                    className={cn('font-bold', m.closingBalanceCents < 0 && 'text-expense')}
+                  />
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
     </Card>
   );
 }

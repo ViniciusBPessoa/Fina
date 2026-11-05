@@ -11,7 +11,7 @@
 import { useCallback, useMemo } from 'react';
 import { parseAsInteger, parseAsString, parseAsStringLiteral, useQueryStates } from 'nuqs';
 import type { TransactionFilter } from '@fina/contracts';
-import { currentMonthRange } from '@/lib/format';
+import { currentMonthRange, today } from '@/lib/format';
 
 const SORTS = ['date:desc', 'date:asc', 'amount:desc', 'amount:asc'] as const;
 const TYPES = ['INCOME', 'EXPENSE', 'TRANSFER'] as const;
@@ -36,6 +36,14 @@ const parsers = {
   maxCents: parseAsInteger,
   page: parseAsInteger.withDefault(1),
   sort: parseAsStringLiteral(SORTS).withDefault('date:desc'),
+  /**
+   * Mostrar o que tem data DEPOIS de hoje (etapa 12).
+   *
+   * Sem período escolhido, o extrato termina hoje. Antes ele não tinha fim, e
+   * como a ordem é por data, as parcelas futuras do cartão abriam a lista —
+   * "Notebook 10/10 · 14 mai", que é de 2027. O futuro continua a um toque.
+   */
+  futuros: parseAsStringLiteral(['1'] as const),
 };
 
 export type FilterState = {
@@ -57,9 +65,11 @@ export function useTransactionFilters() {
       sort: state.sort,
     };
     for (const [key, value] of Object.entries(state)) {
-      if (key === 'page' || key === 'sort') continue;
+      if (key === 'page' || key === 'sort' || key === 'futuros') continue;
       if (value !== null && value !== '') out[key] = value;
     }
+    // Sem período e sem busca, o extrato termina hoje (ver `futuros`).
+    if (!state.from && !state.to && !state.q && state.futuros !== '1') out.to = today();
     return out as Partial<TransactionFilter>;
   }, [state]);
 
@@ -84,6 +94,7 @@ export function useTransactionFilters() {
       q: null,
       minCents: null,
       maxCents: null,
+      futuros: null,
       page: 1,
     });
   }, [setState]);
@@ -111,5 +122,8 @@ export function useTransactionFilters() {
     [state],
   );
 
-  return { state, query, setFilter, clear, thisMonth, activeCount };
+  /** O extrato está cortado em hoje? É quando a tela oferece "mostrar futuros". */
+  const endsToday = !state.from && !state.to && !state.q && state.futuros !== '1';
+
+  return { state, query, setFilter, clear, thisMonth, activeCount, endsToday };
 }

@@ -39,6 +39,7 @@ import { MoneyInput } from '@/components/ui/money-input';
 import { formatCents, formatDate, formatDayMonth, formatMonthLong, plural } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
+import { Money } from '@/components/ui/money';
 export default function InvoicesPage() {
   const ws = useWorkspace();
   const params = useParams<{ cardId: string }>();
@@ -130,7 +131,9 @@ function InvoiceRow({
         <span className="text-sm font-medium">{formatMonthLong(invoice.referenceMonth)}</span>
         <Badge tone={SITUATION_TONE[invoice.situation]}>{SITUATION_LABEL[invoice.situation]}</Badge>
       </div>
-      <p className="mt-0.5 text-sm tabular-nums">{formatCents(invoice.totalDueCents)}</p>
+      <p className="mt-0.5 text-sm tabular-nums">
+        <Money cents={invoice.totalDueCents} />
+      </p>
     </button>
   );
 }
@@ -172,27 +175,35 @@ function InvoiceDetailView({
           {invoice.previousBalanceCents > 0 && (
             <div className="flex items-baseline justify-between">
               <dt className="text-muted-foreground">Saldo da fatura anterior</dt>
-              <dd className="tabular-nums">{formatCents(invoice.previousBalanceCents)}</dd>
+              <dd className="tabular-nums">
+                <Money cents={invoice.previousBalanceCents} />
+              </dd>
             </div>
           )}
           <div className="flex items-baseline justify-between">
             <dt className="text-muted-foreground">Compras do período</dt>
-            <dd className="tabular-nums">{formatCents(invoice.purchasesCents)}</dd>
+            <dd className="tabular-nums">
+              <Money cents={invoice.purchasesCents} />
+            </dd>
           </div>
           <div className="border-border flex items-baseline justify-between border-t pt-2 font-medium">
             <dt>Total devido</dt>
-            <dd className="tabular-nums">{formatCents(invoice.totalDueCents)}</dd>
+            <dd className="tabular-nums">
+              <Money cents={invoice.totalDueCents} />
+            </dd>
           </div>
           {invoice.paymentsCents > 0 && (
             <div className="flex items-baseline justify-between">
               <dt className="text-muted-foreground">Já pago</dt>
-              <dd className="text-income tabular-nums">− {formatCents(invoice.paymentsCents)}</dd>
+              <dd className="text-income tabular-nums">
+                − <Money cents={invoice.paymentsCents} />
+              </dd>
             </div>
           )}
           <div className="border-border flex items-baseline justify-between border-t pt-2">
             <dt className="font-medium">{paid ? 'Nada a pagar' : 'Falta pagar'}</dt>
             <dd className={cn('text-lg font-semibold tabular-nums', !paid && 'text-expense')}>
-              {formatCents(invoice.remainingCents)}
+              <Money cents={invoice.remainingCents} />
             </dd>
           </div>
         </dl>
@@ -202,7 +213,7 @@ function InvoiceDetailView({
             sumiu. */}
         {invoice.situation === 'PARTIAL' && (
           <Alert tone="info" className="mt-4">
-            Os {formatCents(invoice.remainingCents)} que faltam entram como saldo anterior da
+            Os <Money cents={invoice.remainingCents} /> que faltam entram como saldo anterior da
             próxima fatura. Nada se perde.
           </Alert>
         )}
@@ -242,7 +253,7 @@ function InvoiceDetailView({
                 </span>
                 <span className={cn('shrink-0 tabular-nums', t.type === 'INCOME' && 'text-income')}>
                   {t.type === 'INCOME' ? '− ' : ''}
-                  {formatCents(t.amountCents)}
+                  <Money cents={t.amountCents} />
                 </span>
               </li>
             ))}
@@ -277,7 +288,9 @@ function InvoiceDetailView({
                   )}
                 </span>
                 <span className="flex items-center gap-3">
-                  <span className="tabular-nums">{formatCents(payment.amountCents)}</span>
+                  <span className="tabular-nums">
+                    <Money cents={payment.amountCents} />
+                  </span>
                   {ws.canEdit && (
                     <button
                       type="button"
@@ -394,8 +407,8 @@ function PayDialog({
 
       {partial && (
         <Alert tone="info">
-          Pagamento parcial. Os {formatCents(remainingCents - (amountCents ?? 0))} restantes entram
-          como saldo anterior da próxima fatura.
+          Pagamento parcial. Os <Money cents={remainingCents - (amountCents ?? 0)} /> restantes
+          entram como saldo anterior da próxima fatura.
         </Alert>
       )}
     </Dialog>

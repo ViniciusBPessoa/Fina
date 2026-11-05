@@ -21,8 +21,8 @@ export function Card({
   return (
     <div
       className={cn(
-        'bg-card text-card-foreground border-border shadow-card rounded-lg border',
-        !flush && 'p-5',
+        'bg-card text-card-foreground border-border/70 shadow-card rounded-xl border',
+        !flush && 'p-5 sm:p-6',
         className,
       )}
       {...props}
@@ -53,10 +53,7 @@ export function CardHeader({
 
 export function CardTitle({ className, ...props }: React.HTMLAttributes<HTMLHeadingElement>) {
   return (
-    <h2
-      className={cn('text-[0.9375rem] leading-6 font-semibold tracking-tight', className)}
-      {...props}
-    />
+    <h2 className={cn('text-base leading-6 font-bold tracking-tight', className)} {...props} />
   );
 }
 
@@ -78,4 +75,4 @@ export function CardDescription({
  * dava para ver que esses atalhos estavam passando despercebidos.
  */
 export const cardLinkClass =
-  'text-muted-foreground hover:text-foreground rounded-sm text-sm font-medium transition-colors hover:underline hover:underline-offset-4';
+  'text-primary-ink rounded-sm text-sm font-semibold transition-colors hover:underline hover:underline-offset-4';

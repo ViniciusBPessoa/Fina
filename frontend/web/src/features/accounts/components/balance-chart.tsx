@@ -9,9 +9,10 @@
  * uma reta inclinada mostraria uma variação que não aconteceu.
  */
 
-import { formatCents, formatDate } from '@/lib/format';
+import { formatDate } from '@/lib/format';
 import type { BalanceHistory } from '@fina/contracts';
 
+import { Money } from '@/components/ui/money';
 export function BalanceChart({ history }: { history: BalanceHistory }) {
   const points = history.points;
 
@@ -75,14 +76,14 @@ export function BalanceChart({ history }: { history: BalanceHistory }) {
           d={path}
           fill="none"
           strokeWidth={2}
-          className={negative ? 'stroke-expense' : 'stroke-income'}
+          className={negative ? 'stroke-expense-vivid' : 'stroke-income-vivid'}
         />
       </svg>
 
       <div className="text-muted-foreground flex justify-between text-xs">
         <span>{formatDate(points[0]!.date)}</span>
         <span className={negative ? 'text-expense' : 'text-income'}>
-          {formatCents(last.balanceCents)}
+          <Money cents={last.balanceCents} />
         </span>
         <span>{formatDate(last.date)}</span>
       </div>

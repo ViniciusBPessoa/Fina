@@ -12,47 +12,52 @@
  * destinos dela não existiriam.
  */
 
-import { useParams, useRouter } from 'next/navigation';
+import { useParams, usePathname, useRouter } from 'next/navigation';
 import { useEffect, useMemo } from 'react';
 import { NotificationBell } from '@/features/notifications/notification-bell';
 import { useEventStream } from '@/features/notifications/use-event-stream';
 import { ShortcutsProvider } from '@/features/shortcuts/shortcuts-provider';
 import {
+  ArrowLeftRight,
   BarChart3,
-  CalendarCheck,
   CalendarClock,
+  ClipboardPaste,
   CreditCard,
   FileUp,
   Home,
-  Lightbulb,
+  LayoutGrid,
   PieChart,
-  Receipt,
+  Plus,
+  ReceiptText,
   Tags,
   Target,
   TrendingUp,
   Wallet,
 } from 'lucide-react';
 import { useMe } from '@/features/auth/api';
-import { AppShell, type NavGroup } from '@/components/app-shell';
+import { AppShell, type NavGroup, type NavItem, type QuickAction } from '@/components/app-shell';
+import { PrivacyToggle } from '@/components/privacy-toggle';
 import { UserMenu } from '@/components/user-menu';
 import { WorkspaceSwitcher } from '@/components/workspace-switcher';
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
+  const pathname = usePathname();
   const me = useMe();
   const params = useParams<{ wsId?: string }>();
+  const wsId = params?.wsId;
 
   /**
-   * Os destinos em três grupos, pela pergunta que cada um responde: como
-   * estou, para onde vou, e o que está cadastrado.
+   * Os destinos em três grupos, pela pergunta que cada um responde: o dia a
+   * dia, para onde vou, e o que está cadastrado.
    *
-   * A ordem dentro de cada grupo é a da frequência de uso, e os quatro
-   * primeiros itens do primeiro grupo são exatamente os que cabem na barra do
-   * celular — por isso "Lançamentos" vem antes de "Planejamento" e "Cartões"
-   * subiu para o primeiro grupo: pagar a fatura é rotina, não cadastro.
+   * ETAPA 12: "Sugestões" e "Fecho do mês" saíram do menu. Eram telas que se
+   * visitam uma vez por mês — ou nunca, porque ninguém lembra que existem. O
+   * conteúdo delas agora vai até a pessoa: aparece no Início quando há o que
+   * mostrar, e continua a um toque de distância a partir dali e do
+   * Planejamento. As rotas seguem existindo.
    */
   const nav = useMemo<NavGroup[]>(() => {
-    const wsId = params?.wsId;
     if (!wsId) return [];
 
     return [
@@ -60,7 +65,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         label: 'Dia a dia',
         items: [
           { href: `/w/${wsId}`, label: 'Início', icon: Home },
-          { href: `/w/${wsId}/transacoes`, label: 'Lançamentos', icon: Receipt },
+          { href: `/w/${wsId}/transacoes`, label: 'Extrato', icon: ReceiptText },
           { href: `/w/${wsId}/cartoes`, label: 'Cartões', icon: CreditCard },
           { href: `/w/${wsId}/contas`, label: 'Contas', icon: Wallet },
         ],
@@ -72,20 +77,61 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           { href: `/w/${wsId}/previsao`, label: 'Previsão', icon: TrendingUp },
           { href: `/w/${wsId}/orcamentos`, label: 'Orçamentos', icon: PieChart },
           { href: `/w/${wsId}/metas`, label: 'Metas', icon: Target },
-          { href: `/w/${wsId}/fecho`, label: 'Fecho do mês', icon: CalendarCheck },
         ],
       },
       {
         label: 'Organizar',
         items: [
           { href: `/w/${wsId}/relatorios`, label: 'Relatórios', icon: BarChart3 },
-          { href: `/w/${wsId}/sugestoes`, label: 'Sugestões', icon: Lightbulb },
           { href: `/w/${wsId}/categorias`, label: 'Categorias', icon: Tags },
           { href: `/w/${wsId}/importar`, label: 'Importar', icon: FileUp },
         ],
       },
     ];
-  }, [params?.wsId]);
+  }, [wsId]);
+
+  /** A barra de baixo do celular: os três destinos de todo dia, e o resto na gaveta. */
+  const mobileTabs = useMemo<NavItem[]>(() => {
+    if (!wsId) return [];
+    return [
+      { href: `/w/${wsId}`, label: 'Início', icon: Home },
+      { href: `/w/${wsId}/transacoes`, label: 'Extrato', icon: ReceiptText },
+      { href: `/w/${wsId}/planejamento`, label: 'Planejar', icon: CalendarClock },
+      { href: '#mais', label: 'Mais', icon: LayoutGrid },
+    ];
+  }, [wsId]);
+
+  /** O que o "+" oferece — as quatro formas de registrar dinheiro, e pagar a fatura. */
+  const quickActions = useMemo<QuickAction[]>(() => {
+    if (!wsId) return [];
+    const base = `/w/${wsId}`;
+    return [
+      {
+        href: `${base}/transacoes?novo=1`,
+        label: 'Novo lançamento',
+        description: 'Uma compra, um recebimento',
+        icon: Plus,
+      },
+      {
+        href: `${base}/transacoes?novo=1&tipo=TRANSFER`,
+        label: 'Transferir entre contas',
+        description: 'Dinheiro mudando de lugar',
+        icon: ArrowLeftRight,
+      },
+      {
+        href: `${base}/transacoes?colar=1`,
+        label: 'Colar notificação do banco',
+        description: 'O texto vira um lançamento pronto',
+        icon: ClipboardPaste,
+      },
+      {
+        href: `${base}/importar`,
+        label: 'Importar extrato',
+        description: 'OFX ou CSV do seu banco',
+        icon: FileUp,
+      },
+    ];
+  }, [wsId]);
 
   useEffect(() => {
     if (me.isError) router.replace('/login');
@@ -99,9 +145,11 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   if (me.isPending) {
     return (
       <div className="flex min-h-dvh items-center justify-center" role="status">
-        <div className="text-muted-foreground flex items-center gap-2.5 text-sm">
-          <span className="border-muted-foreground/30 border-t-primary size-4 animate-spin rounded-full border-2" />
-          Carregando…
+        <div className="flex flex-col items-center gap-4">
+          <span className="bg-hero-gradient text-hero-foreground flex size-12 animate-pulse items-center justify-center rounded-2xl text-xl font-extrabold">
+            F
+          </span>
+          <span className="sr-only">Carregando…</span>
         </div>
       </div>
     );
@@ -112,16 +160,19 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <AppShell
       nav={nav}
+      mobileTabs={mobileTabs}
+      quickActions={quickActions}
+      heroHeader={Boolean(wsId) && pathname === `/w/${wsId}`}
       switcher={<WorkspaceSwitcher />}
-      newTransactionHref={params?.wsId ? `/w/${params.wsId}/transacoes?novo=1` : undefined}
       actions={
         <>
+          <PrivacyToggle />
           <NotificationBell enabled={!me.isPending && !me.isError} />
           <UserMenu />
         </>
       }
     >
-      <ShortcutsProvider wsId={params?.wsId} enabled={!me.isPending && !me.isError} />
+      <ShortcutsProvider wsId={wsId} enabled={!me.isPending && !me.isError} />
       {children}
     </AppShell>
   );

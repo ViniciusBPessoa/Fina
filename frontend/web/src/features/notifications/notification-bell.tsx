@@ -23,14 +23,14 @@ export function NotificationBell({ enabled }: { enabled: boolean }) {
   return (
     <Link
       href="/notificacoes"
-      className="hover:bg-accent relative grid size-9 place-items-center rounded-md"
+      className="relative grid size-10 place-items-center rounded-full transition-colors hover:bg-current/10"
       aria-label={count > 0 ? `Notificações: ${count} não lidas` : 'Notificações: nenhuma não lida'}
     >
-      <Bell className="size-4" aria-hidden />
+      <Bell className="size-5" aria-hidden />
       {count > 0 && (
         <span
           className={cn(
-            'bg-expense text-primary-foreground absolute -top-0.5 -right-0.5',
+            'bg-expense-vivid text-primary-foreground absolute -top-0.5 -right-0.5',
             'grid min-w-[18px] place-items-center rounded-full px-1 text-[10px] font-medium',
           )}
           aria-hidden

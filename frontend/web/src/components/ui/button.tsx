@@ -19,20 +19,19 @@ interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
  */
 const variants: Record<Variant, string> = {
   primary:
-    'bg-primary text-primary-foreground shadow-card hover:brightness-110 active:brightness-95 active:translate-y-px',
-  outline: 'border-border bg-card hover:bg-accent hover:border-input border shadow-card',
+    'bg-primary text-primary-foreground shadow-card hover:brightness-110 active:brightness-95 active:scale-[0.98]',
+  outline: 'border-input bg-card hover:bg-accent border active:scale-[0.98]',
   ghost: 'hover:bg-accent text-foreground',
   // Para ações secundárias dentro de um cartão, onde uma borda a mais seria
   // ruído: o preenchimento sozinho já separa o botão do fundo branco.
   subtle: 'bg-muted text-foreground hover:brightness-95 dark:hover:brightness-110',
-  danger:
-    'bg-expense text-primary-foreground shadow-card hover:brightness-110 active:translate-y-px',
+  danger: 'bg-expense-vivid text-white shadow-card hover:brightness-110 active:scale-[0.98]',
 };
 
 const sizes: Record<Size, string> = {
-  sm: 'h-8 gap-1.5 px-3 text-[0.8125rem]',
-  md: 'h-9.5 gap-2 px-3.5 text-sm',
-  lg: 'h-11 gap-2 px-5 text-[0.9375rem]',
+  sm: 'h-8 gap-1.5 px-3.5 text-[0.8125rem]',
+  md: 'h-10 gap-2 px-4.5 text-sm',
+  lg: 'h-12 gap-2 px-6 text-[0.9375rem]',
   // Quadrados, para o botão que é só um ícone. Antes eles usavam `md` com um
   // ícone dentro e saíam retangulares, cada um com uma largura.
   icon: 'size-9.5',
@@ -54,7 +53,9 @@ export function buttonClass({
   className,
 }: { variant?: Variant; size?: Size; className?: string } = {}): string {
   return cn(
-    'inline-flex shrink-0 items-center justify-center rounded-md font-medium whitespace-nowrap',
+    // Pílula, como nos bancos digitais: o botão se distingue do campo (que é
+    // retangular) pela forma, antes da cor.
+    'inline-flex shrink-0 items-center justify-center rounded-full font-semibold whitespace-nowrap',
     'transition-[background-color,border-color,filter,transform] duration-100',
     'disabled:pointer-events-none disabled:opacity-45',
     // O ícone dentro do botão nunca encolhe nem estica quando o texto é

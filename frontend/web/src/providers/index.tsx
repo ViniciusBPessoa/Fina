@@ -2,6 +2,7 @@
 
 import { NuqsAdapter } from 'nuqs/adapters/next/app';
 import { QueryProvider } from './query-provider';
+import { PrivacyProvider } from './privacy-provider';
 import { ThemeProvider } from './theme-provider';
 
 /**
@@ -13,9 +14,11 @@ import { ThemeProvider } from './theme-provider';
 export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <ThemeProvider>
-      <NuqsAdapter>
-        <QueryProvider>{children}</QueryProvider>
-      </NuqsAdapter>
+      <PrivacyProvider>
+        <NuqsAdapter>
+          <QueryProvider>{children}</QueryProvider>
+        </NuqsAdapter>
+      </PrivacyProvider>
     </ThemeProvider>
   );
 }

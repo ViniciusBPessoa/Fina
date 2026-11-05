@@ -51,6 +51,7 @@ import {
 } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
+import { Money } from '@/components/ui/money';
 const ABAS = ['mudou', 'categoria', 'natureza', 'patrimonio', 'poupanca'] as const;
 const BASES = ['previous', 'average3'] as const;
 const MESES_SERIE = 12;
@@ -192,14 +193,14 @@ export default function ReportsPage() {
                     )}
                   >
                     {variation.data.deltaCents > 0 ? '+' : '−'}
-                    {formatCents(Math.abs(variation.data.deltaCents), ws.currency)}
+                    <Money cents={Math.abs(variation.data.deltaCents)} currency={ws.currency} />
                   </strong>
                   {variation.data.percent !== null &&
                     ` (${variation.data.percent > 0 ? '+' : ''}${variation.data.percent}%)`}
                 </span>
                 <span className="text-muted-foreground text-xs">
-                  {formatCents(variation.data.baselineTotalCents, ws.currency)} →{' '}
-                  {formatCents(variation.data.currentTotalCents, ws.currency)}
+                  <Money cents={variation.data.baselineTotalCents} currency={ws.currency} /> →{' '}
+                  <Money cents={variation.data.currentTotalCents} currency={ws.currency} />
                 </span>
               </div>
 
@@ -215,7 +216,7 @@ export default function ReportsPage() {
             <div>
               <CardTitle>{dentro ? 'Dentro da categoria' : 'Despesas por categoria'}</CardTitle>
               <CardDescription className="mt-1">
-                {formatCents(byCategory.data.totalCents)} no período.
+                <Money cents={byCategory.data.totalCents} /> no período.
               </CardDescription>
             </div>
             {dentro && (
@@ -251,7 +252,9 @@ export default function ReportsPage() {
                       </span>
                       {t.description}
                     </span>
-                    <span className="shrink-0 tabular-nums">{formatCents(t.amountCents)}</span>
+                    <span className="shrink-0 tabular-nums">
+                      <Money cents={t.amountCents} />
+                    </span>
                   </li>
                 ))}
               </ul>
@@ -264,7 +267,7 @@ export default function ReportsPage() {
         <Card>
           <CardTitle>Fixo, variável e eventual</CardTitle>
           <CardDescription className="mt-1">
-            {formatCents(byNature.data.totalCents)} no período.
+            <Money cents={byNature.data.totalCents} /> no período.
           </CardDescription>
 
           <dl className="mt-4 space-y-2 text-sm">
@@ -272,7 +275,7 @@ export default function ReportsPage() {
               <div key={n.nature ?? 'sem'} className="flex items-baseline justify-between">
                 <dt>{n.nature ? NATURE_LABEL[n.nature] : 'Sem classificação'}</dt>
                 <dd className="tabular-nums">
-                  {formatCents(n.amountCents)}
+                  <Money cents={n.amountCents} />
                   <span className="text-muted-foreground ml-2">{n.percent}%</span>
                 </dd>
               </div>
@@ -283,7 +286,7 @@ export default function ReportsPage() {
             <div className="flex items-baseline justify-between">
               <span>Essencial</span>
               <span className="tabular-nums">
-                {formatCents(byNature.data.essential.amountCents)}
+                <Money cents={byNature.data.essential.amountCents} />
                 <span className="text-muted-foreground ml-2">
                   {byNature.data.essential.percent}%
                 </span>
@@ -292,7 +295,7 @@ export default function ReportsPage() {
             <div className="mt-2 flex items-baseline justify-between">
               <span className="text-muted-foreground">Não essencial</span>
               <span className="tabular-nums">
-                {formatCents(byNature.data.nonEssential.amountCents)}
+                <Money cents={byNature.data.nonEssential.amountCents} />
                 <span className="text-muted-foreground ml-2">
                   {byNature.data.nonEssential.percent}%
                 </span>
@@ -308,7 +311,7 @@ export default function ReportsPage() {
             <CardTitle>Patrimônio mês a mês</CardTitle>
             <CardDescription className="mt-1">
               {netWorth.data.changeCents >= 0 ? 'Cresceu ' : 'Caiu '}
-              {formatCents(Math.abs(netWorth.data.changeCents))} no período.
+              <Money cents={Math.abs(netWorth.data.changeCents)} /> no período.
             </CardDescription>
           </div>
 
@@ -330,7 +333,7 @@ export default function ReportsPage() {
                         p.netWorthCents < 0 && 'text-expense',
                       )}
                     >
-                      {formatCents(p.netWorthCents)}
+                      <Money cents={p.netWorthCents} />
                     </td>
                   </tr>
                 ))}
@@ -367,10 +370,10 @@ export default function ReportsPage() {
                   <tr key={p.month} className="border-border border-b last:border-0">
                     <td className="px-6 py-2.5">{formatMonthShort(p.month)}</td>
                     <td className="text-income px-6 py-2.5 text-right tabular-nums">
-                      {formatCents(p.incomeCents)}
+                      <Money cents={p.incomeCents} />
                     </td>
                     <td className="text-expense px-6 py-2.5 text-right tabular-nums">
-                      {formatCents(p.expenseCents)}
+                      <Money cents={p.expenseCents} />
                     </td>
                     <td
                       className={cn(
@@ -378,7 +381,7 @@ export default function ReportsPage() {
                         p.savedCents < 0 && 'text-expense',
                       )}
                     >
-                      {formatCents(p.savedCents)}
+                      <Money cents={p.savedCents} />
                     </td>
                     <td
                       className={cn(

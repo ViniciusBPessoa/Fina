@@ -21,9 +21,10 @@
 
 import { useId, useState } from 'react';
 import type { ForecastComparison } from '@fina/contracts';
-import { formatCents, formatMonthShort } from '@/lib/format';
+import { formatMonthShort } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
+import { Money } from '@/components/ui/money';
 const WIDTH = 760;
 const HEIGHT = 260;
 const PADDING = { top: 16, right: 16, bottom: 28, left: 72 };
@@ -184,7 +185,7 @@ export function ForecastChart({ data }: Props) {
                 cx={x(negativeIndex)}
                 cy={y(series.expected[negativeIndex]!)}
                 r={5}
-                fill="var(--expense)"
+                fill="var(--expense-vivid)"
                 stroke="var(--card)"
                 strokeWidth={2}
               />
@@ -192,7 +193,7 @@ export function ForecastChart({ data }: Props) {
                 x={x(negativeIndex)}
                 y={y(series.expected[negativeIndex]!) + 20}
                 textAnchor="middle"
-                className="fill-expense text-[11px] font-medium"
+                className="fill-expense-vivid text-[11px] font-medium"
               >
                 fica negativo
               </text>
@@ -256,7 +257,7 @@ export function ForecastChart({ data }: Props) {
                 <span className={cn('h-2 w-2 shrink-0 rounded-full', swatch)} />
                 <dt className="text-muted-foreground flex-1">{label}</dt>
                 <dd className={cn('tabular-nums', value < 0 && 'text-expense')}>
-                  {formatCents(value)}
+                  <Money cents={value} />
                 </dd>
               </div>
             ))}

@@ -47,7 +47,7 @@ export function UserMenu() {
   }
 
   const itemClass =
-    'hover:bg-accent flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm transition-colors';
+    'hover:bg-accent flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2.5 text-left text-sm font-medium transition-colors';
 
   return (
     <div className="relative" ref={container}>
@@ -57,7 +57,7 @@ export function UserMenu() {
         aria-expanded={open}
         aria-haspopup="menu"
         aria-label="Menu do usuário"
-        className="bg-primary-soft text-primary hover:brightness-95 dark:hover:brightness-110 flex size-8 items-center justify-center rounded-full text-xs font-semibold transition"
+        className="bg-primary-soft text-primary-ink ring-card/0 ml-1 flex size-9 items-center justify-center rounded-full text-xs font-bold transition hover:brightness-95 dark:hover:brightness-110"
       >
         {initials(data.user.name)}
       </button>
@@ -67,10 +67,10 @@ export function UserMenu() {
           <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} aria-hidden />
           <div
             role="menu"
-            className="border-border bg-card shadow-overlay animate-slide-up absolute right-0 z-20 mt-2 w-64 overflow-hidden rounded-xl border p-1.5"
+            className="border-border bg-card text-foreground shadow-overlay animate-slide-up absolute right-0 z-20 mt-2 w-72 overflow-hidden rounded-2xl border p-2"
           >
             <div className="flex items-center gap-2.5 px-2.5 py-2">
-              <span className="bg-primary-soft text-primary flex size-9 shrink-0 items-center justify-center rounded-full text-sm font-semibold">
+              <span className="bg-primary-soft text-primary-ink flex size-10 shrink-0 items-center justify-center rounded-full text-sm font-bold">
                 {initials(data.user.name)}
               </span>
               <div className="min-w-0">

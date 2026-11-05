@@ -221,6 +221,8 @@ export async function reportSummary(
     period: { from, to },
     netWorthCents: accounts.totals.netWorthCents,
     projectedNetWorthCents: accounts.totals.projectedNetWorthCents,
+    cashCents: accounts.totals.cashCents,
+    projectedCashCents: accounts.totals.projectedCashCents,
     incomeCents: totals.incomeCents,
     expenseCents: totals.expenseCents,
     leftoverCents: totals.incomeCents - totals.expenseCents,

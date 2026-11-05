@@ -50,8 +50,9 @@ import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { PageHeader } from '@/components/ui/page-header';
 import { SkeletonRows } from '@/components/ui/skeleton';
-import { WEEKDAY_LABEL, formatCents, formatDate, plural } from '@/lib/format';
+import { WEEKDAY_LABEL, formatDate, plural } from '@/lib/format';
 
+import { Money } from '@/components/ui/money';
 export default function SuggestionsPage() {
   const ws = useWorkspace();
   const suggestions = useSuggestions(ws.workspaceId);
@@ -302,12 +303,12 @@ function RecurringCard({
         </div>
         <div className="text-right">
           <p className="font-mono text-[0.9375rem] font-semibold tabular-nums">
-            {formatCents(suggestion.amountCents, ws.currency)}
+            <Money cents={suggestion.amountCents} currency={ws.currency} />
           </p>
           {suggestion.variable && (
             <p className="text-muted-foreground text-xs">
-              varia de {formatCents(suggestion.minCents, ws.currency)} a{' '}
-              {formatCents(suggestion.maxCents, ws.currency)}
+              varia de <Money cents={suggestion.minCents} currency={ws.currency} /> a{' '}
+              <Money cents={suggestion.maxCents} currency={ws.currency} />
             </p>
           )}
         </div>
@@ -319,8 +320,8 @@ function RecurringCard({
           tela — e porque a pessoa pode não saber que foi cobrada a mais. */}
       {suggestion.priceChange && (
         <Alert tone="warning">
-          Subiu de {formatCents(suggestion.priceChange.fromCents, ws.currency)} para{' '}
-          {formatCents(suggestion.priceChange.toCents, ws.currency)} em{' '}
+          Subiu de <Money cents={suggestion.priceChange.fromCents} currency={ws.currency} /> para{' '}
+          <Money cents={suggestion.priceChange.toCents} currency={ws.currency} /> em{' '}
           {formatDate(suggestion.priceChange.sinceDate)}.
         </Alert>
       )}
@@ -430,7 +431,7 @@ function StaleCard({
           </CardDescription>
         </div>
         <p className="text-muted-foreground font-mono text-sm tabular-nums">
-          {formatCents(stale.amountCents, currency)}
+          <Money cents={stale.amountCents} currency={currency} />
         </p>
       </div>
 

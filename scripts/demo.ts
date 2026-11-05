@@ -394,7 +394,7 @@ async function main(): Promise<void> {
   // ---------------------------------------------------------- faturas
   const { invoices } = await call<{ invoices: Invoice[] }>(
     'GET',
-    `${W}/credit-cards/${card.id}/invoices?limit=12`,
+    `${W}/credit-cards/${card.id}/invoices?limit=36`,
   );
   let paid = 0;
   for (const invoice of invoices.sort((a, b) => a.dueDate.localeCompare(b.dueDate))) {

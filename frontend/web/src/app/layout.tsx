@@ -1,25 +1,25 @@
 import type { Metadata, Viewport } from 'next';
-import { Inter } from 'next/font/google';
+import { Plus_Jakarta_Sans } from 'next/font/google';
 import { ServiceWorker } from '@/components/service-worker';
 import { Providers } from '@/providers';
 import './globals.css';
 
 /**
- * A Inter, e não a fonte do sistema.
+ * Plus Jakarta Sans, e não a fonte do sistema.
  *
- * Não é preciosismo: a tela do Fina é quase toda número, e a Inter tem
- * algarismos de largura fixa de verdade (`tabular-nums`) e um desenho que
- * separa o 1 do l e o 0 do O. A pilha de sistema muda entre Windows, Mac e
- * Linux, então a mesma tela saía com três espacejamentos diferentes e as
- * colunas de dinheiro não alinhavam em nenhum deles.
+ * A tela do Fina é quase toda número, e esta família tem algarismos de largura
+ * fixa de verdade (`tnum`, ligado no `body`) e um desenho geométrico e amigável
+ * — a mesma família de sensação das fontes dos bancos digitais, sem ser a de
+ * nenhum deles. A pilha de sistema muda entre Windows, Mac e Linux, e as
+ * colunas de dinheiro não alinhavam em nenhum.
  *
- * `display: 'swap'` para o texto aparecer com a fonte de sistema enquanto a
- * Inter carrega, em vez de a tela ficar em branco.
+ * O `next/font` baixa a fonte no BUILD e a serve da própria aplicação: em
+ * execução, nada sai para o Google — o que importa para um app local.
  */
-const inter = Inter({
+const jakarta = Plus_Jakarta_Sans({
   subsets: ['latin'],
   display: 'swap',
-  variable: '--font-inter',
+  variable: '--font-jakarta',
 });
 
 export const metadata: Metadata = {
@@ -45,8 +45,8 @@ export const metadata: Metadata = {
  */
 export const viewport: Viewport = {
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#f5f6f8' },
-    { media: '(prefers-color-scheme: dark)', color: '#17181c' },
+    { media: '(prefers-color-scheme: light)', color: '#f5f5fa' },
+    { media: '(prefers-color-scheme: dark)', color: '#0b0c12' },
   ],
   viewportFit: 'cover',
 };
@@ -62,13 +62,14 @@ export const viewport: Viewport = {
  */
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="pt-BR" className={inter.variable} suppressHydrationWarning>
+    <html lang="pt-BR" className={jakarta.variable} suppressHydrationWarning>
       <head>
-        {/* Aplica o tema antes da primeira pintura: sem isso, quem usa tema
-            escuro vê um flash branco a cada carregamento. */}
+        {/* Aplica o tema e o modo de valores ocultos antes da primeira
+            pintura: sem isso, quem usa tema escuro vê um flash branco a cada
+            carregamento — e quem escondeu os valores os veria piscar. */}
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var t=localStorage.getItem('fina-theme')||'system';var d=t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.classList.toggle('dark',d)}catch(e){}})()`,
+            __html: `(function(){try{var e=document.documentElement;var t=localStorage.getItem('fina-theme')||'system';var d=t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme: dark)').matches);e.classList.toggle('dark',d);e.style.colorScheme=d?'dark':'light';if(localStorage.getItem('fina-privacy')==='on')e.setAttribute('data-privacy','on')}catch(x){}})()`,
           }}
         />
       </head>

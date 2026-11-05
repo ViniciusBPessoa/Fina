@@ -29,18 +29,18 @@ export function MonthNav({
 
   return (
     <div className={cn('flex items-center gap-2', className)}>
-      <div className="bg-card border-border shadow-card flex items-center rounded-md border">
+      <div className="bg-card border-border flex items-center rounded-full border">
         <button
           type="button"
           onClick={() => onChange(addMonthsToKey(month, -1))}
           aria-label="Mês anterior"
-          className="hover:bg-accent text-muted-foreground hover:text-foreground grid size-9 place-items-center rounded-l-md transition-colors"
+          className="hover:bg-accent text-muted-foreground hover:text-foreground grid size-9 place-items-center rounded-l-full transition-colors"
         >
           <ChevronLeft className="size-4" aria-hidden />
         </button>
 
         <span
-          className="border-border min-w-44 border-x px-3 text-center text-sm font-medium"
+          className="min-w-40 px-2 text-center text-sm font-semibold first-letter:uppercase"
           aria-live="polite"
         >
           {formatMonthLong(month)}
@@ -50,7 +50,7 @@ export function MonthNav({
           type="button"
           onClick={() => onChange(addMonthsToKey(month, 1))}
           aria-label="Mês seguinte"
-          className="hover:bg-accent text-muted-foreground hover:text-foreground grid size-9 place-items-center rounded-r-md transition-colors"
+          className="hover:bg-accent text-muted-foreground hover:text-foreground grid size-9 place-items-center rounded-r-full transition-colors"
         >
           <ChevronRight className="size-4" aria-hidden />
         </button>
@@ -60,7 +60,7 @@ export function MonthNav({
         <button
           type="button"
           onClick={() => onChange(atual)}
-          className="text-muted-foreground hover:text-foreground rounded-md px-2 py-1 text-sm font-medium transition-colors hover:underline hover:underline-offset-4"
+          className="text-primary-ink rounded-full px-2 py-1 text-sm font-semibold transition-colors hover:underline hover:underline-offset-4"
         >
           Hoje
         </button>

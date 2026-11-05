@@ -20,9 +20,10 @@
 
 import { ArrowDownRight, ArrowUpRight, Minus } from 'lucide-react';
 import type { CategoryVariationDto, VariationKind } from '@fina/contracts';
-import { formatCents, formatDayMonth } from '@/lib/format';
+import { formatDayMonth } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
+import { Money } from '@/components/ui/money';
 const KIND_LABEL: Record<VariationKind, string> = {
   NEW: 'nova',
   GONE: 'parou',
@@ -71,7 +72,7 @@ export function VariationList({
               >
                 <Icon className="size-3.5" aria-hidden />
                 {up ? '+' : '−'}
-                {formatCents(Math.abs(category.deltaCents), currency)}
+                <Money cents={Math.abs(category.deltaCents)} currency={currency} />
               </span>
             </div>
 
@@ -82,15 +83,15 @@ export function VariationList({
               <div
                 className={cn(
                   'absolute top-0 bottom-0 rounded-full',
-                  up ? 'bg-expense left-1/2' : 'bg-income right-1/2',
+                  up ? 'bg-expense-vivid left-1/2' : 'bg-income-vivid right-1/2',
                 )}
                 style={{ width: `${width}%` }}
               />
             </div>
 
             <p className="text-muted-foreground mt-1.5 text-xs">
-              {formatCents(category.baselineCents, currency)} →{' '}
-              {formatCents(category.currentCents, currency)}
+              <Money cents={category.baselineCents} currency={currency} /> →{' '}
+              <Money cents={category.currentCents} currency={currency} />
               {' · '}
               {category.percent === null
                 ? KIND_LABEL[category.kind]
@@ -107,7 +108,7 @@ export function VariationList({
                       {formatDayMonth(driver.date)} · {driver.description}
                     </span>
                     <span className="shrink-0 tabular-nums">
-                      {formatCents(driver.amountCents, currency)}
+                      <Money cents={driver.amountCents} currency={currency} />
                     </span>
                   </li>
                 ))}

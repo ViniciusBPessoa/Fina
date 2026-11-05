@@ -19,13 +19,14 @@
 import { useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import type { Occurrence, PlannedItem } from '@fina/contracts';
-import { formatCents, formatMonthShort } from '@/lib/format';
+import { formatMonthShort } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useUpsertOverrides } from '../api';
 import { OccurrenceSheet } from './occurrence-sheet';
 
+import { Money } from '@/components/ui/money';
 interface PlannedGridProps {
   wsId: string;
   items: PlannedItem[];
@@ -156,7 +157,7 @@ export function PlannedGrid({
                       net < 0 && 'text-expense',
                     )}
                   >
-                    {formatCents(net)}
+                    <Money cents={net} />
                   </td>
                 );
               })}
@@ -276,7 +277,9 @@ function Cell({
             item.type === 'EXPENSE' && !allSkipped && !anyRealized && 'text-foreground',
           )}
         >
-          <span className="block">{formatCents(total)}</span>
+          <span className="block">
+            <Money cents={total} />
+          </span>
           <span className="text-muted-foreground block text-[0.65rem] leading-tight">
             {occurrences.length > 1 && `${occurrences.length}× · `}
             {single?.postponed && 'adiada'}

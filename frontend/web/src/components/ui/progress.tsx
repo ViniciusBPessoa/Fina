@@ -31,16 +31,16 @@ export function Progress({
   const color =
     tone === 'budget'
       ? percent >= 100
-        ? 'bg-expense'
+        ? 'bg-expense-vivid'
         : percent >= 80
-          ? 'bg-warning'
-          : 'bg-income'
+          ? 'bg-warning-vivid'
+          : 'bg-income-vivid'
       : tone === 'income'
-        ? 'bg-income'
+        ? 'bg-income-vivid'
         : tone === 'expense'
-          ? 'bg-expense'
+          ? 'bg-expense-vivid'
           : tone === 'warning'
-            ? 'bg-warning'
+            ? 'bg-warning-vivid'
             : 'bg-primary';
 
   return (
@@ -50,7 +50,7 @@ export function Progress({
       aria-valuemin={0}
       aria-valuemax={100}
       aria-label={label}
-      className={cn('bg-muted h-1.5 w-full overflow-hidden rounded-full', className)}
+      className={cn('bg-muted h-2 w-full overflow-hidden rounded-full', className)}
     >
       <div
         className={cn('h-full rounded-full transition-[width] duration-500', color)}

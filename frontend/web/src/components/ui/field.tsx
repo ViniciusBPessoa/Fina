@@ -20,7 +20,7 @@ export interface FieldProps {
 
 /** As classes do controle em si, compartilhadas por input, select e textarea. */
 export const controlClass =
-  'border-input bg-card w-full rounded-md border px-3 text-sm transition-colors ' +
+  'border-input bg-card w-full rounded-md border px-3.5 text-sm transition-colors ' +
   'placeholder:text-muted-foreground/70 ' +
   'hover:border-muted-foreground/40 focus-visible:border-ring ' +
   'disabled:cursor-not-allowed disabled:bg-muted disabled:opacity-60';

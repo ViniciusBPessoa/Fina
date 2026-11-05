@@ -53,7 +53,7 @@ export function Dialog({ open, onClose, title, children, footer, className }: Di
       />
       <div
         className={cn(
-          'bg-card border-border shadow-overlay animate-slide-up relative z-10 w-full max-w-md rounded-xl border p-6',
+          'bg-card border-border shadow-overlay animate-slide-up relative z-10 w-full max-w-md rounded-2xl border p-6',
           className,
         )}
       >

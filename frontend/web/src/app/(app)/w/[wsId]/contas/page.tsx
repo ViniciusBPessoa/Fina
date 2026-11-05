@@ -50,6 +50,7 @@ import {
 import { AccountSheet } from '@/features/accounts/components/account-sheet';
 import { BalanceChart } from '@/features/accounts/components/balance-chart';
 
+import { Money } from '@/components/ui/money';
 export default function AccountsPage() {
   const ws = useWorkspace();
   const [includeArchived, setIncludeArchived] = useState(false);
@@ -97,7 +98,7 @@ export default function AccountsPage() {
           <Stat
             label="Patrimônio"
             size="lg"
-            value={formatCents(data.totals.netWorthCents, ws.currency)}
+            value={<Money cents={data.totals.netWorthCents} currency={ws.currency} />}
             tone="auto"
             negative={data.totals.netWorthCents < 0}
             hint={
@@ -162,18 +163,20 @@ export default function AccountsPage() {
                     account.balanceCents < 0 ? 'text-expense' : ''
                   }`}
                 >
-                  {formatCents(account.balanceCents, account.currency)}
+                  <Money cents={account.balanceCents} currency={account.currency} />
                 </p>
                 {account.projectedBalanceCents !== account.balanceCents && (
                   <p className="text-muted-foreground text-xs">
-                    {formatCents(account.projectedBalanceCents, account.currency)} projetado
+                    <Money cents={account.projectedBalanceCents} currency={account.currency} />{' '}
+                    projetado
                   </p>
                 )}
               </div>
             </div>
 
             <p className="text-muted-foreground mt-3 text-xs">
-              Saldo inicial {formatCents(account.initialBalanceCents, account.currency)} em{' '}
+              Saldo inicial{' '}
+              <Money cents={account.initialBalanceCents} currency={account.currency} /> em{' '}
               {formatDate(account.initialBalanceDate)}
             </p>
 
@@ -377,7 +380,7 @@ function ReconcileDialog({
       {result ? (
         result.created ? (
           <Alert tone="success">
-            Criei um lançamento de ajuste de {formatCents(Math.abs(result.differenceCents))} para
+            Criei um lançamento de ajuste de <Money cents={Math.abs(result.differenceCents)} /> para
             fechar a diferença.
           </Alert>
         ) : (
@@ -404,7 +407,7 @@ function ReconcileDialog({
           />
 
           <p className="text-muted-foreground text-xs">
-            Saldo na Fina hoje: {formatCents(account.balanceCents, account.currency)}
+            Saldo na Fina hoje: <Money cents={account.balanceCents} currency={account.currency} />
           </p>
         </>
       )}

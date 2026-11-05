@@ -181,12 +181,26 @@ export async function listAccounts(
 
   // Conta arquivada continua no patrimônio: o dinheiro não deixou de existir
   // por ela ter saído dos seletores (UC-033).
+  //
+  // O CAIXA é a mesma soma sem os cartões — a base da previsão (forecast.ts,
+  // `openingBalance`). O patrimônio desconta a dívida inteira do cartão,
+  // inclusive parcelas que só vencem daqui a dois anos; o caixa é o que está
+  // nas contas hoje. Mostrar os dois sem nome ao lado da previsão fazia o
+  // "saldo final" do mês sair MAIOR que o patrimônio com sobra negativa.
+  const cash = accounts.filter((a) => a.type !== 'CREDIT_CARD');
   return {
     accounts,
     totals: {
       netWorthCents: netWorth(accounts),
       projectedNetWorthCents: netWorth(
         accounts.map((a) => ({
+          balanceCents: a.projectedBalanceCents,
+          includeInTotal: a.includeInTotal,
+        })),
+      ),
+      cashCents: netWorth(cash),
+      projectedCashCents: netWorth(
+        cash.map((a) => ({
           balanceCents: a.projectedBalanceCents,
           includeInTotal: a.includeInTotal,
         })),

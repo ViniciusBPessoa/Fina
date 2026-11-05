@@ -42,9 +42,10 @@ import { Input } from '@/components/ui/input';
 import { MoneyInput } from '@/components/ui/money-input';
 import { Segmented } from '@/components/ui/segmented';
 import { Select } from '@/components/ui/select';
-import { formatCents, formatMonthShort, plural } from '@/lib/format';
+import { formatMonthShort, plural } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
+import { Money } from '@/components/ui/money';
 type Kind = 'purchase' | 'expense' | 'income';
 
 const HOJE = new Date().toISOString().slice(0, 10);
@@ -280,8 +281,8 @@ function SimulationResult({
       >
         <span className="space-y-1">
           <span className="block">
-            {piora ? 'Custa' : 'Sobra'} {formatCents(Math.abs(custo), currency)} no fim dos{' '}
-            {result.months.length} meses.
+            {piora ? 'Custa' : 'Sobra'} <Money cents={Math.abs(custo)} currency={currency} /> no fim
+            dos {result.months.length} meses.
           </span>
 
           {virouNegativo && (
@@ -321,13 +322,13 @@ function SimulationResult({
               <span
                 className={cn(
                   'absolute top-0 bottom-0 left-0 rounded-full',
-                  month.deltaCents < 0 ? 'bg-expense' : 'bg-income',
+                  month.deltaCents < 0 ? 'bg-expense-vivid' : 'bg-income-vivid',
                 )}
                 style={{ width: `${(Math.abs(month.deltaCents) / escala) * 100}%` }}
               />
             </span>
             <span className="w-28 shrink-0 text-right font-mono tabular-nums">
-              {formatCents(month.simulatedClosingCents, currency)}
+              <Money cents={month.simulatedClosingCents} currency={currency} />
             </span>
           </li>
         ))}

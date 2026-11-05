@@ -41,6 +41,7 @@ import { Progress } from '@/components/ui/progress';
 import { Stat } from '@/components/ui/stat';
 import { addMonthsToKey, currentMonth, formatCents, plural } from '@/lib/format';
 
+import { Money } from '@/components/ui/money';
 export default function BudgetsPage() {
   const ws = useWorkspace();
   const [{ mes }, setState] = useQueryStates(
@@ -130,7 +131,7 @@ export default function BudgetsPage() {
           <div className="flex flex-wrap items-start justify-between gap-6">
             <Stat
               label="Gasto nas categorias com limite"
-              value={formatCents(totalGasto)}
+              value={<Money cents={totalGasto} />}
               tone="auto"
               negative={totalLimite > 0 && totalGasto > totalLimite}
               hint={

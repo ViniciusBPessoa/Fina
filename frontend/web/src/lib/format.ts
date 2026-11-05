@@ -7,6 +7,8 @@
  */
 
 import { formatCents, partsOf, today, type ISODate } from '@fina/utils';
+
+export { today };
 import type {
   AccountType,
   PlannedAmountMode,
@@ -199,4 +201,49 @@ export function currentMonthRange(): { from: ISODate; to: ISODate } {
   const last = new Date(Date.UTC(year, month, 0)).getUTCDate();
   const mm = String(month).padStart(2, '0');
   return { from: `${year}-${mm}-01`, to: `${year}-${mm}-${last}` };
+}
+
+const WEEKDAYS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
+const MONTHS_SHORT = [
+  'jan',
+  'fev',
+  'mar',
+  'abr',
+  'mai',
+  'jun',
+  'jul',
+  'ago',
+  'set',
+  'out',
+  'nov',
+  'dez',
+];
+
+/**
+ * O rótulo de um dia no extrato: "Hoje", "Ontem", "sexta, 31 out" — e o ano
+ * quando não é o ano corrente ("14 mai 2027"), porque uma parcela de 2027
+ * escrita só "14 mai" parece desta primavera.
+ */
+export function formatDayHeading(date: ISODate): string {
+  const now = today();
+  if (date === now) return 'Hoje';
+  const { year, month, day } = partsOf(date);
+  const current = partsOf(now);
+  const asDate = new Date(Date.UTC(year, month - 1, day));
+  const yesterday = new Date(Date.UTC(current.year, current.month - 1, current.day - 1));
+  if (asDate.getTime() === yesterday.getTime()) return 'Ontem';
+  const base = `${WEEKDAYS[asDate.getUTCDay()]}, ${day} ${MONTHS_SHORT[month - 1]}`;
+  return year === current.year ? base : `${base} ${year}`;
+}
+
+/** `10 fev` no ano corrente, `10 fev 2027` fora dele. */
+export function formatShortDate(date: ISODate): string {
+  const { year, month, day } = partsOf(date);
+  const base = `${String(day).padStart(2, '0')} ${MONTHS_SHORT[month - 1]}`;
+  return year === partsOf(today()).year ? base : `${base} ${year}`;
+}
+
+/** O primeiro nome, para o "Olá, Ana" do Início. */
+export function firstName(name: string): string {
+  return name.trim().split(/\s+/)[0] ?? name;
 }

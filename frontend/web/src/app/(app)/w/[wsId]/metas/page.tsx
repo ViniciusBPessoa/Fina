@@ -28,6 +28,7 @@ import { Stat } from '@/components/ui/stat';
 import { formatCents, formatDate, plural } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
+import { Money } from '@/components/ui/money';
 export default function GoalsPage() {
   const ws = useWorkspace();
   const [{ concluidas }, setState] = useQueryStates(
@@ -66,7 +67,7 @@ export default function GoalsPage() {
           <div className="flex flex-wrap items-end justify-between gap-4">
             <Stat
               label="Guardado no total"
-              value={formatCents(goals.data.totals.accumulatedCents)}
+              value={<Money cents={goals.data.totals.accumulatedCents} />}
               hint={`de ${formatCents(goals.data.totals.targetCents)} · somando ${plural(list.length, 'meta', 'metas')}`}
             />
             <p className="numeral text-2xl font-semibold">
@@ -129,9 +130,11 @@ export default function GoalsPage() {
                   </CardDescription>
                 </div>
                 <p className="text-right tabular-nums">
-                  <span className="font-semibold">{formatCents(goal.accumulatedCents)}</span>
+                  <span className="font-semibold">
+                    <Money cents={goal.accumulatedCents} />
+                  </span>
                   <span className="text-muted-foreground block text-xs">
-                    de {formatCents(goal.targetCents)}
+                    de <Money cents={goal.targetCents} />
                   </span>
                 </p>
               </div>
@@ -146,7 +149,10 @@ export default function GoalsPage() {
                   aria-label={`Progresso de ${goal.name}`}
                 >
                   <div
-                    className={cn('h-full rounded-full', concluida ? 'bg-income' : 'bg-primary')}
+                    className={cn(
+                      'h-full rounded-full',
+                      concluida ? 'bg-income-vivid' : 'bg-primary',
+                    )}
                     style={{ width: `${largura}%` }}
                   />
                 </div>

@@ -34,6 +34,7 @@ import { useCreateInstallments } from '@/features/credit-cards/api';
 import { useCreateTransaction, useUpdateTransaction } from '../api';
 import { Attachments } from './attachments';
 
+import { Money } from '@/components/ui/money';
 const TYPES: Array<{ value: TransactionType; label: string }> = [
   { value: 'EXPENSE', label: 'Despesa' },
   { value: 'INCOME', label: 'Receita' },
@@ -50,6 +51,13 @@ interface TransactionSheetProps {
   tags: Tag[];
   /** Tipo inicial de um lançamento novo, para o botão "Nova despesa". */
   defaultType?: TransactionType;
+  /**
+   * Um lançamento novo já preenchido — vem de "Colar notificação" (etapa 12).
+   * É só o ponto de partida: a pessoa confere e salva pelo caminho de sempre.
+   */
+  draft?: Partial<
+    Pick<Transaction, 'type' | 'date' | 'amountCents' | 'description' | 'accountId' | 'categoryId'>
+  >;
 }
 
 export function TransactionSheet({
@@ -61,6 +69,7 @@ export function TransactionSheet({
   categories,
   tags,
   defaultType = 'EXPENSE',
+  draft,
 }: TransactionSheetProps) {
   const create = useCreateTransaction(wsId);
   const update = useUpdateTransaction(wsId);
@@ -68,15 +77,21 @@ export function TransactionSheet({
   const editing = transaction !== null;
 
   const [error, setError] = useState<string | null>(null);
-  const [type, setType] = useState<TransactionType>(transaction?.type ?? defaultType);
+  const [type, setType] = useState<TransactionType>(
+    transaction?.type ?? draft?.type ?? defaultType,
+  );
   const [status, setStatus] = useState<TransactionStatus>(transaction?.status ?? 'CLEARED');
-  const [date, setDate] = useState(transaction?.date ?? today());
-  const [amountCents, setAmountCents] = useState<number | null>(transaction?.amountCents ?? null);
-  const [description, setDescription] = useState(transaction?.description ?? '');
+  const [date, setDate] = useState(transaction?.date ?? draft?.date ?? today());
+  const [amountCents, setAmountCents] = useState<number | null>(
+    transaction?.amountCents ?? draft?.amountCents ?? null,
+  );
+  const [description, setDescription] = useState(
+    transaction?.description ?? draft?.description ?? '',
+  );
   const [notes, setNotes] = useState(transaction?.notes ?? '');
-  const [accountId, setAccountId] = useState(transaction?.accountId ?? '');
+  const [accountId, setAccountId] = useState(transaction?.accountId ?? draft?.accountId ?? '');
   const [toAccountId, setToAccountId] = useState(transaction?.toAccountId ?? '');
-  const [categoryId, setCategoryId] = useState(transaction?.categoryId ?? '');
+  const [categoryId, setCategoryId] = useState(transaction?.categoryId ?? draft?.categoryId ?? '');
   const [tagIds, setTagIds] = useState<string[]>(transaction?.tags.map((t) => t.id) ?? []);
   const [installmentCount, setInstallmentCount] = useState(1);
 
@@ -188,9 +203,9 @@ export function TransactionSheet({
                 'rounded px-2 py-1.5 text-sm transition',
                 type === option.value
                   ? option.value === 'INCOME'
-                    ? 'bg-income/15 text-income font-medium'
+                    ? 'bg-income-soft text-income font-semibold'
                     : option.value === 'EXPENSE'
-                      ? 'bg-expense/15 text-expense font-medium'
+                      ? 'bg-expense-soft text-expense font-semibold'
                       : 'bg-accent font-medium'
                   : 'text-muted-foreground hover:bg-accent',
               )}
@@ -255,11 +270,9 @@ export function TransactionSheet({
             </select>
             {splitting && amountCents !== null && amountCents > 0 && (
               <p className="text-muted-foreground text-xs">
-                {installmentCount}× de {formatCents(Math.floor(amountCents / installmentCount))}
+                {installmentCount}× de <Money cents={Math.floor(amountCents / installmentCount)} />
                 {amountCents % installmentCount !== 0 &&
-                  `, com a primeira de ${formatCents(
-                    Math.floor(amountCents / installmentCount) + (amountCents % installmentCount),
-                  )}`}
+                  `, com a primeira de ${formatCents(Math.floor(amountCents / installmentCount) + (amountCents % installmentCount))}`}
                 . Cada parcela entra na fatura do próprio mês.
               </p>
             )}

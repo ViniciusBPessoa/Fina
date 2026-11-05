@@ -21,6 +21,7 @@ import { MoneyInput } from '@/components/ui/money-input';
 import { Sheet } from '@/components/ui/sheet';
 import { useAddContribution, useGoalProjection } from './api';
 
+import { Money } from '@/components/ui/money';
 interface Props {
   wsId: string;
   goal: Goal;
@@ -86,7 +87,8 @@ export function ContributionSheet({ wsId, goal, onClose }: Props) {
       <div className="space-y-5">
         {celebration && (
           <Alert tone="success">
-            <strong>Meta atingida.</strong> {goal.name} chegou em {formatCents(goal.targetCents)}.
+            <strong>Meta atingida.</strong> {goal.name} chegou em <Money cents={goal.targetCents} />
+            .
           </Alert>
         )}
 
@@ -96,13 +98,17 @@ export function ContributionSheet({ wsId, goal, onClose }: Props) {
 
             <div className="flex justify-between gap-2">
               <span className="text-muted-foreground">Ritmo atual</span>
-              <span className="tabular-nums">{formatCents(p.monthlyPaceCents)} por mês</span>
+              <span className="tabular-nums">
+                <Money cents={p.monthlyPaceCents} /> por mês
+              </span>
             </div>
 
             {p.requiredMonthlyCents !== null && (
               <div className="flex justify-between gap-2">
                 <span className="text-muted-foreground">Precisaria guardar</span>
-                <span className="tabular-nums">{formatCents(p.requiredMonthlyCents)} por mês</span>
+                <span className="tabular-nums">
+                  <Money cents={p.requiredMonthlyCents} /> por mês
+                </span>
               </div>
             )}
 

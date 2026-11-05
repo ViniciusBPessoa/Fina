@@ -36,6 +36,7 @@ import { Segmented } from '@/components/ui/segmented';
 import { currentMonth, formatCents, formatMonthLong, formatMonthShort, plural } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
+import { Money } from '@/components/ui/money';
 const RANGES = [3, 6, 12, 24];
 
 const MODE_LABEL: Record<SavingsPlanMode, string> = {
@@ -139,7 +140,7 @@ export default function ForecastPage() {
                         key={m.month}
                         className={cn(
                           'border-border border-b last:border-0',
-                          m.month === negativeMonth && 'bg-expense/5',
+                          m.month === negativeMonth && 'bg-expense-soft/60',
                         )}
                       >
                         <td className="px-4 py-2.5">
@@ -151,10 +152,10 @@ export default function ForecastPage() {
                           )}
                         </td>
                         <td className="text-income px-4 py-2.5 text-right tabular-nums">
-                          {formatCents(m.incomeCents)}
+                          <Money cents={m.incomeCents} />
                         </td>
                         <td className="text-expense px-4 py-2.5 text-right tabular-nums">
-                          {formatCents(m.expenseCents)}
+                          <Money cents={m.expenseCents} />
                         </td>
                         <td
                           className={cn(
@@ -162,7 +163,7 @@ export default function ForecastPage() {
                             m.leftoverCents < 0 && 'text-expense',
                           )}
                         >
-                          {formatCents(m.leftoverCents)}
+                          <Money cents={m.leftoverCents} />
                         </td>
                         <td
                           className={cn(
@@ -170,7 +171,7 @@ export default function ForecastPage() {
                             isNegative && 'text-expense',
                           )}
                         >
-                          {formatCents(m.closingBalanceCents)}
+                          <Money cents={m.closingBalanceCents} />
                         </td>
                         <td
                           className={cn(
@@ -178,7 +179,7 @@ export default function ForecastPage() {
                             pior.closingBalanceCents < 0 && 'text-expense',
                           )}
                         >
-                          {formatCents(pior.closingBalanceCents)}
+                          <Money cents={pior.closingBalanceCents} />
                         </td>
                       </tr>
                     );
@@ -247,10 +248,10 @@ export default function ForecastPage() {
                       <tr key={m.month} className="border-border border-b last:border-0">
                         <td className="px-4 py-2.5 font-medium">{formatMonthShort(m.month)}</td>
                         <td className="px-4 py-2.5 text-right tabular-nums">
-                          {formatCents(m.targetCents)}
+                          <Money cents={m.targetCents} />
                         </td>
                         <td className="px-4 py-2.5 text-right tabular-nums">
-                          {formatCents(m.coveredCents)}
+                          <Money cents={m.coveredCents} />
                         </td>
                         <td
                           className={cn(

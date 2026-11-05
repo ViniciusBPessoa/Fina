@@ -42,7 +42,7 @@ export function Segmented<T extends string>({
     <div
       role="group"
       aria-label={label}
-      className={cn('bg-muted inline-flex items-center gap-0.5 rounded-lg p-0.5', className)}
+      className={cn('bg-muted inline-flex items-center gap-0.5 rounded-full p-1', className)}
     >
       {options.map((option) => {
         const active = option.value === value;
@@ -54,8 +54,8 @@ export function Segmented<T extends string>({
             title={option.title}
             onClick={() => onChange(option.value)}
             className={cn(
-              'rounded-md font-medium whitespace-nowrap transition-colors',
-              size === 'sm' ? 'h-7 px-2.5 text-[0.8125rem]' : 'h-8 px-3 text-sm',
+              'rounded-full font-semibold whitespace-nowrap transition-colors',
+              size === 'sm' ? 'h-7 px-3 text-[0.8125rem]' : 'h-8 px-3.5 text-sm',
               active
                 ? 'bg-card text-foreground shadow-card'
                 : 'text-muted-foreground hover:text-foreground',

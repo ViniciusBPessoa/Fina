@@ -20,9 +20,11 @@
  */
 
 import type { CategorySlice } from '@fina/contracts';
-import { formatCents, plural } from '@/lib/format';
+import { plural } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
+import { CategoryAvatar } from '@/components/ui/category-avatar';
+import { Money } from '@/components/ui/money';
 interface Props {
   slices: readonly CategorySlice[];
   totalCents: number;
@@ -44,45 +46,51 @@ export function CategoryBars({ slices, totalCents, onDrillDown, limit = 8 }: Pro
   const maior = visible[0]?.amountCents ?? 1;
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-3.5">
       {visible.map((slice) => {
         const clicavel = onDrillDown !== undefined;
 
         return (
-          <div key={slice.categoryId}>
-            <div className="flex items-baseline justify-between gap-3 text-sm">
-              {clicavel ? (
-                <button
-                  type="button"
-                  onClick={() => onDrillDown(slice.categoryId)}
-                  className="hover:text-primary truncate text-left font-medium"
-                >
-                  {slice.categoryName}
-                </button>
-              ) : (
-                <span className="truncate font-medium">{slice.categoryName}</span>
-              )}
-              <span className="shrink-0 tabular-nums">
-                {formatCents(slice.amountCents)}
-                <span className="text-muted-foreground ml-2">{slice.percent}%</span>
-              </span>
+          <div key={slice.categoryId} className="flex items-start gap-3">
+            <CategoryAvatar name={slice.categoryName} size="sm" className="mt-0.5" />
+            <div className="min-w-0 flex-1">
+              <div className="flex items-baseline justify-between gap-3 text-sm">
+                {clicavel ? (
+                  <button
+                    type="button"
+                    onClick={() => onDrillDown(slice.categoryId)}
+                    className="hover:text-primary-ink truncate text-left font-semibold"
+                  >
+                    {slice.categoryName}
+                  </button>
+                ) : (
+                  <span className="truncate font-semibold">{slice.categoryName}</span>
+                )}
+                <span className="shrink-0 tabular-nums">
+                  <Money cents={slice.amountCents} />
+                  <span className="text-muted-foreground ml-2">{slice.percent}%</span>
+                </span>
+              </div>
+              <div className="bg-muted mt-1 h-2 w-full overflow-hidden rounded-full">
+                <div
+                  className="bg-primary h-full rounded-full"
+                  style={{
+                    width: `${Math.max(2, Math.round((slice.amountCents * 100) / maior))}%`,
+                  }}
+                />
+              </div>
+              <p className="text-muted-foreground mt-1 text-xs">
+                {plural(slice.transactionCount, 'lançamento', 'lançamentos')}
+              </p>
             </div>
-            <div className="bg-muted mt-1 h-2 w-full overflow-hidden rounded-full">
-              <div
-                className="bg-primary h-full rounded-full"
-                style={{ width: `${Math.max(2, Math.round((slice.amountCents * 100) / maior))}%` }}
-              />
-            </div>
-            <p className="text-muted-foreground mt-1 text-xs">
-              {plural(slice.transactionCount, 'lançamento', 'lançamentos')}
-            </p>
           </div>
         );
       })}
 
       {resto.length > 0 && (
         <p className={cn('text-muted-foreground border-border border-t pt-3 text-sm')}>
-          Mais {plural(resto.length, 'categoria', 'categorias')} somando {formatCents(restoCents)}
+          Mais {plural(resto.length, 'categoria', 'categorias')} somando{' '}
+          <Money cents={restoCents} />
           {totalCents > 0 && ` · ${Math.round((restoCents * 100) / totalCents)}%`}
         </p>
       )}
