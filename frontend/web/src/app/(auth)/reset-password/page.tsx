@@ -43,7 +43,7 @@ function ResetForm() {
 
   if (done) {
     return (
-      <Card className="space-y-4 p-6 sm:p-7">
+      <Card className="space-y-4 p-6 sm:p-8">
         <Alert tone="success">
           Senha alterada. Por segurança, todas as sessões abertas foram encerradas.
         </Alert>
@@ -55,7 +55,7 @@ function ResetForm() {
   }
 
   return (
-    <Card className="space-y-5 p-6 sm:p-7">
+    <Card className="space-y-6 p-6 sm:p-8">
       <div>
         <h2 className="font-semibold">Nova senha</h2>
         <p className="text-muted-foreground mt-1 text-sm">

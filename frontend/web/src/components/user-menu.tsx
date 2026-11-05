@@ -124,6 +124,8 @@ export function UserMenu() {
 
             <div className="border-border my-1.5 border-t" />
 
+            {/* Fica também aqui, e não só em Configurações: trocar para o escuro
+                à noite é uma ação de dois toques, não uma visita a outra tela. */}
             <div className="px-1 pt-0.5 pb-1">
               <p className="text-muted-foreground mb-1.5 px-1.5 text-xs font-medium">Tema</p>
               <ThemeToggle />

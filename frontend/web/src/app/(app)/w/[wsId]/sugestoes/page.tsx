@@ -29,6 +29,7 @@
  *      fato que vai ficar guardado.
  */
 
+import { BackLink } from '@/components/ui/back-link';
 import { useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, CalendarClock, Lightbulb, Tags, TriangleAlert, X } from 'lucide-react';
@@ -128,6 +129,7 @@ export default function SuggestionsPage() {
 
   return (
     <div className="space-y-6">
+      <BackLink href={`/w/${ws.workspaceId}/planejamento`} label="Planejamento" />
       <PageHeader
         title="Sugestões"
         description="O que os seus lançamentos já mostram e o seu planejamento ainda não sabe."

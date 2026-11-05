@@ -51,7 +51,12 @@ function LoginForm() {
   }
 
   return (
-    <Card className="space-y-5 p-6 sm:p-7">
+    <Card className="space-y-6 p-6 sm:p-8">
+      <div>
+        <h1 className="text-2xl font-extrabold tracking-tight">Entrar</h1>
+        <p className="text-muted-foreground mt-1 text-sm">Que bom te ver de novo.</p>
+      </div>
+
       <form onSubmit={onSubmit} className="space-y-4" noValidate>
         {formError && <Alert tone="error">{formError}</Alert>}
 
@@ -79,16 +84,22 @@ function LoginForm() {
         </Button>
       </form>
 
-      <div className="text-muted-foreground flex items-center justify-between text-sm">
+      <div className="space-y-5 text-center text-sm">
         <Link
           href="/forgot-password"
-          className="hover:text-foreground underline-offset-4 hover:underline"
+          className="text-primary-ink font-semibold underline-offset-4 hover:underline"
         >
           Esqueci a senha
         </Link>
-        <Link href="/register" className="hover:text-foreground underline-offset-4 hover:underline">
-          Criar conta
-        </Link>
+        <p className="text-muted-foreground border-border border-t pt-5">
+          Ainda não tem conta?{' '}
+          <Link
+            href="/register"
+            className="text-primary-ink font-semibold underline-offset-4 hover:underline"
+          >
+            Criar conta
+          </Link>
+        </p>
       </div>
     </Card>
   );

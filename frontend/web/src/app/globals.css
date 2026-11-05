@@ -90,7 +90,8 @@
 
   /* Elevação: um halo largo para a distância e uma linha curta para o
      contato, tingidos de ardósia em vez de preto puro. */
-  --shadow-card: 0 1px 2px -1px oklch(0.25 0.04 277 / 0.06), 0 2px 10px -2px oklch(0.25 0.04 277 / 0.06);
+  --shadow-card:
+    0 1px 2px -1px oklch(0.25 0.04 277 / 0.06), 0 2px 10px -2px oklch(0.25 0.04 277 / 0.06);
   --shadow-raised:
     0 2px 4px -2px oklch(0.25 0.04 277 / 0.1), 0 10px 24px -8px oklch(0.25 0.04 277 / 0.16);
   --shadow-overlay:

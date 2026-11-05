@@ -29,6 +29,7 @@
 | 17–19 | Revisões                     | v1 crítica, v2 escopo, v3 consolidação                      |
 | 20–21 | O que mudou na prática       | A construção contra o documento, e o redesenho da interface |
 | 22    | **Etapa 11**                 | Sugestões, simulação, variação, fecho do mês e PWA          |
+| 23    | **Etapa 12**                 | Paleta Ardósia, tema, Início, importação por banco          |
 
 ---
 
@@ -1142,12 +1143,27 @@ cor, raio ou sombra por conta própria.
   barra). No claro o cartão é branco com sombra sobre um fundo cinza; no escuro
   a hierarquia se inverte e o cartão é mais CLARO que o fundo, porque sombra
   preta sobre fundo preto não separa nada.
+- **Paleta Ardósia** (etapa 12), tirada do _A Dictionary of Color
+  Combinations_ de Sanzo Wada, combinação nº 286: Violet Blue `#40456a` é a
+  marca, Peacock Blue `#00939b` é entrada, Burnt Sienna `#ae5224` é saída e
+  Orange Yellow `#fcb315` é atenção. Cada cor foi convertida para OKLCH e
+  ajustada até passar o contraste WCAG AA nos dois temas — o tom é o do livro,
+  a luminosidade é a que a leitura exige.
 - **Cor com significado:** `--income`, `--expense` e `--warning` são de
   dinheiro e só de dinheiro; `--primary` é de ação e de seleção. Cada uma tem
-  uma variante `-soft` declarada (e não derivada com `/10`), porque a mesma
-  etiqueta mudava de tom conforme a superfície atrás dela.
-- **Tipografia:** Inter por `next/font/google`, com `tabular-nums` nas colunas
-  de valor. A pilha do sistema dava três espacejamentos diferentes entre
+  três variantes declaradas: a de texto (`--income`), a de preenchimento
+  (`--income-vivid`, para barra e gráfico) e a de fundo (`--income-soft`) —
+  declaradas, e não derivadas com `/10`, porque a mesma etiqueta mudava de tom
+  conforme a superfície atrás dela.
+- **Tema:** claro, escuro ou o do sistema, escolhido em Configurações →
+  Aparência. A escolha e o modo de valores ocultos são aplicados no `<html>`
+  por um script em linha ANTES da primeira pintura, para a tela não piscar no
+  tema errado.
+- **Valores ocultos:** todo dinheiro passa por `<Money>`, que marca o elemento
+  com `data-money`; o olho no topo liga `data-privacy` no `<html>` e uma regra
+  de CSS esconde o valor. Nenhum componente precisa saber do modo.
+- **Tipografia:** Plus Jakarta Sans por `next/font/google`, com `tnum`
+  (algarismos de largura fixa) ligado no documento inteiro. A pilha do sistema dava três espacejamentos diferentes entre
   Windows, Mac e Linux e as colunas de dinheiro não alinhavam em nenhum.
   `.numeral` fecha o espacejamento dos valores grandes; `.eyebrow` é o rótulo
   de seção em versalete.
@@ -1162,6 +1178,8 @@ cor, raio ou sombra por conta própria.
   frequente (`Novo lançamento`) como botão fixo. No celular ela vira a barra de
   baixo com quatro destinos mais a gaveta, e a ação principal vira um botão
   flutuante.
+  Na etapa 12 o Início ganhou o cabeçalho em degradê da marca, com o saldo em
+  conta, e as ações rápidas; no celular as folhas (`Sheet`) sobem de baixo.
 - **Carregamento** com `Skeleton` do tamanho do conteúdo final, e não com a
   frase "Carregando…" solta: a frase não ocupa o espaço que o dado vai ocupar,
   então a tela saltava quando ele chegava.
@@ -1655,3 +1673,25 @@ dinheiro para despesa que não vem, um erro pior que o atraso.
 
 A suíte do domínio fechou a etapa com 314 asserções passando, e a de
 integração ganhou 10 casos nomeados por UC, como manda a §14.
+
+---
+
+## 23. Etapa 12 — repaginação, importação e caixa × patrimônio
+
+O plano, a auditoria e as decisões desta etapa estão em
+[`PLANO-UX.md`](./PLANO-UX.md). O que mudou na arquitetura, em resumo:
+
+- **Caixa × patrimônio:** os totais de contas passaram a separar o dinheiro em
+  conta (`cashCents`, `projectedCashCents`, sem cartões) do patrimônio, que
+  desconta a dívida inteira do cartão. A previsão é de caixa; o Início mostra
+  os dois com nome, em vez de dois números que pareciam se contradizer.
+- **Pagamento antecipado libera limite:** o que foi pago numa fatura aberta
+  abate o uso do cartão.
+- **`shared/parsers`** ganhou o leitor de notificação de banco
+  (`parseNotification`) e os modelos de extrato por banco
+  (`detectBankFormat`, `guessMapping`), além de achar a linha de cabeçalho do
+  CSV e de aceitar sinal invertido e linhas a pular.
+- **Rede de casa:** o cookie só é `Secure` quando a requisição chegou por
+  HTTPS (`COOKIE_SECURE=auto`), a API confia em um salto de proxy para o IP do
+  limite de tentativas, as portas do Compose ficam em `127.0.0.1` e a subida
+  recusa o `JWT_SECRET` de exemplo em produção.

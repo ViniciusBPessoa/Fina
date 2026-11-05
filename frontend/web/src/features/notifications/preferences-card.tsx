@@ -65,12 +65,12 @@ export function NotificationPreferencesCard() {
       )}
 
       <div className="mt-4 overflow-x-auto">
-        <table className="w-full min-w-[28rem] text-sm">
+        <table className="w-full text-sm">
           <thead className="border-border text-muted-foreground border-b text-left">
             <tr>
-              <th className="py-2 font-medium">Aviso</th>
-              <th className="w-20 py-2 text-center font-medium">No sino</th>
-              <th className="w-20 py-2 text-center font-medium">Por e-mail</th>
+              <th className="py-2 text-xs font-semibold">Aviso</th>
+              <th className="w-14 py-2 text-center text-xs font-semibold sm:w-20">Sino</th>
+              <th className="w-14 py-2 text-center text-xs font-semibold sm:w-20">E-mail</th>
             </tr>
           </thead>
           <tbody>
@@ -81,7 +81,7 @@ export function NotificationPreferencesCard() {
               return (
                 <tr key={spec.type} className="border-border border-b last:border-0">
                   <td className="py-3 pr-4">
-                    <p className="font-medium">{spec.label}</p>
+                    <p className="font-semibold">{spec.label}</p>
                     <p className="text-muted-foreground text-xs">{spec.description}</p>
                   </td>
                   <td className="py-3 text-center">

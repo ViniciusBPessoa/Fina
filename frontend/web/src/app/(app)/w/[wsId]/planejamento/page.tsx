@@ -12,9 +12,19 @@
  * voltar no browser tinham que manter o recorte, e `useState` perderia os três.
  */
 
+import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { parseAsString, parseAsStringLiteral, useQueryStates } from 'nuqs';
-import { CalendarClock, Pause, Pencil, Play, Plus, Trash2 } from 'lucide-react';
+import {
+  CalendarCheck,
+  CalendarClock,
+  Lightbulb,
+  Pause,
+  Pencil,
+  Play,
+  Plus,
+  Trash2,
+} from 'lucide-react';
 import type { PlannedItem } from '@fina/contracts';
 import { useWorkspace } from '@/providers/workspace-provider';
 import { ApiError } from '@/lib/api-client';
@@ -146,29 +156,48 @@ export default function PlanningPage() {
 
       {error && <Alert tone="error">{error}</Alert>}
 
-      <div className="border-border flex gap-1 border-b">
-        {(
-          [
-            ['grade', 'Grade'],
-            ['comparar', 'Previsto × realizado'],
-          ] as const
-        ).map(([value, label]) => (
-          <button
-            key={value}
-            type="button"
-            onClick={() => void setState({ view: value })}
-            aria-current={view === value ? 'page' : undefined}
-            className={cn(
-              '-mb-px rounded-t-md border-b-2 px-3 py-2.5 text-sm transition-colors',
-              view === value
-                ? 'border-primary text-primary font-medium'
-                : 'text-muted-foreground hover:text-foreground border-transparent',
-            )}
+      {/* Abas em pílula. "Sugestões" e "Fecho do mês" saíram do menu na
+          etapa 12 e moram aqui também: são as duas outras perguntas de quem
+          planeja — "o que eu esqueci de prever?" e "o mês fechou certo?". */}
+      <nav aria-label="Seções do planejamento" className="-mx-4 md:mx-0">
+        <div className="scrollbar-none flex gap-2 overflow-x-auto px-4 md:px-0">
+          {(
+            [
+              ['grade', 'Grade'],
+              ['comparar', 'Previsto × realizado'],
+            ] as const
+          ).map(([value, label]) => (
+            <button
+              key={value}
+              type="button"
+              onClick={() => void setState({ view: value })}
+              aria-current={view === value ? 'page' : undefined}
+              className={cn(
+                'h-9 shrink-0 rounded-full px-4 text-sm font-semibold whitespace-nowrap transition-colors',
+                view === value
+                  ? 'bg-primary text-primary-foreground'
+                  : 'bg-card border-border text-muted-foreground hover:text-foreground border',
+              )}
+            >
+              {label}
+            </button>
+          ))}
+          <Link
+            href={`/w/${ws.workspaceId}/sugestoes`}
+            className="bg-card border-border text-muted-foreground hover:text-foreground flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-4 text-sm font-semibold whitespace-nowrap"
           >
-            {label}
-          </button>
-        ))}
-      </div>
+            <Lightbulb className="size-4" aria-hidden />
+            Sugestões
+          </Link>
+          <Link
+            href={`/w/${ws.workspaceId}/fecho`}
+            className="bg-card border-border text-muted-foreground hover:text-foreground flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-4 text-sm font-semibold whitespace-nowrap"
+          >
+            <CalendarCheck className="size-4" aria-hidden />
+            Fecho do mês
+          </Link>
+        </div>
+      </nav>
 
       {items.isPending && <p className="text-muted-foreground text-sm">Carregando previstos…</p>}
 

@@ -63,7 +63,14 @@ function RegisterForm() {
   }
 
   return (
-    <Card className="space-y-5 p-6 sm:p-7">
+    <Card className="space-y-6 p-6 sm:p-8">
+      <div>
+        <h1 className="text-2xl font-extrabold tracking-tight">Criar conta</h1>
+        <p className="text-muted-foreground mt-1 text-sm">
+          Leva um minuto. Você já começa com um espaço pessoal e as categorias prontas.
+        </p>
+      </div>
+
       {invite.data && (
         <Alert tone="info">
           <strong>{invite.data.invitedByName}</strong> convidou você para o espaço{' '}
@@ -111,7 +118,10 @@ function RegisterForm() {
 
       <p className="text-muted-foreground text-center text-sm">
         Já tem conta?{' '}
-        <Link href="/login" className="hover:text-foreground underline-offset-4 hover:underline">
+        <Link
+          href="/login"
+          className="text-primary-ink font-semibold underline-offset-4 hover:underline"
+        >
           Entrar
         </Link>
       </p>

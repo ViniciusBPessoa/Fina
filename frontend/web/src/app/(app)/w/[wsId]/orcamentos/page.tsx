@@ -69,8 +69,25 @@ export default function BudgetsPage() {
     setShowAll(false);
   }, [budgets.data]);
 
-  const raizes = useMemo(() => (tree.data?.expense ?? []).filter((c) => !c.isSystem), [tree.data]);
   const porCategoria = new Map(budgets.data?.budgets.map((b) => [b.categoryId, b]));
+  const porCategoriaIds = new Set(porCategoria.keys());
+  const raizes = useMemo(() => (tree.data?.expense ?? []).filter((c) => !c.isSystem), [tree.data]);
+
+  /**
+   * Subcategorias que JÁ têm limite (etapa 12).
+   *
+   * A tela só desenhava as categorias raiz, mas a API aceita limite em
+   * qualquer uma — e o Início, o "repetir o mês passado" e os alertas também.
+   * Um limite em "Supermercado" entrava no total planejado do topo e não
+   * aparecia em linha nenhuma: a soma do cartão de cima não batia com a lista,
+   * e o limite não podia ser editado nem removido daqui. Agora ele aparece,
+   * com o nome da mãe para dar contexto, e é salvo junto.
+   */
+  const filhasComLimite = raizes.flatMap((raiz) =>
+    raiz.children
+      .filter((filha) => (draft[filha.id] ?? 0) > 0 || porCategoriaIds.has(filha.id))
+      .map((filha) => ({ ...filha, parentName: raiz.name })),
+  );
 
   const totalLimite = Object.values(draft).reduce<number>((acc, v) => acc + (v ?? 0), 0);
   const totalGasto = budgets.data?.totals.spentCents ?? 0;
@@ -81,13 +98,15 @@ export default function BudgetsPage() {
   // O corte é por LIMITE e não por gasto, porque a API só sabe do gasto das
   // categorias orçadas — `listBudgets` percorre a tabela `Budget`, então uma
   // categoria sem limite simplesmente não vem na resposta, com gasto ou sem.
-  const comLimite = raizes.filter((c) => (draft[c.id] ?? 0) > 0);
+  const comLimite = [...raizes.filter((c) => (draft[c.id] ?? 0) > 0), ...filhasComLimite];
   const restantes = raizes.filter((c) => (draft[c.id] ?? 0) <= 0);
-  const visiveis = showAll ? raizes : comLimite;
+  const visiveis: Array<(typeof raizes)[number] | (typeof filhasComLimite)[number]> = showAll
+    ? [...raizes, ...filhasComLimite]
+    : comLimite;
 
   async function salvar() {
     setMessage(null);
-    const entries = raizes.map((c) => ({
+    const entries = [...raizes, ...filhasComLimite].map((c) => ({
       categoryId: c.id,
       limitCents: draft[c.id] ?? 0,
     }));
@@ -178,7 +197,12 @@ export default function BudgetsPage() {
               return (
                 <li key={categoria.id} className="flex flex-wrap items-center gap-4 px-5 py-4">
                   <div className="min-w-0 flex-1 basis-56">
-                    <p className="flex flex-wrap items-center gap-2 font-medium">
+                    <p className="flex flex-wrap items-center gap-2 font-semibold">
+                      {'parentName' in categoria && (
+                        <span className="text-muted-foreground font-medium">
+                          {categoria.parentName} ›
+                        </span>
+                      )}
                       {categoria.name}
                       {limite > 0 && (
                         <Badge

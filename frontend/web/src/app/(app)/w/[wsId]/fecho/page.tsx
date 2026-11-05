@@ -27,6 +27,7 @@
  *      incompletos. A ordem da tela é a ordem da confiança no número.
  */
 
+import { BackLink } from '@/components/ui/back-link';
 import Link from 'next/link';
 import { parseAsString, useQueryStates } from 'nuqs';
 import {
@@ -121,6 +122,7 @@ export default function MonthClosePage() {
 
   return (
     <div className="space-y-6">
+      <BackLink href={`/w/${ws.workspaceId}/planejamento`} label="Planejamento" />
       <PageHeader
         title="Fecho do mês"
         description="Quatro conferências e o veredito, em ordem."

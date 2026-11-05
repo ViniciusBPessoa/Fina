@@ -66,7 +66,7 @@ export function VariationList({
 
               <span
                 className={cn(
-                  'flex shrink-0 items-center gap-1 font-mono text-sm tabular-nums',
+                  'flex shrink-0 items-center gap-1 text-sm font-bold tabular-nums',
                   up ? 'text-expense' : 'text-income',
                 )}
               >

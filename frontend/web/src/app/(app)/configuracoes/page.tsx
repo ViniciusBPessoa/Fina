@@ -22,6 +22,8 @@ import {
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
+import { PageHeader } from '@/components/ui/page-header';
+import { AppearanceCard } from '@/features/settings/appearance-card';
 import { NotificationPreferencesCard } from '@/features/notifications/preferences-card';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
@@ -33,16 +35,15 @@ export default function SettingsPage() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
-      <div>
-        <h1 className="text-[1.375rem] leading-8 font-semibold tracking-tight">Configurações</h1>
-        <p className="text-muted-foreground mt-1 text-sm">
-          Sua conta, seus avisos e seus dispositivos.
-        </p>
-      </div>
+      <PageHeader
+        title="Configurações"
+        description="Sua conta, a aparência, seus avisos e seus dispositivos."
+      />
 
       {error && <Alert tone="error">{error}</Alert>}
 
       <ProfileCard onError={report} />
+      <AppearanceCard />
       <NotificationPreferencesCard />
       <PasswordCard onError={report} />
       <SessionsCard onError={report} />

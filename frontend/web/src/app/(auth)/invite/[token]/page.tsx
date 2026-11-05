@@ -69,7 +69,7 @@ export default function InvitePage({ params }: { params: Promise<{ token: string
   }
 
   return (
-    <Card className="space-y-5 p-6 sm:p-7">
+    <Card className="space-y-6 p-6 sm:p-8">
       <div>
         <h2 className="font-semibold">Convite para {invite.workspaceName}</h2>
         <p className="text-muted-foreground mt-1 text-sm">

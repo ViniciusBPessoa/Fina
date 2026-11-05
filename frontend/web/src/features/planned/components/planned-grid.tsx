@@ -278,14 +278,25 @@ function Cell({
           )}
         >
           <span className="block">
-            <Money cents={total} />
+            {/* Variável sem nenhuma realização ainda: a estimativa é zero
+                porque não há o que medir, e "R$ 0,00 estimada" afirmava um
+                valor que ninguém estimou (etapa 12). */}
+            {total === 0 && single?.estimated ? (
+              <span className="text-muted-foreground text-xs font-medium">a estimar</span>
+            ) : (
+              <Money cents={total} />
+            )}
           </span>
           <span className="text-muted-foreground block text-[0.65rem] leading-tight">
             {occurrences.length > 1 && `${occurrences.length}× · `}
             {single?.postponed && 'adiada'}
             {single?.status === 'REALIZED' && 'confirmada'}
             {single?.status === 'PENDING' && single.adjusted && 'ajustada'}
-            {single?.status === 'PENDING' && !single.adjusted && single.estimated && 'estimada'}
+            {single?.status === 'PENDING' &&
+              !single.adjusted &&
+              single.estimated &&
+              total > 0 &&
+              'estimada'}
           </span>
         </button>
       )}

@@ -28,7 +28,7 @@ export function ThemeToggle({ className }: { className?: string }) {
 
   return (
     <div
-      className={cn('bg-muted flex items-center gap-0.5 rounded-lg p-0.5', className)}
+      className={cn('bg-muted flex items-center gap-0.5 rounded-full p-1', className)}
       role="group"
       aria-label="Tema"
     >
@@ -41,7 +41,7 @@ export function ThemeToggle({ className }: { className?: string }) {
           aria-pressed={theme === value}
           title={label}
           className={cn(
-            'flex h-7 flex-1 items-center justify-center gap-1.5 rounded-md text-xs font-medium transition-colors',
+            'flex h-7 flex-1 items-center justify-center gap-1.5 rounded-full text-xs font-semibold transition-colors',
             theme === value
               ? 'bg-card text-foreground shadow-card'
               : 'text-muted-foreground hover:text-foreground',
