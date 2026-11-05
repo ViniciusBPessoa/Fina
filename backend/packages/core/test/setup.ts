@@ -28,11 +28,20 @@ export const prisma = new PrismaClient({ datasourceUrl: TEST_DATABASE_URL });
  * `TRUNCATE ... CASCADE` em vez de `deleteMany` por tabela: é uma ida ao banco
  * só, não depende da ordem das chaves estrangeiras e não deixa resto quando
  * uma tabela nova aparece no schema.
+ *
+ * O `ORDER BY tablename` não é estética. `TRUNCATE` pega ACCESS EXCLUSIVE em
+ * cada tabela, na ordem em que elas aparecem na lista, e `pg_tables` não
+ * promete ordem nenhuma. Duas limpezas concorrentes com listas em ordens
+ * diferentes pegam as travas cruzadas e o Postgres mata uma com deadlock
+ * (40P01). Ordenar faz a segunda ESPERAR em vez de morrer. Acontecia de
+ * verdade: a suíte passava isolada e falhava dentro do `pnpm test`, onde o
+ * CPU disputado deixa o processo de um arquivo se sobrepor ao do próximo.
  */
 export async function resetDatabase(): Promise<void> {
   const tables = await prisma.$queryRaw<Array<{ tablename: string }>>`
     SELECT tablename FROM pg_tables
     WHERE schemaname = 'public' AND tablename <> '_prisma_migrations'
+    ORDER BY tablename
   `;
 
   const list = tables.map((t) => `"public"."${t.tablename}"`).join(', ');
