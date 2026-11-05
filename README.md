@@ -222,3 +222,6 @@ A arquitetura, as decisões e o porquê de cada uma estão em
 [docs/ARQUITETURA.md](docs/ARQUITETURA.md). O caminho que foi percorrido para
 construir, etapa por etapa, com o que foi feito diferente do planejado e por
 quê, está em [docs/PLANO-DE-IMPLEMENTACAO.md](docs/PLANO-DE-IMPLEMENTACAO.md).
+A repaginação da etapa 12 está em [docs/PLANO-UX.md](docs/PLANO-UX.md), e o que
+ficou para depois — um furo a corrigir, as funções novas em ordem e o que não
+fazer agora — em [SUGESTOES.md](SUGESTOES.md).
