@@ -20,6 +20,7 @@
     "db:migrate": "pnpm --filter @fina/db run migrate",
     "db:migrate:deploy": "pnpm --filter @fina/db run migrate:deploy",
     "db:seed": "pnpm --filter @fina/db run seed",
+    "demo": "tsx scripts/demo.ts",
     "db:studio": "pnpm --filter @fina/db run studio",
     "db:reset": "pnpm --filter @fina/db run reset",
     "infra:up": "docker compose up -d db nats mailpit",

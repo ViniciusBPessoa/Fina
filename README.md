@@ -56,8 +56,8 @@ Para derrubar **e apagar os dados**: `docker compose --profile full down -v`.
 pnpm install
 docker compose up -d          # só banco, NATS e servidor de e-mail de teste
 pnpm db:migrate
-pnpm db:seed                  # opcional: cria um espaço de demonstração
 pnpm dev
+pnpm demo                     # opcional, com a API no ar: cria um espaço de demonstração
 ```
 
 | Onde                             | O quê                                 |
@@ -66,7 +66,18 @@ pnpm dev
 | <http://localhost:8025>          | os e-mails que ela enviaria (Mailpit) |
 | <http://localhost:3001/api/docs> | a documentação da API                 |
 
-O `pnpm db:seed` cria o usuário `demo@fina.local` com a senha `fina-demo-123`.
+O `pnpm demo` cria o usuário `demo@fina.local` com a senha `fina-demo-123` e
+seis meses de dados plausíveis — contas, cartão com parcelamento, faturas pagas,
+previstos, orçamentos e metas. Ele escreve pela API, então precisa dela no ar, e
+não duplica nada se rodar de novo.
+
+### Abrir no celular, na rede de casa
+
+Descubra o IP do computador (`ipconfig` no Windows, `ip addr` no Linux) e abra
+`http://<ip>:3000` no celular. O cookie de sessão segue o protocolo do browser
+(`COOKIE_SECURE=auto`), então o login funciona em HTTP dentro de casa. Para usar
+**fora** de casa, ponha um túnel com HTTPS na frente da porta 3000 (Tailscale ou
+Cloudflare Tunnel) em vez de abrir porta no roteador.
 
 ---
 
@@ -184,14 +195,15 @@ mais usados e uma gaveta para o resto.
 Tudo mora no `.env`, e o `.env.example` traz os valores de desenvolvimento
 prontos. Os que importam numa instalação de verdade:
 
-| Variável             | Para quê                                                         |
-| -------------------- | ---------------------------------------------------------------- |
-| `JWT_SECRET`         | **Troque.** É o que assina as sessões.                           |
-| `DATABASE_URL`       | Onde o Postgres está.                                            |
-| `ALLOW_REGISTRATION` | Valor inicial do cadastro aberto. Depois o admin muda na tela.   |
-| `UPLOAD_DIR`         | Onde ficam extratos e comprovantes.                              |
-| `SMTP_HOST`          | Sem isto, não há e-mail — e a aplicação funciona do mesmo jeito. |
-| `TZ`                 | O fuso em que "hoje" é calculado.                                |
+| Variável             | Para quê                                                                                  |
+| -------------------- | ----------------------------------------------------------------------------------------- |
+| `JWT_SECRET`         | **Troque.** É o que assina as sessões. Em produção a API não sobe com o valor de exemplo. |
+| `COOKIE_SECURE`      | `auto` (padrão): cookie `Secure` só quando o browser usa HTTPS.                           |
+| `DATABASE_URL`       | Onde o Postgres está.                                                                     |
+| `ALLOW_REGISTRATION` | Valor inicial do cadastro aberto. Depois o admin muda na tela.                            |
+| `UPLOAD_DIR`         | Onde ficam extratos e comprovantes.                                                       |
+| `SMTP_HOST`          | Sem isto, não há e-mail — e a aplicação funciona do mesmo jeito.                          |
+| `TZ`                 | O fuso em que "hoje" é calculado.                                                         |
 
 ---
 

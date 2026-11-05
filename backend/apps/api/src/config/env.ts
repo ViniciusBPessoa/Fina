@@ -19,6 +19,17 @@ const envSchema = z.object({
    * com "troque-isto" seria pior do que não subir.
    */
   JWT_SECRET: z.string().min(16, 'JWT_SECRET precisa ter pelo menos 16 caracteres'),
+  /**
+   * Quando o cookie de sessão leva `Secure`.
+   *
+   * `auto` (o padrão) segue o protocolo que o BROWSER usou, informado pelo
+   * proxy do Next em `X-Forwarded-Proto`: HTTPS ganha `Secure`, HTTP não. A
+   * regra antiga era "produção = Secure", e ela trancava para fora quem abria
+   * o Fina pelo celular na rede de casa (`http://192.168.0.10:3000`): o
+   * browser recusa guardar cookie `Secure` vindo de HTTP fora do `localhost`,
+   * e o login "dava certo" sem nunca entrar.
+   */
+  COOKIE_SECURE: z.enum(['auto', 'true', 'false']).default('auto'),
   /** Curto porque é irrevogável até expirar; quem dá longevidade é o refresh. */
   JWT_ACCESS_TTL: z.string().default('15m'),
   REFRESH_TTL_DAYS: z.coerce.number().int().positive().default(30),
@@ -49,6 +60,16 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
       .map((issue) => `  · ${issue.path.join('.')}: ${issue.message}`)
       .join('\n');
     throw new Error(`Configuração inválida:\n${problems}\n\nCopie o .env.example para .env.`);
+  }
+
+  // O valor do `.env.example` passa na validação de tamanho para que o
+  // desenvolvimento suba sem atrito, mas é público: em produção ele assinaria
+  // sessões que qualquer um que leu o repositório consegue forjar.
+  if (parsed.data.NODE_ENV === 'production' && parsed.data.JWT_SECRET.startsWith('troque-isto')) {
+    throw new Error(
+      'Configuração inválida:\n  · JWT_SECRET: ainda é o valor de exemplo. Gere um segredo com\n' +
+        "    node -e \"console.log(require('crypto').randomBytes(32).toString('hex'))\"",
+    );
   }
 
   cached = parsed.data;

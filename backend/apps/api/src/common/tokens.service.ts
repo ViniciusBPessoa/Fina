@@ -74,30 +74,42 @@ export class TokensService {
    * `httpOnly` impede o JavaScript de ler os dois em qualquer caso;
    * `SameSite=Lax` cobre CSRF nas navegações normais.
    */
-  private cookieBase(): CookieOptions {
+  private cookieBase(res: Response): CookieOptions {
     return {
       httpOnly: true,
       sameSite: 'lax',
-      secure: this.env.NODE_ENV === 'production',
+      secure: this.isSecure(res),
     };
+  }
+
+  /**
+   * `Secure` quando o browser falou HTTPS (ver `COOKIE_SECURE` no env).
+   *
+   * `req.secure` só reflete o `X-Forwarded-Proto` do proxy do Next porque o
+   * `main.ts` liga o `trust proxy` para endereços de rede privada.
+   */
+  private isSecure(res: Response): boolean {
+    if (this.env.COOKIE_SECURE === 'true') return true;
+    if (this.env.COOKIE_SECURE === 'false') return false;
+    return res.req?.secure ?? false;
   }
 
   setAuthCookies(res: Response, accessToken: string, refreshToken: string, expiresAt: Date): void {
     res.cookie(ACCESS_COOKIE, accessToken, {
-      ...this.cookieBase(),
+      ...this.cookieBase(res),
       path: '/',
     });
 
     res.cookie(REFRESH_COOKIE, refreshToken, {
-      ...this.cookieBase(),
+      ...this.cookieBase(res),
       path: '/api/v1/auth',
       expires: expiresAt,
     });
   }
 
   clearAuthCookies(res: Response): void {
-    res.clearCookie(ACCESS_COOKIE, { ...this.cookieBase(), path: '/' });
-    res.clearCookie(REFRESH_COOKIE, { ...this.cookieBase(), path: '/api/v1/auth' });
+    res.clearCookie(ACCESS_COOKIE, { ...this.cookieBase(res), path: '/' });
+    res.clearCookie(REFRESH_COOKIE, { ...this.cookieBase(res), path: '/api/v1/auth' });
   }
 
   get refreshTtlDays(): number {

@@ -37,6 +37,23 @@ async function bootstrap(): Promise<void> {
   // browser vê http://localhost:3000/api/v1/... numa origem só (§11).
   app.setGlobalPrefix('api/v1');
 
+  /**
+   * Confia em exatamente UM salto de proxy: o Next, que reescreve `/api/*`
+   * para cá e acrescenta o `X-Forwarded-For` e o `X-Forwarded-Proto`.
+   *
+   * Sem isto, `req.ip` de TODA requisição era o IP do Next, e o limite de
+   * tentativas de login (10 por minuto) virava um limite da casa inteira —
+   * alguém errando a senha no celular trancava o login de todo mundo. Com
+   * isto ele volta a ser por pessoa, e `req.secure` passa a dizer se o
+   * browser usou HTTPS (o cookie de sessão depende disso).
+   *
+   * Um salto, e não "qualquer endereço de rede local": com a segunda regra,
+   * um aparelho da própria rede poderia mandar um `X-Forwarded-For` inventado
+   * e escolher o IP com que é contado. Com `1`, vale o endereço que o Next
+   * viu, que é o único que ele não escreve a pedido de ninguém.
+   */
+  app.getHttpAdapter().getInstance().set('trust proxy', 1);
+
   app.use(helmet());
   app.use(cookieParser());
 

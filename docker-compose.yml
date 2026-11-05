@@ -11,8 +11,10 @@ services:
       POSTGRES_USER: fina
       POSTGRES_PASSWORD: fina
       POSTGRES_DB: fina
+    # Só no 127.0.0.1: com '5432:5432' o banco, com a senha do exemplo,
+    # ficava aberto para qualquer aparelho da rede de casa.
     ports:
-      - '5432:5432'
+      - '127.0.0.1:5432:5432'
     volumes:
       - fina_pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -26,8 +28,8 @@ services:
     container_name: fina-nats
     command: ['-js', '-sd', '/data', '-m', '8222']
     ports:
-      - '4222:4222'
-      - '8222:8222'
+      - '127.0.0.1:4222:4222'
+      - '127.0.0.1:8222:8222'
     volumes:
       - fina_nats:/data
     healthcheck:
@@ -40,8 +42,8 @@ services:
     image: axllent/mailpit
     container_name: fina-mailpit
     ports:
-      - '8025:8025'
-      - '1025:1025'
+      - '127.0.0.1:8025:8025'
+      - '127.0.0.1:1025:1025'
 
   api:
     profiles: ['full']
@@ -51,9 +53,11 @@ services:
     container_name: fina-api
     # A porta é publicada para que o Swagger em /api/docs e as chamadas diretas
     # à API funcionem do host. A aplicação em si não precisa disto: o `web`
-    # fala com `api:3001` pela rede do compose.
+    # fala com `api:3001` pela rede do compose. Só no 127.0.0.1: pela rede, o
+    # único caminho para a API é o proxy do `web`, que mantém a origem única do
+    # cookie e o IP real de quem chama.
     ports:
-      - '3001:3001'
+      - '127.0.0.1:3001:3001'
     env_file: .env
     environment:
       DATABASE_URL: postgresql://fina:fina@db:5432/fina
@@ -79,8 +83,6 @@ services:
       interval: 5s
       timeout: 3s
       retries: 20
-    # Sem `ports`: só o web fala com a API. Expor a 3001 no host daria um
-    # caminho que ignora o proxy do Next e, com ele, a origem única do cookie.
 
   worker:
     profiles: ['full']

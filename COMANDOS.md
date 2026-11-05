@@ -57,12 +57,11 @@ cp .env.example .env     # se ainda não existir .env
 pnpm install
 pnpm infra:up
 pnpm db:migrate
-pnpm db:seed             # opcional: cria dados de demonstração
 ```
 
-O `pnpm db:seed` cria o usuário **`demo@fina.local`** com a senha
-**`fina-demo-123`**. Sem o seed, a primeira conta que você criar na tela vira o
-administrador do sistema.
+Com o `pnpm dev` no ar, `pnpm demo` cria o usuário **`demo@fina.local`** com a
+senha **`fina-demo-123`** e seis meses de dados de demonstração. Sem ele, a
+primeira conta que você criar na tela vira o administrador do sistema.
 
 No caminho curto (Docker), nada disso é necessário além do `.env`: a migração
 roda dentro do contêiner.
