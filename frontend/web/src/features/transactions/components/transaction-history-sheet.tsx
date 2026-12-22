@@ -9,8 +9,9 @@
  */
 
 import type { AuditEntry, Transaction } from '@fina/contracts';
-import { formatCents, formatDate, formatDateTime } from '@/lib/format';
+import { formatDate, formatDateTime } from '@/lib/format';
 import { Badge } from '@/components/ui/badge';
+import { Money } from '@/components/ui/money';
 import { Sheet } from '@/components/ui/sheet';
 import { useTransactionHistory } from '../api';
 
@@ -96,9 +97,9 @@ function Changes({ entry }: { entry: AuditEntry }) {
 
 /** Ids não viram nome aqui de propósito: o log guarda o id, e inventar o nome
  *  atual mentiria sobre o que estava lá naquele momento. */
-function display(field: string, value: unknown): string {
+function display(field: string, value: unknown): React.ReactNode {
   if (value === null || value === undefined || value === '') return 'vazio';
-  if (field === 'amountCents' && typeof value === 'number') return formatCents(value);
+  if (field === 'amountCents' && typeof value === 'number') return <Money cents={value} />;
   if (field === 'date' && typeof value === 'string') return formatDate(value);
   if (field === 'status') return value === 'CLEARED' ? 'efetivado' : 'pendente';
   if (field === 'accountId' || field === 'toAccountId' || field === 'categoryId') {

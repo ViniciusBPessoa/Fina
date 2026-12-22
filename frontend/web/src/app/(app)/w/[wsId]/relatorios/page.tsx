@@ -42,13 +42,7 @@ import { SkeletonRows } from '@/components/ui/skeleton';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { MonthNav } from '@/components/ui/month-nav';
 import { PageHeader } from '@/components/ui/page-header';
-import {
-  NATURE_LABEL,
-  currentMonth,
-  formatCents,
-  formatDate,
-  formatMonthShort,
-} from '@/lib/format';
+import { NATURE_LABEL, currentMonth, formatDate, formatMonthShort } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
 import { Money } from '@/components/ui/money';
@@ -179,7 +173,12 @@ export default function ReportsPage() {
             <EmptyState
               icon={Equal}
               title="Nada mudou de forma relevante"
-              description={`As suas despesas de ${formatMonthShort(mes)} ficaram próximas da base, sem variação acima de ${formatCents(500, ws.currency)} em nenhuma categoria.`}
+              description={
+                <>
+                  As suas despesas de {formatMonthShort(mes)} ficaram próximas da base, sem variação
+                  acima de <Money cents={500} currency={ws.currency} /> em nenhuma categoria.
+                </>
+              }
             />
           ) : (
             <>

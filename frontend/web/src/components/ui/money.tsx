@@ -2,6 +2,23 @@ import { formatCents } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
 /**
+ * Uma frase que já veio pronta com valores dentro, como o corpo de uma
+ * notificação: só o dinheiro ganha a marca que o modo "ocultar valores"
+ * procura, e o resto da frase continua legível.
+ */
+export function MoneyText({ children }: { children: string }) {
+  return children.split(/([+−-]?\s?R\$\s?[\d.]+(?:,\d{2})?)/).map((part, index) =>
+    index % 2 === 1 ? (
+      <span key={index} data-money>
+        {part}
+      </span>
+    ) : (
+      part
+    ),
+  );
+}
+
+/**
  * Um valor em dinheiro na tela.
  *
  * Todo número de dinheiro passa por aqui, e não por `formatCents` solto, por

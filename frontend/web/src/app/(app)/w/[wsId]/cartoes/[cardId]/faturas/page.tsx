@@ -70,8 +70,12 @@ export default function InvoicesPage() {
           {card.data && (
             <p className="text-muted-foreground mt-1 text-sm">
               Fecha dia {card.data.closingDay} · vence dia {card.data.dueDay}
-              {card.data.limitCents > 0 &&
-                ` · ${formatCents(card.data.availableCents)} disponíveis`}
+              {card.data.limitCents > 0 && (
+                <>
+                  {' · '}
+                  <Money cents={card.data.availableCents} /> disponíveis
+                </>
+              )}
             </p>
           )}
         </div>

@@ -21,11 +21,12 @@
 import { useState } from 'react';
 import { CalendarDays, SlidersHorizontal, X } from 'lucide-react';
 import type { Account, Category, Tag } from '@fina/contracts';
-import { formatCents, formatDate } from '@/lib/format';
+import { formatDate } from '@/lib/format';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
+import { Money } from '@/components/ui/money';
 import { MoneyInput } from '@/components/ui/money-input';
 import { SearchBox } from './search-box';
 import type { useTransactionFilters } from '../hooks/use-transaction-filters';
@@ -49,14 +50,23 @@ const STATUS_LABEL: Record<string, string> = {
 };
 
 /** Uma etiqueta do recorte atual, com o botão que a remove. */
-function Chip({ label, onRemove }: { label: string; onRemove: () => void }) {
+function Chip({
+  label,
+  removeLabel,
+  onRemove,
+}: {
+  label: React.ReactNode;
+  /** O nome do filtro para o leitor de tela, quando `label` não é só texto. */
+  removeLabel?: string;
+  onRemove: () => void;
+}) {
   return (
     <span className="bg-primary-soft text-primary inline-flex items-center gap-1 rounded-full py-1 pr-1 pl-2.5 text-xs font-medium">
       {label}
       <button
         type="button"
         onClick={onRemove}
-        aria-label={`Remover filtro ${label}`}
+        aria-label={`Remover filtro ${removeLabel ?? String(label)}`}
         className="hover:bg-primary/15 grid size-4 place-items-center rounded-full transition-colors"
       >
         <X className="size-3" aria-hidden />
@@ -264,13 +274,23 @@ export function TransactionFilters({ filters, accounts, categories, tags }: Filt
           )}
           {state.minCents !== null && (
             <Chip
-              label={`a partir de ${formatCents(state.minCents)}`}
+              label={
+                <>
+                  a partir de <Money cents={state.minCents} />
+                </>
+              }
+              removeLabel="valor mínimo"
               onRemove={() => setFilter({ minCents: null })}
             />
           )}
           {state.maxCents !== null && (
             <Chip
-              label={`até ${formatCents(state.maxCents)}`}
+              label={
+                <>
+                  até <Money cents={state.maxCents} />
+                </>
+              }
+              removeLabel="valor máximo"
               onRemove={() => setFilter({ maxCents: null })}
             />
           )}

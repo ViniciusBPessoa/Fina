@@ -33,7 +33,7 @@ import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { PageHeader } from '@/components/ui/page-header';
 import { Segmented } from '@/components/ui/segmented';
-import { currentMonth, formatCents, formatMonthLong, formatMonthShort, plural } from '@/lib/format';
+import { currentMonth, formatMonthLong, formatMonthShort, plural } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
 import { Money } from '@/components/ui/money';
@@ -219,9 +219,13 @@ export default function ForecastPage() {
               <div>
                 <CardTitle>{MODE_LABEL[plan.data.mode]}</CardTitle>
                 <CardDescription className="mt-1">
-                  {plan.data.mode === 'FIXED'
-                    ? `${formatCents(plan.data.amountCents ?? 0)} por mês`
-                    : `${plan.data.percent}% do que entra`}{' '}
+                  {plan.data.mode === 'FIXED' ? (
+                    <>
+                      <Money cents={plan.data.amountCents ?? 0} /> por mês
+                    </>
+                  ) : (
+                    `${plan.data.percent}% do que entra`
+                  )}{' '}
                   · a partir de {formatMonthLong(plan.data.startMonth)}
                   {!plan.data.active && ' · pausado'}
                 </CardDescription>
@@ -259,7 +263,7 @@ export default function ForecastPage() {
                             m.shortfallCents > 0 ? 'text-expense' : 'text-muted-foreground',
                           )}
                         >
-                          {m.shortfallCents > 0 ? formatCents(m.shortfallCents) : '—'}
+                          {m.shortfallCents > 0 ? <Money cents={m.shortfallCents} /> : '—'}
                         </td>
                       </tr>
                     ))}
@@ -293,9 +297,13 @@ export default function ForecastPage() {
                   {/* Coberta, os dois números são o mesmo: repetir "1.875 de
                       1.875" é ruído. O "de" só aparece quando falta algo. */}
                   <span className="text-muted-foreground text-sm tabular-nums">
-                    {g.covered
-                      ? formatCents(g.allocatedCents)
-                      : `${formatCents(g.allocatedCents)} de ${formatCents(g.requiredMonthlyCents)}`}
+                    <Money cents={g.allocatedCents} />
+                    {!g.covered && (
+                      <>
+                        {' de '}
+                        <Money cents={g.requiredMonthlyCents} />
+                      </>
+                    )}
                   </span>
                 </li>
               ))}

@@ -12,7 +12,7 @@ import { useState } from 'react';
 import { today } from '@fina/utils';
 import type { Goal } from '@fina/contracts';
 import { ApiError } from '@/lib/api-client';
-import { formatCents, formatMonthLong } from '@/lib/format';
+import { formatMonthLong } from '@/lib/format';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -68,7 +68,12 @@ export function ContributionSheet({ wsId, goal, onClose }: Props) {
       open
       onClose={onClose}
       title={goal.name}
-      description={`${formatCents(goal.accumulatedCents)} de ${formatCents(goal.targetCents)} · ${goal.progressPercent}%`}
+      description={
+        <>
+          <Money cents={goal.accumulatedCents} /> de <Money cents={goal.targetCents} /> ·{' '}
+          {goal.progressPercent}%
+        </>
+      }
       footer={
         celebration ? (
           <Button onClick={onClose}>Fechar</Button>

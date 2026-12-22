@@ -49,7 +49,7 @@ interface SheetProps {
   open: boolean;
   onClose: () => void;
   title: string;
-  description?: string;
+  description?: React.ReactNode;
   children: React.ReactNode;
   footer?: React.ReactNode;
   side?: 'right' | 'bottom';

@@ -39,7 +39,7 @@ import { MonthNav } from '@/components/ui/month-nav';
 import { PageHeader } from '@/components/ui/page-header';
 import { Progress } from '@/components/ui/progress';
 import { Stat } from '@/components/ui/stat';
-import { addMonthsToKey, currentMonth, formatCents, plural } from '@/lib/format';
+import { addMonthsToKey, currentMonth, plural } from '@/lib/format';
 
 import { Money } from '@/components/ui/money';
 export default function BudgetsPage() {
@@ -154,9 +154,13 @@ export default function BudgetsPage() {
               tone="auto"
               negative={totalLimite > 0 && totalGasto > totalLimite}
               hint={
-                totalLimite > 0
-                  ? `de ${formatCents(totalLimite)} planejados`
-                  : 'Nenhum limite definido ainda'
+                totalLimite > 0 ? (
+                  <>
+                    de <Money cents={totalLimite} /> planejados
+                  </>
+                ) : (
+                  'Nenhum limite definido ainda'
+                )
               }
             />
             {totalLimite > 0 && (
@@ -218,13 +222,14 @@ export default function BudgetsPage() {
                         gasto de quem tem orçamento. Afirmar zero é pior do que
                         não afirmar nada — a pessoa conclui que não gastou. */}
                     <p className="text-muted-foreground mt-0.5 text-sm tabular-nums">
-                      {limite > 0
-                        ? `${formatCents(gasto)} gastos · ${
-                            estourou
-                              ? `passou ${formatCents(gasto - limite)}`
-                              : `faltam ${formatCents(limite - gasto)}`
-                          }`
-                        : 'Sem limite neste mês'}
+                      {limite > 0 ? (
+                        <>
+                          <Money cents={gasto} /> gastos · {estourou ? 'passou' : 'faltam'}{' '}
+                          <Money cents={Math.abs(limite - gasto)} />
+                        </>
+                      ) : (
+                        'Sem limite neste mês'
+                      )}
                     </p>
                     {limite > 0 && (
                       <Progress

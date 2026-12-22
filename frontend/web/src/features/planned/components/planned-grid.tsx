@@ -246,6 +246,7 @@ function Cell({
       {draft !== null ? (
         <input
           autoFocus
+          data-money
           inputMode="decimal"
           value={draft}
           onChange={(e) => setDraft(e.target.value)}

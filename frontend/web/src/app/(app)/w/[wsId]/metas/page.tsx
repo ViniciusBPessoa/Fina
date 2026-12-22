@@ -25,7 +25,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { PageHeader } from '@/components/ui/page-header';
 import { Progress } from '@/components/ui/progress';
 import { Stat } from '@/components/ui/stat';
-import { formatCents, formatDate, plural } from '@/lib/format';
+import { formatDate, plural } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
 import { Money } from '@/components/ui/money';
@@ -68,7 +68,12 @@ export default function GoalsPage() {
             <Stat
               label="Guardado no total"
               value={<Money cents={goals.data.totals.accumulatedCents} />}
-              hint={`de ${formatCents(goals.data.totals.targetCents)} · somando ${plural(list.length, 'meta', 'metas')}`}
+              hint={
+                <>
+                  de <Money cents={goals.data.totals.targetCents} /> · somando{' '}
+                  {plural(list.length, 'meta', 'metas')}
+                </>
+              }
             />
             <p className="numeral text-2xl font-semibold">
               {goals.data.totals.targetCents > 0

@@ -29,7 +29,7 @@ import type { Account } from '@fina/contracts';
 import { today } from '@fina/utils';
 import { useWorkspace } from '@/providers/workspace-provider';
 import { ApiError } from '@/lib/api-client';
-import { ACCOUNT_TYPE_LABEL, formatCents, formatDate } from '@/lib/format';
+import { ACCOUNT_TYPE_LABEL, formatDate } from '@/lib/format';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
@@ -102,9 +102,14 @@ export default function AccountsPage() {
             tone="auto"
             negative={data.totals.netWorthCents < 0}
             hint={
-              data.totals.projectedNetWorthCents !== data.totals.netWorthCents
-                ? `${formatCents(data.totals.projectedNetWorthCents, ws.currency)} com o que está pendente · soma das contas marcadas; cartão entra como dívida`
-                : 'Soma das contas marcadas; cartão entra como dívida.'
+              data.totals.projectedNetWorthCents !== data.totals.netWorthCents ? (
+                <>
+                  <Money cents={data.totals.projectedNetWorthCents} currency={ws.currency} /> com o
+                  que está pendente · soma das contas marcadas; cartão entra como dívida
+                </>
+              ) : (
+                'Soma das contas marcadas; cartão entra como dívida.'
+              )
             }
           />
         </Card>

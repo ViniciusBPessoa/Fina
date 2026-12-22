@@ -21,7 +21,6 @@ import type {
 } from '@fina/contracts';
 import { today } from '@fina/utils';
 import { ApiError } from '@/lib/api-client';
-import { formatCents } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -271,8 +270,17 @@ export function TransactionSheet({
             {splitting && amountCents !== null && amountCents > 0 && (
               <p className="text-muted-foreground text-xs">
                 {installmentCount}× de <Money cents={Math.floor(amountCents / installmentCount)} />
-                {amountCents % installmentCount !== 0 &&
-                  `, com a primeira de ${formatCents(Math.floor(amountCents / installmentCount) + (amountCents % installmentCount))}`}
+                {amountCents % installmentCount !== 0 && (
+                  <>
+                    , com a primeira de{' '}
+                    <Money
+                      cents={
+                        Math.floor(amountCents / installmentCount) +
+                        (amountCents % installmentCount)
+                      }
+                    />
+                  </>
+                )}
                 . Cada parcela entra na fatura do próprio mês.
               </p>
             )}

@@ -48,7 +48,7 @@ import { MonthNav } from '@/components/ui/month-nav';
 import { PageHeader } from '@/components/ui/page-header';
 import { SkeletonRows } from '@/components/ui/skeleton';
 import { Stat } from '@/components/ui/stat';
-import { currentMonth, formatCents, formatMonthLong, plural } from '@/lib/format';
+import { currentMonth, formatMonthLong, plural } from '@/lib/format';
 
 import { Money } from '@/components/ui/money';
 /**
@@ -231,9 +231,12 @@ function StepRow({
                   conhecida. A API manda centavos — ver `closeStepSchema`. */}
               <CardDescription className="mt-0.5">
                 {done ? spec.done : spec.pending(step.count)}
-                {!done &&
-                  step.amountCents !== null &&
-                  ` — ${formatCents(step.amountCents, currency)}`}
+                {!done && step.amountCents !== null && (
+                  <>
+                    {' — '}
+                    <Money cents={step.amountCents} currency={currency} />
+                  </>
+                )}
               </CardDescription>
             </div>
           </div>
@@ -274,9 +277,14 @@ function Verdict({ data, currency }: { data: MonthCloseResponse; currency: strin
           Como {formatMonthLong(data.month)} foi
         </CardTitle>
         <CardDescription className="mt-0.5">
-          {savingsTargetCents === null
-            ? 'Sem plano de poupança definido, então não há meta para comparar.'
-            : `O seu plano pedia ${formatCents(savingsTargetCents, currency)} guardados neste mês.`}
+          {savingsTargetCents === null ? (
+            'Sem plano de poupança definido, então não há meta para comparar.'
+          ) : (
+            <>
+              O seu plano pedia <Money cents={savingsTargetCents} currency={currency} /> guardados
+              neste mês.
+            </>
+          )}
         </CardDescription>
       </div>
 
@@ -296,11 +304,14 @@ function Verdict({ data, currency }: { data: MonthCloseResponse; currency: strin
           value={<Money cents={leftoverCents} currency={currency} />}
           negative={leftoverCents < 0}
           hint={
-            compared === null
-              ? undefined
-              : compared === 0
-                ? 'igual ao mês anterior'
-                : `${formatCents(Math.abs(compared), currency)} ${compared > 0 ? 'mais' : 'menos'} que o mês anterior`
+            compared === null ? undefined : compared === 0 ? (
+              'igual ao mês anterior'
+            ) : (
+              <>
+                <Money cents={Math.abs(compared)} currency={currency} />{' '}
+                {compared > 0 ? 'mais' : 'menos'} que o mês anterior
+              </>
+            )
           }
         />
       </div>
@@ -314,9 +325,13 @@ function Verdict({ data, currency }: { data: MonthCloseResponse; currency: strin
           }
         >
           Você guardou {savingsPercent}% do que entrou
-          {savingsTargetCents !== null &&
-            leftoverCents < savingsTargetCents &&
-            ` — ${formatCents(savingsTargetCents - leftoverCents, currency)} abaixo do plano`}
+          {savingsTargetCents !== null && leftoverCents < savingsTargetCents && (
+            <>
+              {' — '}
+              <Money cents={savingsTargetCents - leftoverCents} currency={currency} /> abaixo do
+              plano
+            </>
+          )}
           .
         </Alert>
       )}

@@ -22,7 +22,6 @@ import { ClipboardPaste, Copy, History, Plus, Receipt, Trash2 } from 'lucide-rea
 import type { Transaction, TransactionStatus } from '@fina/contracts';
 import { useWorkspace } from '@/providers/workspace-provider';
 import { ApiError } from '@/lib/api-client';
-import { formatCents } from '@/lib/format';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -223,9 +222,12 @@ export default function TransactionsPage() {
                 label="Lançamentos"
                 value={String(summary.count)}
                 hint={
-                  summary.transferCents > 0
-                    ? `+ ${formatCents(summary.transferCents, ws.currency)} em transferências`
-                    : undefined
+                  summary.transferCents > 0 ? (
+                    <>
+                      + <Money cents={summary.transferCents} currency={ws.currency} /> em
+                      transferências
+                    </>
+                  ) : undefined
                 }
               />
             </div>

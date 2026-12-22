@@ -19,7 +19,7 @@ import { Card, CardDescription, CardTitle, cardLinkClass } from '@/components/ui
 import { EmptyState } from '@/components/ui/empty-state';
 import { PageHeader } from '@/components/ui/page-header';
 import { SITUATION_LABEL, SITUATION_TONE } from '@/features/credit-cards/labels';
-import { formatCents, formatDate, formatMonthLong } from '@/lib/format';
+import { formatDate, formatMonthLong } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
 import { Money } from '@/components/ui/money';
@@ -81,12 +81,16 @@ function CardSummary({ card, wsId }: { card: CreditCard; wsId: string }) {
             card.availableCents === 0 && card.limitCents > 0 && 'text-expense',
           )}
         >
-          {card.limitCents > 0 ? formatCents(card.availableCents) : '—'}
+          {card.limitCents > 0 ? <Money cents={card.availableCents} /> : '—'}
         </p>
         <p className="text-muted-foreground mt-1 text-xs">
-          {card.limitCents > 0
-            ? `${formatCents(card.usedCents)} usados de ${formatCents(card.limitCents)}`
-            : 'Cadastre o limite do cartão para acompanhar quanto sobra.'}
+          {card.limitCents > 0 ? (
+            <>
+              <Money cents={card.usedCents} /> usados de <Money cents={card.limitCents} />
+            </>
+          ) : (
+            'Cadastre o limite do cartão para acompanhar quanto sobra.'
+          )}
         </p>
       </div>
 

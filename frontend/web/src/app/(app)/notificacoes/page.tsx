@@ -17,6 +17,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
+import { MoneyText } from '@/components/ui/money';
 import { formatDateTime, plural } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
@@ -99,7 +100,9 @@ export default function NotificationsPage() {
                     {n.title}
                     {naoLida && <Badge tone="neutral">nova</Badge>}
                   </p>
-                  <p className="text-muted-foreground mt-1 text-sm">{n.body}</p>
+                  <p className="text-muted-foreground mt-1 text-sm">
+                    <MoneyText>{n.body}</MoneyText>
+                  </p>
                   <p className="text-muted-foreground mt-2 text-xs">
                     {formatDateTime(n.createdAt)}
                     {spec && ` · ${spec.label}`}

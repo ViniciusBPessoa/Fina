@@ -34,7 +34,6 @@ import {
   FREQUENCY_LABEL,
   addMonthsToKey,
   currentMonth,
-  formatCents,
   formatDate,
   formatMonthLong,
   monthBounds,
@@ -330,7 +329,11 @@ export default function PlanningPage() {
                           <Money cents={row.plannedCents} currency={ws.currency} />
                         </td>
                         <td className="px-3 py-2 text-right tabular-nums">
-                          {row.realized > 0 ? formatCents(row.actualCents, ws.currency) : '—'}
+                          {row.realized > 0 ? (
+                            <Money cents={row.actualCents} currency={ws.currency} />
+                          ) : (
+                            '—'
+                          )}
                         </td>
                         <td
                           className={cn(
@@ -338,17 +341,30 @@ export default function PlanningPage() {
                             differenceTone(row.type, row.differenceCents),
                           )}
                         >
-                          {row.realized === 0
-                            ? '—'
-                            : row.differenceCents === 0
-                              ? 'no previsto'
-                              : `${row.differenceCents > 0 ? '+' : '−'}${formatCents(Math.abs(row.differenceCents), ws.currency)}`}
+                          {row.realized === 0 ? (
+                            '—'
+                          ) : row.differenceCents === 0 ? (
+                            'no previsto'
+                          ) : (
+                            <>
+                              {row.differenceCents > 0 ? '+' : '−'}
+                              <Money cents={Math.abs(row.differenceCents)} currency={ws.currency} />
+                            </>
+                          )}
                         </td>
                         <td className="text-muted-foreground px-3 py-2 text-right tabular-nums">
-                          {row.pending > 0 ? formatCents(row.pendingCents, ws.currency) : '—'}
+                          {row.pending > 0 ? (
+                            <Money cents={row.pendingCents} currency={ws.currency} />
+                          ) : (
+                            '—'
+                          )}
                         </td>
                         <td className="text-muted-foreground px-3 py-2 text-right tabular-nums">
-                          {row.skipped > 0 ? formatCents(row.skippedCents, ws.currency) : '—'}
+                          {row.skipped > 0 ? (
+                            <Money cents={row.skippedCents} currency={ws.currency} />
+                          ) : (
+                            '—'
+                          )}
                         </td>
                       </tr>
                     ))}
@@ -431,9 +447,14 @@ export default function PlanningPage() {
                   </div>
                   <div className="text-right">
                     <p className="font-semibold tabular-nums">
-                      {item.amountMode === 'RANGE'
-                        ? `${formatCents(item.minCents ?? 0, ws.currency)} – ${formatCents(item.maxCents ?? 0, ws.currency)}`
-                        : formatCents(item.amountCents ?? 0, ws.currency)}
+                      {item.amountMode === 'RANGE' ? (
+                        <>
+                          <Money cents={item.minCents ?? 0} currency={ws.currency} /> –{' '}
+                          <Money cents={item.maxCents ?? 0} currency={ws.currency} />
+                        </>
+                      ) : (
+                        <Money cents={item.amountCents ?? 0} currency={ws.currency} />
+                      )}
                     </p>
                     <Badge tone={item.type === 'INCOME' ? 'income' : 'expense'}>
                       {item.type === 'INCOME' ? 'entra' : 'sai'}

@@ -259,6 +259,20 @@
     user-select: none;
   }
 
+  /* Campo já preenchido (o limite do orçamento, o saldo a acertar) também mostra
+     dinheiro. Ele se revela enquanto tem o foco: digitar às cegas seria pior. */
+  html[data-privacy='on'] input[data-money]:focus {
+    color: inherit !important;
+    background-color: transparent;
+    user-select: auto;
+  }
+
+  /* Texto de SVG se pinta com `fill`, e não com `color`: sem isto o eixo do
+     gráfico continuava dizendo a ordem de grandeza do saldo. */
+  html[data-privacy='on'] svg [data-money] {
+    fill: transparent !important;
+  }
+
   html[data-privacy='on'] .on-hero [data-money] {
     background-color: color-mix(in oklch, var(--hero-foreground) 22%, transparent);
   }

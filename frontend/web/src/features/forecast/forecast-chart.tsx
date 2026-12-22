@@ -128,6 +128,7 @@ export function ForecastChart({ data }: Props) {
                 opacity={v === 0 && showZero ? 0 : 0.7}
               />
               <text
+                data-money
                 x={-10}
                 y={y(v)}
                 textAnchor="end"

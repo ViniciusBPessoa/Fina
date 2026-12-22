@@ -84,6 +84,7 @@ export const MoneyInput = forwardRef<HTMLInputElement, MoneyInputProps>(function
         <input
           ref={ref}
           id={inputId}
+          data-money
           inputMode="decimal"
           autoComplete="off"
           value={text}
