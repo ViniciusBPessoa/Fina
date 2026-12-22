@@ -24,7 +24,7 @@ import { MoneyInput } from '@/components/ui/money-input';
 import { Sheet } from '@/components/ui/sheet';
 import { useConfirmOccurrence, useUpsertOverrides } from '../api';
 
-import { Money } from '@/components/ui/money';
+import { Money, PlannedMoney } from '@/components/ui/money';
 type Mode = 'menu' | 'confirm' | 'adjust' | 'postpone';
 
 interface OccurrenceSheetProps {
@@ -65,7 +65,7 @@ export function OccurrenceSheet({ wsId, occurrences, onClose, canEdit }: Occurre
                 <span className="flex items-center gap-2">
                   <StatusBadge occurrence={occurrence} />
                   <span className="tabular-nums">
-                    <Money cents={occurrence.amountCents} />
+                    <PlannedMoney cents={occurrence.amountCents} />
                   </span>
                 </span>
               </button>
@@ -112,9 +112,11 @@ function OccurrenceDetail({
 
   const [mode, setMode] = useState<Mode>('menu');
   const [error, setError] = useState<string | null>(null);
-  const [realCents, setRealCents] = useState<number | null>(occurrence.amountCents);
+  // Sem estimativa os campos começam vazios: "0,00" pareceria uma sugestão.
+  const initialCents = occurrence.amountCents || null;
+  const [realCents, setRealCents] = useState<number | null>(initialCents);
   const [paidDate, setPaidDate] = useState(occurrence.date);
-  const [adjustCents, setAdjustCents] = useState<number | null>(occurrence.amountCents);
+  const [adjustCents, setAdjustCents] = useState<number | null>(initialCents);
   const [newDate, setNewDate] = useState(occurrence.date);
 
   const pending = confirm.isPending || overrides.isPending;
@@ -160,8 +162,8 @@ function OccurrenceDetail({
         <div className="flex items-center justify-between gap-3 py-1">
           <dt className="text-muted-foreground">Previsto</dt>
           <dd className="tabular-nums">
-            <Money cents={occurrence.amountCents} />
-            {occurrence.estimated && (
+            <PlannedMoney cents={occurrence.amountCents} />
+            {occurrence.estimated && occurrence.amountCents > 0 && (
               <span className="text-muted-foreground ml-1 text-xs">estimado</span>
             )}
             {occurrence.adjusted && (

@@ -61,7 +61,7 @@ import {
 import { GridLegend, PlannedGrid } from '@/features/planned/components/planned-grid';
 import { PlannedItemSheet } from '@/features/planned/components/planned-item-sheet';
 
-import { Money } from '@/components/ui/money';
+import { Money, PlannedMoney } from '@/components/ui/money';
 /** Seis colunas: um semestre cabe na tela e ainda dá contexto suficiente. */
 const MONTHS_VISIBLE = 6;
 
@@ -133,6 +133,16 @@ export default function PlanningPage() {
 
   const all = items.data?.items ?? [];
   const active = all.filter((item) => item.active);
+
+  /**
+   * O que a grade estima para um previsto que varia e não tem valor padrão. A
+   * lista de cadastrados mostrava "R$ 0,00" para ele, com a média escrita logo
+   * acima, na grade.
+   */
+  const estimateOf = (itemId: string) =>
+    occurrences.data?.occurrences.find(
+      (o) => o.plannedItemId === itemId && o.estimated && o.amountCents > 0,
+    )?.amountCents ?? 0;
 
   return (
     <div className="space-y-6">
@@ -336,7 +346,7 @@ export default function PlanningPage() {
                           </span>
                         </td>
                         <td className="px-3 py-2 text-right tabular-nums">
-                          <Money cents={row.plannedCents} currency={ws.currency} />
+                          <PlannedMoney cents={row.plannedCents} currency={ws.currency} />
                         </td>
                         <td className="px-3 py-2 text-right tabular-nums">
                           {row.realized > 0 ? (
@@ -348,11 +358,16 @@ export default function PlanningPage() {
                         <td
                           className={cn(
                             'px-3 py-2 text-right tabular-nums',
-                            differenceTone(row.type, row.differenceCents),
+                            row.realizedPlannedCents > 0 &&
+                              differenceTone(row.type, row.differenceCents),
                           )}
                         >
                           {row.realized === 0 ? (
                             '—'
+                          ) : row.realizedPlannedCents === 0 ? (
+                            // Aconteceu sem ter estimativa: a "diferença" seria
+                            // o valor inteiro, pintada de estouro.
+                            <span className="text-muted-foreground text-xs">sem estimativa</span>
                           ) : row.differenceCents === 0 ? (
                             'no previsto'
                           ) : (
@@ -364,14 +379,14 @@ export default function PlanningPage() {
                         </td>
                         <td className="text-muted-foreground px-3 py-2 text-right tabular-nums">
                           {row.pending > 0 ? (
-                            <Money cents={row.pendingCents} currency={ws.currency} />
+                            <PlannedMoney cents={row.pendingCents} currency={ws.currency} />
                           ) : (
                             '—'
                           )}
                         </td>
                         <td className="text-muted-foreground px-3 py-2 text-right tabular-nums">
                           {row.skipped > 0 ? (
-                            <Money cents={row.skippedCents} currency={ws.currency} />
+                            <PlannedMoney cents={row.skippedCents} currency={ws.currency} />
                           ) : (
                             '—'
                           )}
@@ -463,7 +478,10 @@ export default function PlanningPage() {
                           <Money cents={item.maxCents ?? 0} currency={ws.currency} />
                         </>
                       ) : (
-                        <Money cents={item.amountCents ?? 0} currency={ws.currency} />
+                        <PlannedMoney
+                          cents={item.amountCents ?? estimateOf(item.id)}
+                          currency={ws.currency}
+                        />
                       )}
                     </p>
                     <Badge tone={item.type === 'INCOME' ? 'income' : 'expense'}>

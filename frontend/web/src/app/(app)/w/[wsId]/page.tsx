@@ -36,7 +36,7 @@ import { Badge } from '@/components/ui/badge';
 import { CategoryAvatar } from '@/components/ui/category-avatar';
 import { Card, CardDescription, CardHeader, CardTitle, cardLinkClass } from '@/components/ui/card';
 import { LoadError, failedToLoad } from '@/components/ui/load-error';
-import { Money } from '@/components/ui/money';
+import { Money, PlannedMoney } from '@/components/ui/money';
 import { MonthNav } from '@/components/ui/month-nav';
 import { Progress } from '@/components/ui/progress';
 import { SkeletonRows } from '@/components/ui/skeleton';
@@ -321,20 +321,14 @@ function StillToCome({ data, planningHref }: { data?: SummaryResponse; planningH
                   </span>
                 )}
               </span>
-              {item.amountCents === 0 ? (
-                // Um variável sem histórico vinha como "R$ 0,00": a tela
-                // afirmava um valor que ninguém estimou.
-                <span className="text-muted-foreground shrink-0 text-xs">a estimar</span>
-              ) : (
-                <Money
-                  cents={item.amountCents}
-                  signed={item.type}
-                  className={cn(
-                    'shrink-0 text-sm font-semibold',
-                    item.type === 'INCOME' && 'text-income',
-                  )}
-                />
-              )}
+              <PlannedMoney
+                cents={item.amountCents}
+                signed={item.type}
+                className={cn(
+                  'shrink-0 text-sm font-semibold',
+                  item.type === 'INCOME' && 'text-income',
+                )}
+              />
             </li>
           ))}
         </ul>

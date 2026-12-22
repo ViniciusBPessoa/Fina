@@ -19,6 +19,21 @@ export function MoneyText({ children }: { children: string }) {
 }
 
 /**
+ * O valor de um previsto, que pode ainda não existir.
+ *
+ * Um previsto que varia, sem histórico nem valor padrão, chega da API como
+ * zero, porque não há o que medir. Escrever "R$ 0,00" afirmaria um valor que
+ * ninguém estimou. Zero só pode ser isso: o contrato não aceita previsto de
+ * zero real.
+ */
+export function PlannedMoney({ cents, className, ...props }: React.ComponentProps<typeof Money>) {
+  if (cents === 0) {
+    return <span className="text-muted-foreground text-xs font-medium">a estimar</span>;
+  }
+  return <Money cents={cents} className={className} {...props} />;
+}
+
+/**
  * Um valor em dinheiro na tela.
  *
  * Todo número de dinheiro passa por aqui, e não por `formatCents` solto, por

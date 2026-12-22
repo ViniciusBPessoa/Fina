@@ -54,7 +54,7 @@ import { PageHeader } from '@/components/ui/page-header';
 import { SkeletonRows } from '@/components/ui/skeleton';
 import { WEEKDAY_LABEL, formatDate, plural } from '@/lib/format';
 
-import { Money } from '@/components/ui/money';
+import { Money, PlannedMoney } from '@/components/ui/money';
 export default function SuggestionsPage() {
   const ws = useWorkspace();
   const suggestions = useSuggestions(ws.workspaceId);
@@ -436,7 +436,7 @@ function StaleCard({
           </CardDescription>
         </div>
         <p className="text-muted-foreground font-mono text-sm tabular-nums">
-          <Money cents={stale.amountCents} currency={currency} />
+          <PlannedMoney cents={stale.amountCents} currency={currency} />
         </p>
       </div>
 

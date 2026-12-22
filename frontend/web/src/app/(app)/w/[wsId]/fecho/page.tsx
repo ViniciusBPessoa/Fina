@@ -51,7 +51,7 @@ import { SkeletonRows } from '@/components/ui/skeleton';
 import { Stat } from '@/components/ui/stat';
 import { currentMonth, formatMonthLong, plural } from '@/lib/format';
 
-import { Money } from '@/components/ui/money';
+import { Money, PlannedMoney } from '@/components/ui/money';
 /**
  * O texto de cada passo e para onde ele leva.
  *
@@ -237,7 +237,7 @@ function StepRow({
                 {!done && step.amountCents !== null && (
                   <>
                     {' — '}
-                    <Money cents={step.amountCents} currency={currency} />
+                    <PlannedMoney cents={step.amountCents} currency={currency} />
                   </>
                 )}
               </CardDescription>

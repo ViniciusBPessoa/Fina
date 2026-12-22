@@ -26,7 +26,7 @@ import { Button } from '@/components/ui/button';
 import { useUpsertOverrides } from '../api';
 import { OccurrenceSheet } from './occurrence-sheet';
 
-import { Money } from '@/components/ui/money';
+import { Money, PlannedMoney } from '@/components/ui/money';
 interface PlannedGridProps {
   wsId: string;
   items: PlannedItem[];
@@ -224,6 +224,8 @@ function Cell({
     const parsed = trimmed === '' ? null : Math.round(Number(trimmed) * 100);
     if (parsed !== null && !Number.isFinite(parsed)) return;
     if (parsed === single.amountCents) return;
+    // Entrou e saiu sem digitar, e não havia exceção para apagar.
+    if (parsed === null && !single.adjusted) return;
 
     await overrides.mutateAsync({
       id: item.id,
@@ -262,8 +264,11 @@ function Cell({
         <button
           type="button"
           onClick={() => {
-            if (editable) setDraft(((single?.amountCents ?? 0) / 100).toFixed(2).replace('.', ','));
-            else onOpen(occurrences);
+            if (editable) {
+              // Sem estimativa o campo abre vazio, e não com um "0,00" a apagar.
+              const cents = single?.amountCents ?? 0;
+              setDraft(cents === 0 ? '' : (cents / 100).toFixed(2).replace('.', ','));
+            } else onOpen(occurrences);
           }}
           onDoubleClick={() => onOpen(occurrences)}
           title={
@@ -282,11 +287,7 @@ function Cell({
             {/* Variável sem nenhuma realização ainda: a estimativa é zero
                 porque não há o que medir, e "R$ 0,00 estimada" afirmava um
                 valor que ninguém estimou (etapa 12). */}
-            {total === 0 && single?.estimated ? (
-              <span className="text-muted-foreground text-xs font-medium">a estimar</span>
-            ) : (
-              <Money cents={total} />
-            )}
+            <PlannedMoney cents={total} />
           </span>
           <span className="text-muted-foreground block text-[0.65rem] leading-tight">
             {occurrences.length > 1 && `${occurrences.length}× · `}
