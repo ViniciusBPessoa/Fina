@@ -2,25 +2,20 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useEffect, useState } from 'react';
-import { Plus, X } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Brand } from '@/components/brand';
 import { cn } from '@/lib/utils';
 
 /**
- * A casca da aplicação: lateral no desktop, barra de baixo no celular (§11).
+ * A casca: uma linha em cima, uma linha para escrever embaixo, e a página.
  *
- * ETAPA 12 (repaginação): três mudanças, as três tiradas dos apps de banco.
- *
- *  1. **O "+" virou o centro da barra de baixo**, e não um botão flutuando
- *     por cima do conteúdo. Ele abre as ações rápidas — lançar, transferir,
- *     colar a notificação do banco, importar extrato —, porque "registrar
- *     dinheiro" tem quatro formas e a pessoa escolhe na hora.
- *  2. **A barra tem quatro destinos fixos** (Início, Extrato, Planejar, Mais)
- *     escolhidos por uso, e não os quatro primeiros de uma lista: antes, mudar
- *     a ordem do menu do desktop mudava a barra do celular sem ninguém notar.
- *  3. **No Início, o topo do celular é da cor da marca** e continua no
- *     cabeçalho da página, como no Nubank: a primeira coisa que se vê é o
- *     saldo, num bloco que se reconhece de longe.
+ *  · **Em cima** ficam a marca, os três destinos de todo dia e "Tudo". No
+ *    celular só cabem a marca e "Tudo", que é um toque a mais para qualquer
+ *    lugar, e o mesmo toque para todos.
+ *  · **"Tudo"** é o menu inteiro numa tela, em quatro colunas de palavras. Nada
+ *    fica escondido atrás de um ícone: toda função do app está escrita ali.
+ *  · **Embaixo** fica onde se escreve o que gastou. É a ação mais frequente, e
+ *    ela está em toda tela do espaço, no mesmo lugar, ao alcance do polegar.
  *
  * `next/link` e não `<a>`: com âncora comum cada clique recarregaria a página
  * inteira, jogaria fora o cache do TanStack Query e refaria todas as consultas.
@@ -29,7 +24,6 @@ import { cn } from '@/lib/utils';
 export interface NavItem {
   href: string;
   label: string;
-  icon: React.ComponentType<{ className?: string }>;
 }
 
 export interface NavGroup {
@@ -37,342 +31,213 @@ export interface NavGroup {
   items: NavItem[];
 }
 
-export interface QuickAction {
-  href: string;
-  label: string;
-  description: string;
-  icon: React.ComponentType<{ className?: string }>;
-}
-
 interface AppShellProps {
   children: React.ReactNode;
+  /** As colunas de "Tudo". */
   nav?: NavGroup[];
-  /** Os destinos da barra de baixo do celular, na ordem. O "+" fica no meio. */
-  mobileTabs?: NavItem[];
-  /** Seletor de espaço — no topo da lateral no desktop, no cabeçalho no celular. */
-  switcher?: React.ReactNode;
-  /** Olho, sino, menu do usuário. */
-  actions?: React.ReactNode;
-  /** O que o "+" oferece. Ausente fora de um espaço. */
-  quickActions?: QuickAction[];
-  /** Na tela inicial o topo do celular ganha a cor da marca. */
-  heroHeader?: boolean;
+  /** Os destinos que ficam sempre escritos em cima, no computador. */
+  shortcuts?: NavItem[];
+  /** O nome do espaço aberto. */
+  place?: string | null;
+  /** Avisos não lidos. */
+  unread?: number;
+  /** Para onde leva a linha de escrever. Ausente para quem só lê. */
+  writeHref?: string;
+  /** O pé de "Tudo": ocultar valores, tema, espaços, conta. */
+  menuFooter?: React.ReactNode;
 }
 
 export function AppShell({
   children,
   nav = [],
-  mobileTabs = [],
-  switcher,
-  actions,
-  quickActions = [],
-  heroHeader = false,
+  shortcuts = [],
+  place,
+  unread = 0,
+  writeHref,
+  menuFooter,
 }: AppShellProps) {
   const pathname = usePathname();
-  const items = nav.flatMap((group) => group.items);
-  const hasNav = items.length > 0;
-  const [moreOpen, setMoreOpen] = useState(false);
-  const [addOpen, setAddOpen] = useState(false);
+  const [open, setOpen] = useState(false);
+  const close = useCallback(() => setOpen(false), []);
 
-  // Navegar fecha as gavetas. Sem isto elas ficariam abertas por cima da tela nova.
-  useEffect(() => {
-    setMoreOpen(false);
-    setAddOpen(false);
-  }, [pathname]);
+  // Navegar fecha o menu. Sem isto ele ficaria aberto por cima da tela nova.
+  useEffect(() => setOpen(false), [pathname]);
 
-  useEffect(() => {
-    if (!moreOpen && !addOpen) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setMoreOpen(false);
-        setAddOpen(false);
-      }
-    };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [moreOpen, addOpen]);
-
-  // O item mais específico vence: `/w/x/contas` não deve acender também o
-  // item da raiz `/w/x`.
-  const activeHref = items
-    .filter((item) => pathname === item.href || pathname.startsWith(`${item.href}/`))
+  // O item mais específico vence, e o Início (`/w/x`) só acende na própria tela:
+  // todo endereço do espaço começa por ele, inclusive os que não têm item aqui.
+  const activeHref = [...shortcuts, ...nav.flatMap((group) => group.items)]
+    .filter(
+      (item) =>
+        pathname === item.href ||
+        (!/^\/w\/[^/]+$/.test(item.href) && pathname.startsWith(`${item.href}/`)),
+    )
     .sort((a, b) => b.href.length - a.href.length)[0]?.href;
 
-  const tabHrefs = new Set(mobileTabs.map((tab) => tab.href));
-  const drawerItems = items.filter((item) => !tabHrefs.has(item.href));
-  const [firstTabs, lastTabs] = [mobileTabs.slice(0, 2), mobileTabs.slice(2)];
+  const showWrite = writeHref && pathname !== writeHref;
 
   return (
-    <div className="min-h-dvh md:flex">
-      {/* ------------------------------------------------ lateral (desktop) */}
-      {hasNav && (
-        <aside className="border-border bg-card sticky top-0 hidden h-dvh w-68 shrink-0 flex-col border-r md:flex">
-          <div className="flex items-center gap-2.5 px-6 pt-6 pb-5">
-            <BrandMark />
-            <span className="text-lg font-extrabold tracking-tight">Fina</span>
-          </div>
-
-          {switcher && <div className="px-4 pb-3">{switcher}</div>}
-
-          {quickActions[0] && (
-            <div className="px-4 pb-5">
-              <Link
-                href={quickActions[0].href}
-                className="bg-primary text-primary-foreground shadow-card flex h-11 w-full items-center justify-center gap-2 rounded-full text-sm font-bold transition-[filter,transform] duration-100 hover:brightness-110 active:scale-[0.98]"
-              >
-                <Plus className="size-4.5" aria-hidden />
-                Novo lançamento
-              </Link>
-            </div>
-          )}
-
-          <nav className="min-h-0 flex-1 space-y-5 overflow-y-auto px-4 pb-4">
-            {nav.map((group) => (
-              <div key={group.label}>
-                <p className="eyebrow px-3 pb-1.5">{group.label}</p>
-                <div className="space-y-0.5">
-                  {group.items.map(({ href, label, icon: Icon }) => (
-                    <Link
-                      key={href}
-                      href={href}
-                      aria-current={href === activeHref ? 'page' : undefined}
-                      className={cn(
-                        'flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors',
-                        href === activeHref
-                          ? 'bg-primary-soft text-primary-ink font-bold'
-                          : 'text-muted-foreground hover:bg-accent hover:text-foreground font-medium',
-                      )}
-                    >
-                      <Icon className="size-[1.125rem] shrink-0" />
-                      {label}
-                    </Link>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </nav>
-
-          <p className="text-muted-foreground border-border border-t px-6 py-3.5 text-xs">
-            Aperte{' '}
-            <kbd className="border-border bg-muted rounded border px-1 py-0.5 font-mono text-[0.6875rem]">
-              ?
-            </kbd>{' '}
-            para os atalhos
-          </p>
-        </aside>
-      )}
-
-      {/* ---------------------------------------------- coluna do conteúdo */}
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header
-          className={cn(
-            'sticky top-0 z-20',
-            heroHeader
-              ? // No Início do celular o cabeçalho é o começo do bloco da marca;
-                // no desktop ele volta a ser a faixa neutra de sempre.
-                'bg-hero text-hero-foreground on-hero md:bg-background/85 md:text-foreground md:border-border md:border-b md:backdrop-blur-md'
-              : 'border-border bg-background/85 border-b backdrop-blur-md',
-          )}
-        >
-          <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 md:px-8">
-            {/* No desktop a marca e o seletor vivem no topo da lateral. Quando
-                NÃO há lateral (configurações, administração, criar espaço)
-                eles voltam, senão a tela fica sem caminho de volta. */}
-            <div className={cn('flex min-w-0 items-center gap-2', hasNav && 'md:hidden')}>
-              <Link
-                href="/"
-                aria-label="Ir para o início"
-                className="flex items-center gap-2 rounded-md"
-              >
-                <BrandMark onHero={heroHeader} />
-                {!hasNav && <span className="text-lg font-extrabold tracking-tight">Fina</span>}
-              </Link>
-              {switcher}
-            </div>
-            {hasNav && <div className="hidden md:block" />}
-            {actions && <div className="flex shrink-0 items-center gap-1">{actions}</div>}
-          </div>
-        </header>
-
-        <main
-          className={cn(
-            'mx-auto w-full max-w-7xl flex-1 px-4 py-6 md:px-8 md:py-8',
-            // espaço para a barra de baixo não cobrir o conteúdo no celular
-            hasNav && 'pb-32 md:pb-12',
-            heroHeader && 'pt-0 md:pt-8',
-          )}
-        >
-          {children}
-        </main>
-      </div>
-
-      {/* --------------------------------------------- barra de baixo (celular) */}
-      {hasNav && (
-        <>
-          {(moreOpen || addOpen) && (
-            <button
-              type="button"
-              aria-label="Fechar"
-              onClick={() => {
-                setMoreOpen(false);
-                setAddOpen(false);
-              }}
-              className="animate-fade-in fixed inset-0 z-30 bg-black/50 backdrop-blur-[2px] md:hidden"
-            />
-          )}
-
-          {moreOpen && (
-            <nav
-              aria-label="Mais destinos"
-              className="bg-card animate-slide-from-bottom fixed inset-x-0 bottom-0 z-40 rounded-t-3xl px-4 pt-3 pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:hidden"
-            >
-              <span aria-hidden className="bg-input mx-auto mb-3 block h-1 w-10 rounded-full" />
-              <div className="grid grid-cols-3 gap-2">
-                {drawerItems.map(({ href, label, icon: Icon }) => (
-                  <Link
-                    key={href}
-                    href={href}
-                    aria-current={href === activeHref ? 'page' : undefined}
-                    className={cn(
-                      'flex flex-col items-center gap-2 rounded-2xl py-3.5 text-xs font-semibold',
-                      href === activeHref
-                        ? 'bg-primary-soft text-primary-ink'
-                        : 'text-foreground bg-muted/60',
-                    )}
-                  >
-                    <Icon className="size-5" />
-                    {label}
-                  </Link>
-                ))}
-              </div>
-            </nav>
-          )}
-
-          {addOpen && (
-            <div
-              role="menu"
-              aria-label="Registrar"
-              className="bg-card animate-slide-from-bottom fixed inset-x-0 bottom-0 z-40 rounded-t-3xl px-4 pt-3 pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:hidden"
-            >
-              <span aria-hidden className="bg-input mx-auto mb-3 block h-1 w-10 rounded-full" />
-              <p className="px-2 pb-2 text-base font-bold">Registrar</p>
-              <div className="space-y-1">
-                {quickActions.map(({ href, label, description, icon: Icon }) => (
-                  <Link
-                    key={href}
-                    href={href}
-                    role="menuitem"
-                    className="hover:bg-accent flex items-center gap-3.5 rounded-2xl px-2 py-2.5"
-                  >
-                    <span className="bg-muted grid size-11 shrink-0 place-items-center rounded-full">
-                      <Icon className="size-5" />
-                    </span>
-                    <span className="min-w-0">
-                      <span className="block text-sm font-semibold">{label}</span>
-                      <span className="text-muted-foreground block text-xs">{description}</span>
-                    </span>
-                  </Link>
-                ))}
-              </div>
-            </div>
-          )}
-
-          <nav
-            aria-label="Navegação principal"
-            className="border-border bg-card/95 fixed inset-x-0 bottom-0 z-50 border-t pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden"
+    <div className="flex min-h-dvh flex-col">
+      <header className="flex items-center justify-between gap-4 px-5 py-2 md:px-8 md:py-5">
+        <div className="flex min-w-0 items-center gap-4">
+          <Link
+            href="/"
+            aria-label="Fina, ir para o início"
+            className="flex min-h-[44px] items-center"
           >
-            <div className="mx-auto grid h-16 max-w-md grid-cols-5 items-center">
-              {firstTabs.map((tab) => (
-                <TabLink key={tab.href} tab={tab} active={tab.href === activeHref} />
-              ))}
+            <Brand />
+          </Link>
+          {place && <span className="text-muted-foreground truncate text-sm">{place}</span>}
+        </div>
 
-              {quickActions.length > 0 ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMoreOpen(false);
-                    setAddOpen((open) => !open);
-                  }}
-                  aria-expanded={addOpen}
-                  aria-label={addOpen ? 'Fechar' : 'Registrar'}
-                  className="bg-primary text-primary-foreground shadow-raised mx-auto -mt-7 grid size-14 place-items-center rounded-full transition-transform active:scale-95"
-                >
-                  {addOpen ? (
-                    <X className="size-6" aria-hidden />
-                  ) : (
-                    <Plus className="size-6" aria-hidden />
-                  )}
-                </button>
-              ) : (
-                <span />
+        <nav aria-label="Principal" className="flex shrink-0 items-center gap-6 md:gap-8">
+          {shortcuts.map((item) => (
+            <Link
+              key={item.href}
+              href={item.href}
+              aria-current={item.href === activeHref ? 'page' : undefined}
+              className={cn(
+                'lk lk-quiet hidden md:inline-flex',
+                item.href === activeHref && 'font-bold',
               )}
+            >
+              {item.label}
+            </Link>
+          ))}
+          {unread > 0 && (
+            <Link href="/notificacoes" className="lk text-sm">
+              {unread === 1 ? '1 aviso' : `${unread > 99 ? '99+' : unread} avisos`}
+            </Link>
+          )}
+          <button
+            type="button"
+            onClick={() => setOpen(true)}
+            aria-expanded={open}
+            aria-haspopup="dialog"
+            className="lk lk-quiet"
+          >
+            Tudo
+          </button>
+        </nav>
+      </header>
 
-              {lastTabs.map((tab) =>
-                tab.href === '#mais' ? (
-                  <button
-                    key="mais"
-                    type="button"
-                    onClick={() => {
-                      setAddOpen(false);
-                      setMoreOpen((open) => !open);
-                    }}
-                    aria-expanded={moreOpen}
-                    className={cn(
-                      'flex flex-col items-center justify-center gap-1 text-[0.6875rem] font-semibold transition-colors',
-                      // A gaveta acende quando o destino atual está DENTRO dela.
-                      drawerItems.some((item) => item.href === activeHref) || moreOpen
-                        ? 'text-primary-ink'
-                        : 'text-muted-foreground',
-                    )}
-                  >
-                    <tab.icon className="size-[1.375rem]" />
-                    {tab.label}
-                  </button>
-                ) : (
-                  <TabLink key={tab.href} tab={tab} active={tab.href === activeHref} />
-                ),
-              )}
-            </div>
-          </nav>
-        </>
+      <main
+        className={cn(
+          'mx-auto w-full max-w-[74rem] flex-1 px-5 pt-3 pb-16 md:px-8 md:pt-6',
+          // espaço para a linha de escrever não cobrir o fim da página
+          showWrite && 'pb-40',
+        )}
+      >
+        {children}
+      </main>
+
+      {showWrite && (
+        <div className="bg-background border-border fixed inset-x-0 bottom-0 z-50 border-t pb-[env(safe-area-inset-bottom)]">
+          <Link
+            href={writeHref}
+            // No computador o texto começa onde começa a coluna do Início, para a
+            // linha de escrever ser a última linha da página.
+            className="text-muted-foreground hover:text-foreground mx-auto flex min-h-[60px] max-w-[49.5rem] items-center px-5 text-[1.05rem] md:min-h-[68px] md:pl-[12.75rem] md:text-[1.15rem] lg:-translate-x-[3.4rem]"
+          >
+            <span aria-hidden className="bg-foreground animate-blink mr-2.5 h-[1.15em] w-[3px]" />
+            Escreva o que gastou ou recebeu
+          </Link>
+        </div>
       )}
+
+      {open && <Everything nav={nav} activeHref={activeHref} onClose={close} footer={menuFooter} />}
     </div>
   );
 }
 
-function TabLink({ tab, active }: { tab: NavItem; active: boolean }) {
-  const Icon = tab.icon;
-  return (
-    <Link
-      href={tab.href}
-      aria-current={active ? 'page' : undefined}
-      className={cn(
-        'flex flex-col items-center justify-center gap-1 text-[0.6875rem] font-semibold transition-colors',
-        active ? 'text-primary-ink' : 'text-muted-foreground',
-      )}
-    >
-      <Icon className="size-[1.375rem]" />
-      {tab.label}
-    </Link>
-  );
-}
+/** "Tudo": o menu do app, numa tela só. */
+function Everything({
+  nav,
+  activeHref,
+  onClose,
+  footer,
+}: {
+  nav: NavGroup[];
+  activeHref?: string;
+  onClose: () => void;
+  footer?: React.ReactNode;
+}) {
+  const panel = useRef<HTMLDivElement>(null);
 
-/**
- * A marca: um "F" num quadrado com o degradê da Ardósia. Sobre o cabeçalho da
- * marca (Início, celular) ele vira claro, senão sumiria no fundo da mesma cor.
- */
-function BrandMark({ onHero = false }: { onHero?: boolean }) {
+  useEffect(() => {
+    const back = document.activeElement as HTMLElement | null;
+    panel.current?.querySelector<HTMLElement>('button, a[href]')?.focus();
+
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
+      if (event.key !== 'Tab') return;
+      // O menu cobre a tela: o Tab dá a volta aqui dentro, em vez de continuar
+      // pelos links que estão atrás e ninguém vê.
+      const stops = [
+        ...(panel.current?.querySelectorAll<HTMLElement>('button:not(:disabled), a[href]') ?? []),
+      ];
+      const edge = event.shiftKey ? stops[0] : stops.at(-1);
+      if (document.activeElement !== edge) return;
+      event.preventDefault();
+      (event.shiftKey ? stops.at(-1) : stops[0])?.focus();
+    };
+    document.addEventListener('keydown', onKey);
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.body.style.overflow = previous;
+      back?.focus();
+    };
+  }, [onClose]);
+
   return (
-    <span
-      aria-hidden
-      className={cn(
-        'flex size-8 shrink-0 items-center justify-center rounded-[0.625rem] text-sm font-extrabold',
-        onHero
-          ? 'bg-hero-foreground/15 text-hero-foreground md:bg-hero-gradient md:text-hero-foreground'
-          : 'bg-hero-gradient text-hero-foreground',
-      )}
+    <div
+      ref={panel}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Tudo"
+      className="bg-background animate-fade-in fixed inset-0 z-60 overflow-y-auto px-5 py-2 pb-16 md:px-8 md:py-5"
     >
-      F
-    </span>
+      <div className="flex justify-end">
+        <button type="button" onClick={onClose} className="lk">
+          Fechar
+        </button>
+      </div>
+
+      {nav.length > 0 && (
+        <nav
+          aria-label="Todos os destinos"
+          className="mx-auto mt-3 grid max-w-[74rem] gap-x-10 gap-y-6 sm:grid-cols-2 md:mt-[7vh] lg:grid-cols-4"
+        >
+          {nav.map((group) => (
+            <section key={group.label}>
+              <h2 className="text-muted-foreground">{group.label}</h2>
+              <ul className="mt-1">
+                {group.items.map((item) => (
+                  <li key={item.href}>
+                    <Link
+                      href={item.href}
+                      // O destino pode ser a própria tela (`?colar=1`): aí a rota
+                      // não muda, e quem fecha o menu é o clique.
+                      onClick={onClose}
+                      aria-current={item.href === activeHref ? 'page' : undefined}
+                      className={cn(
+                        'lk lk-quiet text-[1.3rem] md:min-h-[50px] md:text-[1.4rem]',
+                        item.href === activeHref && 'font-bold',
+                      )}
+                    >
+                      {item.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </nav>
+      )}
+
+      {footer && <div className="mx-auto mt-8 max-w-[74rem] md:mt-[7vh]">{footer}</div>}
+    </div>
   );
 }

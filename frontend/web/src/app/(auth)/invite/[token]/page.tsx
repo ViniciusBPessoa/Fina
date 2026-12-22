@@ -35,7 +35,7 @@ export default function InvitePage({ params }: { params: Promise<{ token: string
   const accept = useAcceptInvitation();
   const [error, setError] = useState<string | null>(null);
 
-  if (preview.isPending) return <Card className="h-56 animate-pulse" />;
+  if (preview.isPending) return null;
 
   if (preview.isError) {
     const message =
@@ -45,7 +45,7 @@ export default function InvitePage({ params }: { params: Promise<{ token: string
     return (
       <Card className="space-y-3">
         <Alert tone="error">{message}</Alert>
-        <p className="text-muted-foreground text-sm">
+        <p className="text-muted-foreground">
           Convites valem por 48 horas e só podem ser usados uma vez. Peça um link novo a quem
           convidou você.
         </p>
@@ -69,10 +69,12 @@ export default function InvitePage({ params }: { params: Promise<{ token: string
   }
 
   return (
-    <Card className="space-y-6 p-6 sm:p-8">
+    <Card className="space-y-7">
       <div>
-        <h2 className="font-semibold">Convite para {invite.workspaceName}</h2>
-        <p className="text-muted-foreground mt-1 text-sm">
+        <h1 className="font-title text-[2rem] leading-[1.18] tracking-tight">
+          Convite para {invite.workspaceName}
+        </h1>
+        <p className="text-muted-foreground mt-1">
           <strong>{invite.invitedByName}</strong> convidou <strong>{invite.email}</strong> como{' '}
           {ROLE_LABEL[invite.role] ?? invite.role}.
         </p>
@@ -101,16 +103,14 @@ export default function InvitePage({ params }: { params: Promise<{ token: string
               >
                 Entrar e aceitar
               </Button>
-              <p className="text-muted-foreground text-center text-xs">
-                Já existe uma conta com este e-mail.
-              </p>
+              <p className="text-muted-foreground text-sm">Já existe uma conta com este e-mail.</p>
             </>
           ) : (
             <>
               <Button className="w-full" onClick={() => router.push(`/register?invite=${token}`)}>
                 Criar conta e entrar
               </Button>
-              <p className="text-muted-foreground text-center text-xs">
+              <p className="text-muted-foreground text-sm">
                 O cadastro por convite funciona mesmo quando o registro está fechado.
               </p>
             </>

@@ -3,8 +3,8 @@
 import { forwardRef } from 'react';
 import { cn } from '@/lib/utils';
 
-type Variant = 'primary' | 'outline' | 'ghost' | 'subtle' | 'danger';
-type Size = 'sm' | 'md' | 'lg' | 'icon' | 'icon-sm';
+type Variant = 'primary' | 'outline' | 'ghost' | 'danger';
+type Size = 'sm' | 'md' | 'lg' | 'icon';
 
 interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: Variant;
@@ -12,30 +12,30 @@ interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 /**
- * `hover:opacity-90` era o estado de hover do botão primário. Ele funciona em
- * qualquer cor e por isso não diz nada: o botão só desbota, como se estivesse
- * meio desligado. Agora cada variante escurece ou clareia de verdade, e o
- * primário afunda um pixel no clique — que é o retorno que a mão espera.
+ * Só a ação principal é um bloco. As outras são palavras: sublinhada quando
+ * concorre com a principal, sem sublinhado quando acompanha uma linha de lista.
  */
 const variants: Record<Variant, string> = {
-  primary:
-    'bg-primary text-primary-foreground shadow-card hover:brightness-110 active:brightness-95 active:scale-[0.98]',
-  outline: 'border-input bg-card hover:bg-accent border active:scale-[0.98]',
-  ghost: 'hover:bg-accent text-foreground',
-  // Para ações secundárias dentro de um cartão, onde uma borda a mais seria
-  // ruído: o preenchimento sozinho já separa o botão do fundo branco.
-  subtle: 'bg-muted text-foreground hover:brightness-95 dark:hover:brightness-110',
-  danger: 'bg-expense-vivid text-white shadow-card hover:brightness-110 active:scale-[0.98]',
+  primary: 'bg-primary text-primary-foreground font-[650] hover:opacity-90',
+  outline: 'underline decoration-1 underline-offset-[0.28em] hover:decoration-2',
+  ghost: 'hover:underline hover:underline-offset-[0.28em]',
+  danger: 'bg-danger text-danger-foreground font-[650] hover:opacity-90',
 };
 
+/** A palavra não tem recuo: ela alinha pela margem do texto que a cerca. */
+const padding: Record<Variant, Record<Size, string>> = {
+  primary: { sm: 'px-4', md: 'px-6', lg: 'px-7', icon: '' },
+  outline: { sm: '', md: '', lg: '', icon: '' },
+  ghost: { sm: '', md: '', lg: '', icon: '' },
+  danger: { sm: 'px-4', md: 'px-6', lg: 'px-7', icon: '' },
+};
+
+/** Nenhum tamanho fica abaixo de 44px, que é o alvo do dedo. */
 const sizes: Record<Size, string> = {
-  sm: 'h-8 gap-1.5 px-3.5 text-[0.8125rem]',
-  md: 'h-10 gap-2 px-4.5 text-sm',
-  lg: 'h-12 gap-2 px-6 text-[0.9375rem]',
-  // Quadrados, para o botão que é só um ícone. Antes eles usavam `md` com um
-  // ícone dentro e saíam retangulares, cada um com uma largura.
-  icon: 'size-9.5',
-  'icon-sm': 'size-8',
+  sm: 'min-h-[44px] min-w-[44px] gap-1.5 text-sm',
+  md: 'min-h-[48px] gap-2',
+  lg: 'min-h-[54px] gap-2 text-lg',
+  icon: 'size-[44px]',
 };
 
 /**
@@ -43,9 +43,7 @@ const sizes: Record<Size, string> = {
  *
  * Existe para os casos em que o elemento PRECISA ser outra coisa: exportar CSV
  * é um `<a download>`, porque é o servidor que manda o `Content-Disposition`,
- * e "Novo lançamento" na barra lateral é um `next/link`. Os dois eram escritos
- * à mão com uma imitação das classes do botão, e as imitações já tinham ficado
- * para trás — o link de exportar ainda tinha a altura antiga.
+ * e muita ação é um `next/link`.
  */
 export function buttonClass({
   variant = 'primary',
@@ -53,17 +51,12 @@ export function buttonClass({
   className,
 }: { variant?: Variant; size?: Size; className?: string } = {}): string {
   return cn(
-    // Pílula, como nos bancos digitais: o botão se distingue do campo (que é
-    // retangular) pela forma, antes da cor.
-    'inline-flex shrink-0 items-center justify-center rounded-full font-semibold whitespace-nowrap',
-    'transition-[background-color,border-color,filter,transform] duration-100',
+    'inline-flex shrink-0 items-center justify-center rounded-[2px] whitespace-nowrap',
     'disabled:pointer-events-none disabled:opacity-45',
-    // O ícone dentro do botão nunca encolhe nem estica quando o texto é
-    // longo — sem isto um ícone ao lado de "Editar plano de poupança"
-    // virava um oval.
     '[&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0',
     variants[variant],
     sizes[size],
+    padding[variant][size],
     className,
   );
 }

@@ -45,25 +45,23 @@ export function Dialog({ open, onClose, title, children, footer, className }: Di
       <button
         type="button"
         aria-label="Fechar"
-        // `backdrop-blur` além do escurecimento: o que está atrás continua
-        // visível como contexto, mas deixa de competir pela leitura. Só o
-        // preto a 40% ainda deixava a tabela atrás nítida o bastante para o
-        // olho tentar lê-la.
-        className="animate-fade-in absolute inset-0 bg-black/50 backdrop-blur-[2px]"
+        // O fundo da página quase fechado, e não um preto translúcido: o que está
+        // atrás some, e sobra a pergunta.
+        className="animate-fade-in bg-background/90 absolute inset-0"
         onClick={onClose}
         tabIndex={-1}
       />
       <div
         className={cn(
-          'bg-card border-border shadow-overlay animate-slide-up relative z-10 w-full max-w-md rounded-2xl border p-6',
+          'bg-background border-foreground animate-open relative z-10 max-h-full w-full max-w-lg overflow-y-auto border-2 p-6 sm:p-8',
           className,
         )}
       >
-        <h2 className="text-base font-semibold tracking-tight">{title}</h2>
-        {children && (
-          <div className="text-muted-foreground mt-2 space-y-3 text-sm leading-5">{children}</div>
+        <h2 className="font-title text-[1.4rem] leading-tight tracking-tight">{title}</h2>
+        {children && <div className="text-muted-foreground mt-3 space-y-3">{children}</div>}
+        {footer && (
+          <div className="mt-7 flex flex-wrap items-center justify-end gap-3">{footer}</div>
         )}
-        {footer && <div className="mt-6 flex justify-end gap-2">{footer}</div>}
       </div>
     </div>
   );
@@ -79,8 +77,7 @@ interface ConfirmDialogProps {
   pending?: boolean;
   /**
    * Quase tudo que passa por aqui apaga alguma coisa, então o padrão é o botão
-   * vermelho. Antes ele era azul — o mesmo botão de "Salvar" —, e a única
-   * diferença entre confirmar e destruir era a palavra escrita nele.
+   * da cor de erro, e não o mesmo de "Salvar".
    */
   destructive?: boolean;
 }

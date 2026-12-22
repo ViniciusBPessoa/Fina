@@ -3,27 +3,21 @@
 /**
  * A barra de filtros (UC-055). Tudo aqui escreve na URL, não em estado local.
  *
- * REDESENHO: eram nove controles sempre abertos — uma parede de campos vazios
- * ocupando um terço da tela antes de qualquer lançamento aparecer. Na captura
- * dava para contar: a lista só começava a 520px do topo. E, pior, um recorte
- * aplicado ficava invisível, porque um `<select>` mostrando "Alimentação" não
- * se distingue de um mostrando "Todas" sem lê-lo.
- *
- * Agora: a busca e o período ficam sempre à mão, porque são o que quase todo
- * mundo usa; o resto abre num botão; e o que está filtrando aparece como
- * etiqueta, cada uma com o seu × para tirar só aquela. Antes, tirar um filtro
- * de seis exigia achar o seletor certo e voltar para "Todas".
+ * A busca e o período ficam sempre à mão, porque são o que quase todo mundo usa;
+ * o resto abre num botão; e o que está filtrando aparece escrito, cada palavra
+ * com o seu × para tirar só aquela. Sem isso um recorte aplicado fica invisível:
+ * um `<select>` mostrando "Alimentação" não se distingue de um mostrando "Todas"
+ * sem lê-lo.
  *
  * O painel já nasce aberto quando se chega com filtros na URL — um recorte
  * colado de um link não pode ficar escondido atrás de um botão.
  */
 
 import { useState } from 'react';
-import { CalendarDays, SlidersHorizontal, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import type { Account, Category, Tag } from '@fina/contracts';
 import { formatDate } from '@/lib/format';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { Money } from '@/components/ui/money';
@@ -61,17 +55,15 @@ function Chip({
   onRemove: () => void;
 }) {
   return (
-    <span className="bg-primary-soft text-primary inline-flex items-center gap-1 rounded-full py-1 pr-1 pl-2.5 text-xs font-medium">
+    <button
+      type="button"
+      onClick={onRemove}
+      aria-label={`Remover filtro ${removeLabel ?? String(label)}`}
+      className="hover:decoration-foreground inline-flex min-h-[44px] items-center gap-1.5 font-bold decoration-transparent hover:line-through"
+    >
       {label}
-      <button
-        type="button"
-        onClick={onRemove}
-        aria-label={`Remover filtro ${removeLabel ?? String(label)}`}
-        className="hover:bg-primary/15 grid size-4 place-items-center rounded-full transition-colors"
-      >
-        <X className="size-3" aria-hidden />
-      </button>
-    </span>
+      <X className="size-3.5" aria-hidden />
+    </button>
   );
 }
 
@@ -95,13 +87,13 @@ export function TransactionFilters({ filters, accounts, categories, tags }: Filt
   const tagName = tags.find((t) => t.id === state.tagId)?.name;
 
   return (
-    <Card className="p-3 sm:p-4">
+    <div>
       {/* A busca ganha a linha inteira no celular.
           Numa tela de 390px, ela e os dois campos de data na mesma linha
           somavam mais que a largura disponível, e o `flex-1` da busca a
           espremia até sumir: o rótulo "Buscar" saía por cima do "De" e o
           campo ficava com trinta pixels. */}
-      <div className="space-y-2 sm:flex sm:flex-wrap sm:items-end sm:gap-2 sm:space-y-0">
+      <div className="space-y-3 sm:flex sm:flex-wrap sm:items-end sm:gap-x-7 sm:gap-y-3 sm:space-y-0">
         <div className="min-w-0 sm:max-w-80 sm:flex-1">
           <SearchBox value={state.q ?? ''} onChange={(q) => setFilter({ q })} />
         </div>
@@ -110,42 +102,36 @@ export function TransactionFilters({ filters, accounts, categories, tags }: Filt
             dois botões ficam na linha de baixo. Numa única linha que envolve,
             os botões não encolhem e as datas encolhiam até virar dois
             quadradinhos de trinta pixels. */}
-        <div className="grid grid-cols-2 gap-2 sm:flex sm:items-end">
+        <div className="grid grid-cols-2 gap-5 sm:flex sm:items-end">
           <Input
             label="De"
             type="date"
             value={state.from ?? ''}
             onChange={(e) => setFilter({ from: e.target.value || null })}
-            className="min-w-0 sm:w-38"
+            className="min-w-0 sm:w-[9.5rem]"
           />
           <Input
             label="Até"
             type="date"
             value={state.to ?? ''}
             onChange={(e) => setFilter({ to: e.target.value || null })}
-            className="min-w-0 sm:w-38"
+            className="min-w-0 sm:w-[9.5rem]"
           />
         </div>
 
-        <div className="flex gap-2">
+        <div className="flex gap-6">
           <Button variant="outline" onClick={thisMonth}>
-            <CalendarDays aria-hidden />
             Este mês
           </Button>
 
-          <Button
-            variant={open ? 'subtle' : 'outline'}
-            onClick={() => setOpen((v) => !v)}
-            aria-expanded={open}
-          >
-            <SlidersHorizontal aria-hidden />
-            Mais filtros
+          <Button variant="outline" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
+            {open ? 'Menos filtros' : 'Mais filtros'}
           </Button>
         </div>
       </div>
 
       {open && (
-        <div className="border-border mt-4 grid gap-3 border-t pt-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="animate-open mt-5 grid gap-x-7 gap-y-4 sm:grid-cols-2 lg:grid-cols-4">
           <Select
             label="Conta"
             value={state.accountId ?? ''}
@@ -234,8 +220,8 @@ export function TransactionFilters({ filters, accounts, categories, tags }: Filt
       )}
 
       {activeCount > 0 && (
-        <div className="border-border mt-4 flex flex-wrap items-center gap-2 border-t pt-3">
-          <span className="text-muted-foreground text-xs">Filtrando por:</span>
+        <div className="mt-3 flex flex-wrap items-center gap-x-5">
+          <span className="text-muted-foreground">Só o que é</span>
 
           {state.q && <Chip label={`"${state.q}"`} onRemove={() => setFilter({ q: null })} />}
           {state.from && (
@@ -275,9 +261,9 @@ export function TransactionFilters({ filters, accounts, categories, tags }: Filt
           {state.minCents !== null && (
             <Chip
               label={
-                <>
+                <span>
                   a partir de <Money cents={state.minCents} />
-                </>
+                </span>
               }
               removeLabel="valor mínimo"
               onRemove={() => setFilter({ minCents: null })}
@@ -286,20 +272,20 @@ export function TransactionFilters({ filters, accounts, categories, tags }: Filt
           {state.maxCents !== null && (
             <Chip
               label={
-                <>
+                <span>
                   até <Money cents={state.maxCents} />
-                </>
+                </span>
               }
               removeLabel="valor máximo"
               onRemove={() => setFilter({ maxCents: null })}
             />
           )}
 
-          <Button variant="ghost" size="sm" onClick={clear} className="ml-auto">
+          <Button variant="outline" size="sm" onClick={clear}>
             Limpar tudo
           </Button>
         </div>
       )}
-    </Card>
+    </div>
   );
 }

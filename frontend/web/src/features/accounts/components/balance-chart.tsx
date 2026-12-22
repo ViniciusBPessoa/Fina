@@ -11,14 +11,14 @@
 
 import { formatDate } from '@/lib/format';
 import type { BalanceHistory } from '@fina/contracts';
-
 import { Money } from '@/components/ui/money';
+
 export function BalanceChart({ history }: { history: BalanceHistory }) {
   const points = history.points;
 
   if (points.length < 2) {
     return (
-      <p className="text-muted-foreground py-8 text-center text-sm">
+      <p className="text-muted-foreground py-8 text-center">
         Ainda não há movimento suficiente para desenhar a evolução.
       </p>
     );
@@ -50,7 +50,6 @@ export function BalanceChart({ history }: { history: BalanceHistory }) {
 
   const zeroY = y(0);
   const last = points[points.length - 1]!;
-  const negative = last.balanceCents < 0;
 
   return (
     <div className="space-y-2">
@@ -72,17 +71,12 @@ export function BalanceChart({ history }: { history: BalanceHistory }) {
           />
         )}
 
-        <path
-          d={path}
-          fill="none"
-          strokeWidth={2}
-          className={negative ? 'stroke-expense-vivid' : 'stroke-income-vivid'}
-        />
+        <path d={path} fill="none" strokeWidth={2} className="stroke-foreground" />
       </svg>
 
-      <div className="text-muted-foreground flex justify-between text-xs">
+      <div className="text-muted-foreground flex justify-between text-sm">
         <span>{formatDate(points[0]!.date)}</span>
-        <span className={negative ? 'text-expense' : 'text-income'}>
+        <span className="text-foreground font-bold">
           <Money cents={last.balanceCents} />
         </span>
         <span>{formatDate(last.date)}</span>

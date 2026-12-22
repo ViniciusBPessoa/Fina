@@ -71,7 +71,7 @@ export function SavingsPlanSheet({ wsId, plan, defaultMonth, onClose }: Props) {
         </>
       }
     >
-      <form id="savings-plan-form" onSubmit={onSubmit} className="space-y-4">
+      <form id="savings-plan-form" onSubmit={onSubmit} className="space-y-6">
         {error && <Alert tone="error">{error}</Alert>}
 
         <Select
@@ -113,12 +113,12 @@ export function SavingsPlanSheet({ wsId, plan, defaultMonth, onClose }: Props) {
           required
         />
 
-        <label className="flex items-center gap-2 text-sm">
+        <label className="tappable flex cursor-pointer items-center gap-3">
           <input
             type="checkbox"
             checked={active}
             onChange={(e) => setActive(e.target.checked)}
-            className="accent-primary size-4"
+            className="shrink-0"
           />
           Plano ativo
         </label>

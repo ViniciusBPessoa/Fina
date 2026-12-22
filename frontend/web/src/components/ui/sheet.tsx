@@ -13,7 +13,6 @@
  */
 
 import { useEffect, useRef } from 'react';
-import { X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 /**
@@ -100,7 +99,7 @@ export function Sheet({
       <button
         type="button"
         aria-label="Fechar"
-        className="animate-fade-in absolute inset-0 bg-black/50 backdrop-blur-[2px]"
+        className="animate-fade-in bg-background/80 absolute inset-0"
         onClick={onClose}
         tabIndex={-1}
       />
@@ -108,49 +107,31 @@ export function Sheet({
       <div
         ref={panel}
         className={cn(
-          'bg-card border-border shadow-overlay relative z-10 flex flex-col overflow-hidden',
-          // No celular todo painel é uma gaveta que sobe de baixo, ao alcance
-          // do polegar, como nos apps de banco. A lateral só existe a partir de
-          // `md`, onde há largura para a lista continuar visível atrás.
-          'animate-slide-from-bottom mt-auto max-h-[92dvh] w-full rounded-t-3xl border-t',
+          'bg-background border-foreground relative z-10 flex flex-col overflow-hidden',
+          // No celular o painel sobe de baixo, ao alcance do polegar. A lateral só
+          // existe a partir de `md`, onde há largura para a lista continuar visível
+          // atrás.
+          'animate-slide-from-bottom mt-auto max-h-[94dvh] w-full border-t-2',
           side === 'right' &&
-            'md:animate-slide-from-right md:mt-0 md:ml-auto md:h-full md:max-h-none md:max-w-lg md:rounded-none md:border-t-0 md:border-l',
+            'md:animate-slide-from-right md:mt-0 md:ml-auto md:h-full md:max-h-none md:max-w-[34rem] md:border-t-0 md:border-l-2',
         )}
       >
-        <span
-          aria-hidden
-          className={cn(
-            'bg-input mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full',
-            side === 'right' && 'md:hidden',
-          )}
-        />
-        <header className="border-border flex items-start justify-between gap-4 border-b px-6 py-4">
-          <div className="min-w-0">
-            <h2 className="text-lg font-bold tracking-tight">{title}</h2>
-            {description && (
-              <p className="text-muted-foreground mt-0.5 text-sm leading-5">{description}</p>
-            )}
+        <header className="flex items-start justify-between gap-6 px-5 pt-3 pb-2 md:px-9 md:pt-7">
+          <div className="min-w-0 pt-2">
+            <h2 className="font-title text-[1.5rem] leading-tight tracking-tight">{title}</h2>
+            {description && <p className="text-muted-foreground mt-1">{description}</p>}
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="text-muted-foreground hover:bg-accent hover:text-foreground bg-muted -mr-1.5 grid size-8 place-items-center rounded-full transition-colors"
-            aria-label="Fechar"
-          >
-            <X className="size-4" />
+          <button type="button" onClick={onClose} className="lk shrink-0">
+            Fechar
           </button>
         </header>
 
-        {/* O formulário respira mais: `max-w-md` num painel de lançamento fazia
-            campo de data e campo de valor dividirem 180px cada. */}
-        <div data-sheet-content className="flex-1 overflow-y-auto px-6 py-5">
+        <div data-sheet-content className="flex-1 overflow-y-auto px-5 py-4 md:px-9">
           {children}
         </div>
 
-        {/* O rodapé ganhou fundo próprio. Colado ao formulário, o botão de
-            salvar se perdia como se fosse mais um campo. */}
         {footer && (
-          <footer className="border-border bg-card border-t px-6 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+          <footer className="border-border flex flex-wrap items-center justify-end gap-3 border-t px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:px-9">
             {footer}
           </footer>
         )}

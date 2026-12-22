@@ -25,6 +25,16 @@ export function formatDate(date: ISODate): string {
   return `${String(day).padStart(2, '0')}/${String(month).padStart(2, '0')}/${year}`;
 }
 
+/** `+3%`, `−22%`: com o sinal de menos de verdade, como nos valores. */
+export function signedPercent(percent: number): string {
+  return `${percent > 0 ? '+' : ''}${percent}%`.replace('-', '−');
+}
+
+/** A primeira letra maiúscula, para um mês que abre a frase. */
+export function capitalize(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
 /** `2026-02-10` → `10 fev`. Para a tabela, onde o ano repetido só ocupa espaço. */
 export function formatDayMonth(date: ISODate): string {
   const { month, day } = partsOf(date);
@@ -42,7 +52,7 @@ export function formatDayMonth(date: ISODate): string {
     'nov',
     'dez',
   ];
-  return `${String(day).padStart(2, '0')} ${MESES[month - 1]}`;
+  return `${day} ${MESES[month - 1]}`;
 }
 
 export function formatDateTime(iso: string): string {
@@ -239,11 +249,28 @@ export function formatDayHeading(date: ISODate): string {
 /** `10 fev` no ano corrente, `10 fev 2027` fora dele. */
 export function formatShortDate(date: ISODate): string {
   const { year, month, day } = partsOf(date);
-  const base = `${String(day).padStart(2, '0')} ${MONTHS_SHORT[month - 1]}`;
+  const base = `${day} ${MONTHS_SHORT[month - 1]}`;
   return year === partsOf(today()).year ? base : `${base} ${year}`;
 }
 
-/** O primeiro nome, para o "Olá, Ana" do Início. */
-export function firstName(name: string): string {
-  return name.trim().split(/\s+/)[0] ?? name;
+/** `21 de dezembro`, para o meio de uma frase. O ano só quando é outro. */
+export function formatLongDay(date: ISODate): string {
+  const { year, day } = partsOf(date);
+  const name = formatMonthLong(date.slice(0, 7)).split(' ')[0];
+  const base = `${day} de ${name}`;
+  return year === partsOf(today()).year ? base : `${base} de ${year}`;
+}
+
+/**
+ * `qua, 23 dez`: a data na margem de uma linha. O ano só aparece longe daqui: em
+ * dezembro, "10 jan" é o mês que vem para qualquer pessoa.
+ */
+export function formatMarginDate(date: ISODate): string {
+  if (date === today()) return 'hoje';
+  const { year, month, day } = partsOf(date);
+  const weekday = WEEKDAYS[new Date(Date.UTC(year, month - 1, day)).getUTCDay()]!.slice(0, 3);
+  const base = `${day} ${MONTHS_SHORT[month - 1]}`;
+  const now = partsOf(today());
+  const monthsAway = Math.abs((year - now.year) * 12 + month - now.month);
+  return monthsAway <= 6 ? `${weekday}, ${base}` : `${base} ${year}`;
 }

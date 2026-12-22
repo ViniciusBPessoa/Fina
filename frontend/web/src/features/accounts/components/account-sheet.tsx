@@ -109,7 +109,7 @@ export function AccountSheet({ wsId, open, onClose, account, accounts }: Account
       title={editing ? 'Editar conta' : 'Nova conta'}
       description={editing ? account.name : 'Onde o seu dinheiro fica'}
       footer={
-        <div className="flex justify-end gap-2">
+        <div className="flex items-center justify-end gap-3">
           <Button variant="outline" onClick={onClose} type="button">
             Cancelar
           </Button>
@@ -119,7 +119,7 @@ export function AccountSheet({ wsId, open, onClose, account, accounts }: Account
         </div>
       }
     >
-      <form id="account-form" onSubmit={onSubmit} className="space-y-4" noValidate>
+      <form id="account-form" onSubmit={onSubmit} className="space-y-6" noValidate>
         {error && <Alert tone="error">{error}</Alert>}
 
         <Input
@@ -147,7 +147,7 @@ export function AccountSheet({ wsId, open, onClose, account, accounts }: Account
           ))}
         </Select>
         {editing && (
-          <p className="text-muted-foreground -mt-2 text-xs">
+          <p className="text-muted-foreground -mt-4 text-sm">
             O tipo não muda depois de criada. Se errou, crie outra conta e arquive esta.
           </p>
         )}
@@ -164,16 +164,16 @@ export function AccountSheet({ wsId, open, onClose, account, accounts }: Account
           value={initialBalanceDate}
           onChange={(e) => setInitialBalanceDate(e.target.value)}
         />
-        <p className="text-muted-foreground -mt-2 text-xs">
-          Lançamento anterior a esta data entra nos relatórios, mas não soma ao saldo — o saldo
+        <p className="text-muted-foreground -mt-4 text-sm">
+          Lançamento anterior a esta data entra nos relatórios, mas não soma ao saldo: o saldo
           inicial já contém esse dinheiro.
         </p>
 
         {isCard && (
-          <div className="border-border space-y-4 rounded-md border p-4">
-            <p className="text-sm font-medium">Fatura</p>
+          <div className="space-y-6">
+            <p className="font-title text-[1.2rem]">Fatura</p>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-6">
               <Input
                 label="Fecha no dia"
                 type="number"
@@ -191,7 +191,7 @@ export function AccountSheet({ wsId, open, onClose, account, accounts }: Account
                 onChange={(e) => setDueDay(e.target.value)}
               />
             </div>
-            <p className="text-muted-foreground -mt-2 text-xs">
+            <p className="text-muted-foreground -mt-4 text-sm">
               Dia 29, 30 ou 31 pode: em mês curto a data é ajustada para o último dia.
             </p>
 
@@ -217,16 +217,16 @@ export function AccountSheet({ wsId, open, onClose, account, accounts }: Account
           </div>
         )}
 
-        <label className="flex items-start gap-2 text-sm">
+        <label className="flex cursor-pointer items-start gap-3 py-1">
           <input
             type="checkbox"
-            className="mt-0.5"
+            className="mt-1 shrink-0"
             checked={includeInTotal}
             onChange={(e) => setIncludeInTotal(e.target.checked)}
           />
           <span>
             Entra no patrimônio consolidado
-            <span className="text-muted-foreground block text-xs">
+            <span className="text-muted-foreground block text-sm">
               Desmarque para contas que você acompanha mas não são suas, como a conta de um
               familiar.
             </span>

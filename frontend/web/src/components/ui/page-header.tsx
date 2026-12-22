@@ -1,13 +1,6 @@
 import { cn } from '@/lib/utils';
 
-/**
- * O topo de toda tela: título, uma linha do que ela serve, e as ações.
- *
- * Cada página escrevia o seu, e nas capturas dava para ver a diferença — o
- * mesmo `h1` com `mt-1` aqui e `mt-2` ali, o botão de ação alinhado ao topo
- * numa tela e ao meio na outra. Agora o título de qualquer tela cai no mesmo
- * pixel, e trocar de tela deixa de parecer um pulo.
- */
+/** O topo de toda tela: título, uma linha do que ela serve, e as ações. */
 export function PageHeader({
   title,
   description,
@@ -22,15 +15,17 @@ export function PageHeader({
   children?: React.ReactNode;
 }) {
   return (
-    <header className={cn('flex flex-wrap items-start justify-between gap-x-4 gap-y-3', className)}>
+    <header className={cn('flex flex-wrap items-end justify-between gap-x-8 gap-y-3', className)}>
       <div className="min-w-0">
-        <h1 className="text-[1.625rem] leading-9 font-extrabold tracking-tight">{title}</h1>
+        <h1 className="font-title text-[1.8rem] leading-[1.18] tracking-[-0.018em] md:text-[2.4rem]">
+          {title}
+        </h1>
         {description && (
-          <p className="text-muted-foreground mt-0.5 text-sm leading-5">{description}</p>
+          <p className="text-muted-foreground mt-1.5 max-w-prose text-pretty">{description}</p>
         )}
         {children}
       </div>
-      {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
+      {actions && <div className="flex flex-wrap items-center gap-x-4 gap-y-1">{actions}</div>}
     </header>
   );
 }

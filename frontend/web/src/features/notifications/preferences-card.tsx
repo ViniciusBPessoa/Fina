@@ -59,8 +59,8 @@ export function NotificationPreferencesCard() {
     <Card>
       <CardTitle>Avisos</CardTitle>
       <CardDescription className="mt-1">
-        O que você quer saber, e por onde. Sem servidor de e-mail configurado, só o sino funciona —
-        e o resto do sistema segue igual.
+        O que você quer saber, e por onde. Sem servidor de e-mail configurado, o Fina avisa só aqui
+        dentro, e o resto segue igual.
       </CardDescription>
 
       {saved && (
@@ -69,50 +69,49 @@ export function NotificationPreferencesCard() {
         </Alert>
       )}
 
-      <div className="mt-4 overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead className="border-border text-muted-foreground border-b text-left">
-            <tr>
-              <th className="py-2 text-xs font-semibold">Aviso</th>
-              <th className="w-14 py-2 text-center text-xs font-semibold sm:w-20">Sino</th>
-              <th className="w-14 py-2 text-center text-xs font-semibold sm:w-20">E-mail</th>
-            </tr>
-          </thead>
-          <tbody>
-            {CONFIGURABLE_NOTIFICATION_TYPES.map((spec) => {
-              const current = byType.get(spec.type);
-              if (!current) return null;
+      <table className="mt-4 w-full">
+        <thead className="text-muted-foreground text-left text-sm">
+          <tr>
+            <th className="border-foreground border-b py-2 font-normal">Aviso</th>
+            <th className="border-foreground w-20 border-b py-2 text-center font-normal">
+              No Fina
+            </th>
+            <th className="border-foreground w-20 border-b py-2 text-center font-normal">E-mail</th>
+          </tr>
+        </thead>
+        <tbody>
+          {CONFIGURABLE_NOTIFICATION_TYPES.map((spec) => {
+            const current = byType.get(spec.type);
+            if (!current) return null;
 
-              return (
-                <tr key={spec.type} className="border-border border-b last:border-0">
-                  <td className="py-3 pr-4">
-                    <p className="font-semibold">{spec.label}</p>
-                    <p className="text-muted-foreground text-xs">{spec.description}</p>
+            return (
+              <tr key={spec.type} className="align-top">
+                <td className="py-3 pr-4">
+                  <p>{spec.label}</p>
+                  <p className="text-muted-foreground text-sm">{spec.description}</p>
+                </td>
+                {(
+                  [
+                    ['inApp', 'no Fina'],
+                    ['email', 'por e-mail'],
+                  ] as const
+                ).map(([channel, where]) => (
+                  <td key={channel} className="py-1.5 text-center">
+                    <label className="inline-grid size-[44px] cursor-pointer place-items-center">
+                      <input
+                        type="checkbox"
+                        checked={current[channel]}
+                        onChange={(e) => toggle(spec.type, channel, e.target.checked)}
+                        aria-label={`${spec.label} ${where}`}
+                      />
+                    </label>
                   </td>
-                  <td className="py-3 text-center">
-                    <input
-                      type="checkbox"
-                      className="accent-primary size-4"
-                      checked={current.inApp}
-                      onChange={(e) => toggle(spec.type, 'inApp', e.target.checked)}
-                      aria-label={`${spec.label} no sino`}
-                    />
-                  </td>
-                  <td className="py-3 text-center">
-                    <input
-                      type="checkbox"
-                      className="accent-primary size-4"
-                      checked={current.email}
-                      onChange={(e) => toggle(spec.type, 'email', e.target.checked)}
-                      aria-label={`${spec.label} por e-mail`}
-                    />
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
+                ))}
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
 
       <div className="mt-4">
         <Button

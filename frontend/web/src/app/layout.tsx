@@ -1,25 +1,28 @@
 import type { Metadata, Viewport } from 'next';
-import { Plus_Jakarta_Sans } from 'next/font/google';
+import localFont from 'next/font/local';
 import { ServiceWorker } from '@/components/service-worker';
 import { Providers } from '@/providers';
 import './globals.css';
 
 /**
- * Plus Jakarta Sans, e não a fonte do sistema.
+ * Literata, numa família só, do título ao rótulo.
  *
- * A tela do Fina é quase toda número, e esta família tem algarismos de largura
- * fixa de verdade (`tnum`, ligado no `body`) e um desenho geométrico e amigável
- * — a mesma família de sensação das fontes dos bancos digitais, sem ser a de
- * nenhum deles. A pilha de sistema muda entre Windows, Mac e Linux, e as
- * colunas de dinheiro não alinhavam em nenhum.
+ * O visual inteiro se apoia na letra: o estado de um valor se lê no peso e no
+ * itálico (negrito já aconteceu, itálico é estimativa), então a fonte precisa
+ * de um itálico de verdade e de um eixo de peso contínuo. Ela também tem
+ * tamanho óptico: o número grande do Início e o texto miúdo saem com desenhos
+ * diferentes do mesmo arquivo.
  *
- * O `next/font` baixa a fonte no BUILD e a serve da própria aplicação: em
- * execução, nada sai para o Google — o que importa para um app local.
+ * Os arquivos moram no repositório, com a licença ao lado, e não vêm do Google
+ * nem no build: a aplicação monta sem internet.
  */
-const jakarta = Plus_Jakarta_Sans({
-  subsets: ['latin'],
+const literata = localFont({
+  src: [
+    { path: './fonts/literata.woff2', weight: '200 900', style: 'normal' },
+    { path: './fonts/literata-italico.woff2', weight: '200 900', style: 'italic' },
+  ],
   display: 'swap',
-  variable: '--font-jakarta',
+  variable: '--font-literata',
 });
 
 export const metadata: Metadata = {
@@ -45,8 +48,8 @@ export const metadata: Metadata = {
  */
 export const viewport: Viewport = {
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#f5f5fa' },
-    { media: '(prefers-color-scheme: dark)', color: '#0b0c12' },
+    { media: '(prefers-color-scheme: light)', color: '#ffffff' },
+    { media: '(prefers-color-scheme: dark)', color: '#17191d' },
   ],
   viewportFit: 'cover',
 };
@@ -62,7 +65,7 @@ export const viewport: Viewport = {
  */
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="pt-BR" className={jakarta.variable} suppressHydrationWarning>
+    <html lang="pt-BR" className={literata.variable} suppressHydrationWarning>
       <head>
         {/* Aplica o tema e o modo de valores ocultos antes da primeira
             pintura: sem isso, quem usa tema escuro vê um flash branco a cada

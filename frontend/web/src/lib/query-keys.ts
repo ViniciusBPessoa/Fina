@@ -48,6 +48,7 @@ export const queryKeys = {
     ['workspaces', wsId, 'planned', 'items', { includeInactive }] as const,
   plannedOccurrences: (wsId: string, range: { from: string; to: string }) =>
     ['workspaces', wsId, 'planned', 'occurrences', range] as const,
+  plannedOverdue: (wsId: string) => ['workspaces', wsId, 'planned', 'overdue'] as const,
   plannedVsActual: (wsId: string, month: string) =>
     ['workspaces', wsId, 'planned', 'vs-actual', month] as const,
 

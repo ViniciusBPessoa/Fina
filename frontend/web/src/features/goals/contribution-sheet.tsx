@@ -15,14 +15,15 @@ import { ApiError } from '@/lib/api-client';
 import { formatMonthLong } from '@/lib/format';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
+import { Line } from '@/components/ui/margin-row';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { LoadError } from '@/components/ui/load-error';
 import { MoneyInput } from '@/components/ui/money-input';
 import { Sheet } from '@/components/ui/sheet';
 import { useAddContribution, useGoalProjection } from './api';
-
 import { Money } from '@/components/ui/money';
+
 interface Props {
   wsId: string;
   goal: Goal;
@@ -101,38 +102,36 @@ export function ContributionSheet({ wsId, goal, onClose }: Props) {
         <LoadError queries={[projection]} what="o ritmo desta meta" />
 
         {p && (
-          <section className="border-border space-y-2 rounded-md border p-3 text-sm">
-            <h3 className="font-medium">Como está indo</h3>
-
-            <div className="flex justify-between gap-2">
-              <span className="text-muted-foreground">Ritmo atual</span>
-              <span className="tabular-nums">
-                <Money cents={p.monthlyPaceCents} /> por mês
-              </span>
-            </div>
-
+          <section>
+            <h3 className="font-title text-[1.2rem]">Como está indo</h3>
+            <Line
+              name="Ritmo atual"
+              value={
+                <>
+                  <Money plain cents={p.monthlyPaceCents} /> por mês
+                </>
+              }
+            />
             {p.requiredMonthlyCents !== null && (
-              <div className="flex justify-between gap-2">
-                <span className="text-muted-foreground">Precisaria guardar</span>
-                <span className="tabular-nums">
-                  <Money cents={p.requiredMonthlyCents} /> por mês
-                </span>
-              </div>
+              <Line
+                name="Precisaria guardar"
+                value={
+                  <>
+                    <Money plain cents={p.requiredMonthlyCents} /> por mês
+                  </>
+                }
+              />
             )}
-
-            <div className="flex justify-between gap-2">
-              <span className="text-muted-foreground">
-                {p.reached ? 'Alcançada em' : 'No ritmo atual, fecha em'}
-              </span>
-              <span>
-                {p.estimatedCompletionMonth
+            <Line
+              name={p.reached ? 'Alcançada em' : 'No ritmo atual, fecha em'}
+              value={
+                p.estimatedCompletionMonth
                   ? formatMonthLong(p.estimatedCompletionMonth)
-                  : 'sem ritmo para estimar'}
-              </span>
-            </div>
-
+                  : 'sem ritmo para estimar'
+              }
+            />
             {!p.reached && (
-              <Badge tone={p.onTrack ? 'income' : 'warning'}>
+              <Badge tone={p.onTrack ? 'strong' : 'warning'} className="text-sm">
                 {p.onTrack ? 'no ritmo' : 'abaixo do necessário'}
               </Badge>
             )}
@@ -140,7 +139,7 @@ export function ContributionSheet({ wsId, goal, onClose }: Props) {
         )}
 
         {!celebration && (
-          <form id="contribution-form" onSubmit={onSubmit} className="space-y-4">
+          <form id="contribution-form" onSubmit={onSubmit} className="space-y-6">
             {error && <Alert tone="error">{error}</Alert>}
 
             <MoneyInput

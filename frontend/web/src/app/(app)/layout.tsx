@@ -7,133 +7,97 @@
  * que o cookie não vale mais. O `middleware.ts` já barrou quem não tem cookie
  * nenhum; este é o caso do cookie presente mas inválido.
  *
- * A navegação é montada a partir do `wsId` da URL. Fora de um espaço — na
- * criação de workspace, nas configurações da conta — ela some, porque os
- * destinos dela não existiriam.
+ * A navegação é montada a partir do `wsId` da URL. Fora de um espaço (avisos,
+ * configurações da conta) ela aponta para o último aberto: sem isso, essas telas
+ * eram um beco, e só se saía delas pelo logo. Quem não tem espaço nenhum vê só o
+ * pé do menu.
  */
 
-import { useParams, usePathname, useRouter } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useMemo } from 'react';
-import { NotificationBell } from '@/features/notifications/notification-bell';
+import { AppShell, type NavGroup, type NavItem } from '@/components/app-shell';
+import { Logo } from '@/components/brand';
+import { MenuFooter } from '@/components/menu-footer';
+import { LoadError } from '@/components/ui/load-error';
+import { useMe } from '@/features/auth/api';
+import { useUnreadCount } from '@/features/notifications/api';
 import { useEventStream } from '@/features/notifications/use-event-stream';
 import { ShortcutsProvider } from '@/features/shortcuts/shortcuts-provider';
-import {
-  ArrowLeftRight,
-  BarChart3,
-  CalendarClock,
-  ClipboardPaste,
-  CreditCard,
-  FileUp,
-  Home,
-  LayoutGrid,
-  PieChart,
-  Plus,
-  ReceiptText,
-  Tags,
-  Target,
-  TrendingUp,
-  Wallet,
-} from 'lucide-react';
-import { useMe } from '@/features/auth/api';
-import { AppShell, type NavGroup, type NavItem, type QuickAction } from '@/components/app-shell';
-import { PrivacyToggle } from '@/components/privacy-toggle';
-import { LoadError } from '@/components/ui/load-error';
-import { UserMenu } from '@/components/user-menu';
-import { WorkspaceSwitcher } from '@/components/workspace-switcher';
+import { useWorkspaces } from '@/features/workspaces/api';
 import { ApiError } from '@/lib/api-client';
+import { lastWorkspaceId } from '@/providers/workspace-provider';
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
-  const pathname = usePathname();
   const me = useMe();
   const params = useParams<{ wsId?: string }>();
   const wsId = params?.wsId;
+  const memberships = me.data?.memberships;
+  const navId = useMemo(() => {
+    if (wsId || !memberships) return wsId;
+    const last = lastWorkspaceId();
+    return (memberships.find((m) => m.workspaceId === last) ?? memberships[0])?.workspaceId;
+  }, [wsId, memberships]);
 
   /**
-   * Os destinos em três grupos, pela pergunta que cada um responde: o dia a
-   * dia, para onde vou, e o que está cadastrado.
-   *
-   * ETAPA 12: "Sugestões" e "Fecho do mês" saíram do menu. Eram telas que se
-   * visitam uma vez por mês — ou nunca, porque ninguém lembra que existem. O
-   * conteúdo delas agora vai até a pessoa: aparece no Início quando há o que
-   * mostrar, e continua a um toque de distância a partir dali e do
-   * Planejamento. As rotas seguem existindo.
+   * As colunas de "Tudo", pela direção do olhar: o dia a dia, para a frente,
+   * para trás, e o que se arruma de vez em quando. "Fecho do mês" e "Sugestões"
+   * também aparecem no Início quando há o que mostrar.
    */
   const nav = useMemo<NavGroup[]>(() => {
-    if (!wsId) return [];
+    if (!navId) return [];
+    const base = `/w/${navId}`;
 
     return [
       {
         label: 'Dia a dia',
         items: [
-          { href: `/w/${wsId}`, label: 'Início', icon: Home },
-          { href: `/w/${wsId}/transacoes`, label: 'Extrato', icon: ReceiptText },
-          { href: `/w/${wsId}/cartoes`, label: 'Cartões', icon: CreditCard },
-          { href: `/w/${wsId}/contas`, label: 'Contas', icon: Wallet },
+          { href: base, label: 'Início' },
+          { href: `${base}/transacoes`, label: 'Extrato' },
+          { href: `${base}/cartoes`, label: 'Cartões' },
+          { href: `${base}/contas`, label: 'Contas' },
         ],
       },
       {
-        label: 'Planejar',
+        label: 'Para a frente',
         items: [
-          { href: `/w/${wsId}/planejamento`, label: 'Planejamento', icon: CalendarClock },
-          { href: `/w/${wsId}/previsao`, label: 'Previsão', icon: TrendingUp },
-          { href: `/w/${wsId}/orcamentos`, label: 'Orçamentos', icon: PieChart },
-          { href: `/w/${wsId}/metas`, label: 'Metas', icon: Target },
+          { href: `${base}/planejamento`, label: 'Planejamento' },
+          { href: `${base}/previsao`, label: 'Previsão' },
+          { href: `${base}/orcamentos`, label: 'Orçamentos' },
+          { href: `${base}/metas`, label: 'Metas' },
         ],
       },
       {
-        label: 'Organizar',
+        label: 'Para trás',
         items: [
-          { href: `/w/${wsId}/relatorios`, label: 'Relatórios', icon: BarChart3 },
-          { href: `/w/${wsId}/categorias`, label: 'Categorias', icon: Tags },
-          { href: `/w/${wsId}/importar`, label: 'Importar', icon: FileUp },
+          { href: `${base}/relatorios`, label: 'Relatórios' },
+          { href: `${base}/fecho`, label: 'Fecho do mês' },
+          { href: `${base}/sugestoes`, label: 'Sugestões' },
+        ],
+      },
+      {
+        label: 'Arrumar',
+        items: [
+          { href: `${base}/categorias`, label: 'Categorias' },
+          { href: `${base}/importar`, label: 'Importar extrato' },
+          { href: `${base}/transacoes?colar=1`, label: 'Colar notificação' },
+          { href: `${base}/transacoes?novo=1&tipo=TRANSFER`, label: 'Transferir entre contas' },
         ],
       },
     ];
-  }, [wsId]);
+  }, [navId]);
 
-  /** A barra de baixo do celular: os três destinos de todo dia, e o resto na gaveta. */
-  const mobileTabs = useMemo<NavItem[]>(() => {
-    if (!wsId) return [];
-    return [
-      { href: `/w/${wsId}`, label: 'Início', icon: Home },
-      { href: `/w/${wsId}/transacoes`, label: 'Extrato', icon: ReceiptText },
-      { href: `/w/${wsId}/planejamento`, label: 'Planejar', icon: CalendarClock },
-      { href: '#mais', label: 'Mais', icon: LayoutGrid },
-    ];
-  }, [wsId]);
-
-  /** O que o "+" oferece — as quatro formas de registrar dinheiro, e pagar a fatura. */
-  const quickActions = useMemo<QuickAction[]>(() => {
-    if (!wsId) return [];
-    const base = `/w/${wsId}`;
-    return [
-      {
-        href: `${base}/transacoes?novo=1`,
-        label: 'Novo lançamento',
-        description: 'Uma compra, um recebimento',
-        icon: Plus,
-      },
-      {
-        href: `${base}/transacoes?novo=1&tipo=TRANSFER`,
-        label: 'Transferir entre contas',
-        description: 'Dinheiro mudando de lugar',
-        icon: ArrowLeftRight,
-      },
-      {
-        href: `${base}/transacoes?colar=1`,
-        label: 'Colar notificação do banco',
-        description: 'O texto vira um lançamento pronto',
-        icon: ClipboardPaste,
-      },
-      {
-        href: `${base}/importar`,
-        label: 'Importar extrato',
-        description: 'OFX ou CSV do seu banco',
-        icon: FileUp,
-      },
-    ];
-  }, [wsId]);
+  const shortcuts = useMemo<NavItem[]>(
+    () =>
+      navId
+        ? [
+            { href: `/w/${navId}`, label: 'Início' },
+            { href: `/w/${navId}/transacoes`, label: 'Extrato' },
+            { href: `/w/${navId}/planejamento`, label: 'Planejamento' },
+          ]
+        : [],
+    [navId],
+  );
 
   // Só o 401 é sessão que não vale mais. API fora do ar também cai em
   // `isError`, e mandar para o login quem está com a sessão boa faria a pessoa
@@ -150,15 +114,16 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   // cada clique no menu.
   useEventStream(ready);
 
+  // Só o CONTADOR é buscado aqui, não a lista: ele aparece em toda tela, e a
+  // lista só interessa a quem a abre (UC-123).
+  const unread = useUnreadCount(ready);
+  const workspaces = useWorkspaces();
+
   if (me.isPending) {
     return (
       <div className="flex min-h-dvh items-center justify-center" role="status">
-        <div className="flex flex-col items-center gap-4">
-          <span className="bg-hero-gradient text-hero-foreground flex size-12 animate-pulse items-center justify-center rounded-2xl text-xl font-extrabold">
-            F
-          </span>
-          <span className="sr-only">Carregando…</span>
-        </div>
+        <Logo className="h-10 animate-pulse" />
+        <span className="sr-only">Carregando…</span>
       </div>
     );
   }
@@ -167,26 +132,24 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
   if (!me.data) {
     return (
-      <main className="mx-auto flex min-h-dvh max-w-lg items-center px-4">
+      <main className="mx-auto flex min-h-dvh max-w-lg items-center px-5">
         <LoadError queries={[me]} what="a sua conta" className="w-full" />
       </main>
     );
   }
 
+  const current = workspaces.data?.find((workspace) => workspace.id === wsId);
+  // Com um espaço só, o nome dele não informa nada.
+  const several = (workspaces.data?.length ?? 0) > 1;
+
   return (
     <AppShell
       nav={nav}
-      mobileTabs={mobileTabs}
-      quickActions={quickActions}
-      heroHeader={Boolean(wsId) && pathname === `/w/${wsId}`}
-      switcher={<WorkspaceSwitcher />}
-      actions={
-        <>
-          <PrivacyToggle />
-          <NotificationBell enabled={ready} />
-          <UserMenu />
-        </>
-      }
+      shortcuts={shortcuts}
+      place={several ? current?.name : null}
+      unread={unread.data?.unreadCount ?? 0}
+      writeHref={current && current.role !== 'VIEWER' ? `/w/${current.id}/lancar` : undefined}
+      menuFooter={<MenuFooter />}
     >
       <ShortcutsProvider wsId={wsId} enabled={ready} />
       {children}

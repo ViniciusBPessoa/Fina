@@ -15,26 +15,19 @@
  */
 
 import { useState } from 'react';
-import {
-  Archive,
-  ArchiveRestore,
-  LineChart,
-  Pencil,
-  Plus,
-  Scale,
-  Trash2,
-  Wallet,
-} from 'lucide-react';
 import type { Account } from '@fina/contracts';
 import { today } from '@fina/utils';
 import { useWorkspace } from '@/providers/workspace-provider';
 import { ApiError } from '@/lib/api-client';
 import { ACCOUNT_TYPE_LABEL, formatDate } from '@/lib/format';
+import { cn } from '@/lib/utils';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Card, CardDescription, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
 import { ConfirmDialog, Dialog } from '@/components/ui/dialog';
 import { EmptyState } from '@/components/ui/empty-state';
+import { Line } from '@/components/ui/margin-row';
+import { SkeletonRows } from '@/components/ui/skeleton';
 import { Stat } from '@/components/ui/stat';
 import { LoadError } from '@/components/ui/load-error';
 import { PageHeader } from '@/components/ui/page-header';
@@ -50,8 +43,8 @@ import {
 } from '@/features/accounts/api';
 import { AccountSheet } from '@/features/accounts/components/account-sheet';
 import { BalanceChart } from '@/features/accounts/components/balance-chart';
-
 import { Money } from '@/components/ui/money';
+
 export default function AccountsPage() {
   const ws = useWorkspace();
   const [includeArchived, setIncludeArchived] = useState(false);
@@ -74,7 +67,7 @@ export default function AccountsPage() {
   const accounts = data?.accounts ?? [];
 
   return (
-    <div className="space-y-6">
+    <div className="mx-auto max-w-[44rem] space-y-10">
       <PageHeader
         title="Contas"
         description="Onde o seu dinheiro está."
@@ -87,7 +80,6 @@ export default function AccountsPage() {
             disabled={!ws.canEdit}
             title={ws.canEdit ? undefined : 'Somente leitura neste espaço'}
           >
-            <Plus aria-hidden />
             Nova conta
           </Button>
         }
@@ -96,128 +88,109 @@ export default function AccountsPage() {
       {error && <Alert tone="error">{error}</Alert>}
       <LoadError queries={[query]} what="as contas" />
 
-      {data && (
-        <Card>
-          <Stat
-            label="Patrimônio"
-            size="lg"
-            value={<Money cents={data.totals.netWorthCents} currency={ws.currency} />}
-            tone="auto"
-            negative={data.totals.netWorthCents < 0}
-            hint={
-              data.totals.projectedNetWorthCents !== data.totals.netWorthCents ? (
+      {data && accounts.length > 0 && (
+        <Stat
+          label="Patrimônio"
+          size="lg"
+          value={<Money cents={data.totals.netWorthCents} currency={ws.currency} />}
+          hint={
+            <>
+              A soma das contas, com o cartão como dívida.
+              {data.totals.projectedNetWorthCents !== data.totals.netWorthCents && (
                 <>
-                  <Money cents={data.totals.projectedNetWorthCents} currency={ws.currency} /> com o
-                  que está pendente · soma das contas marcadas; cartão entra como dívida
+                  {' '}
+                  Com o que está pendente,{' '}
+                  <Money cents={data.totals.projectedNetWorthCents} currency={ws.currency} />.
                 </>
-              ) : (
-                'Soma das contas marcadas; cartão entra como dívida.'
-              )
-            }
-          />
-        </Card>
+              )}
+            </>
+          }
+        />
       )}
 
-      <label className="text-muted-foreground flex items-center gap-2 text-sm">
-        <input
-          type="checkbox"
-          checked={includeArchived}
-          onChange={(e) => setIncludeArchived(e.target.checked)}
-        />
-        Mostrar contas arquivadas
-      </label>
-
-      {isPending && <p className="text-muted-foreground text-sm">Carregando contas…</p>}
+      {isPending && <SkeletonRows rows={5} />}
 
       {data && accounts.length === 0 && (
-        <Card>
-          <EmptyState
-            icon={Wallet}
-            title="Nenhuma conta ainda"
-            description="Cadastre onde o seu dinheiro fica: conta corrente, poupança, carteira. É a partir daí que os lançamentos passam a fazer sentido."
-            action={
-              ws.canEdit && (
-                <Button
-                  onClick={() => {
-                    setEditing(null);
-                    setSheetOpen(true);
-                  }}
-                >
-                  <Plus aria-hidden />
-                  Criar a primeira conta
-                </Button>
-              )
-            }
-          />
-        </Card>
+        <EmptyState
+          title="Nenhuma conta ainda"
+          description="Cadastre onde o seu dinheiro fica: conta corrente, poupança, carteira. É a partir daí que os lançamentos passam a fazer sentido."
+          action={
+            ws.canEdit && (
+              <Button
+                onClick={() => {
+                  setEditing(null);
+                  setSheetOpen(true);
+                }}
+              >
+                Criar a primeira conta
+              </Button>
+            )
+          }
+        />
       )}
 
-      <div className="grid gap-3 sm:grid-cols-2">
+      <ul className="space-y-7">
         {accounts.map((account) => (
-          <Card key={account.id} className={account.archivedAt ? 'opacity-60' : undefined}>
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <CardTitle className="truncate text-base">{account.name}</CardTitle>
-                <CardDescription className="mt-0.5 text-xs">
+          <li key={account.id} className={cn(account.archivedAt && 'text-muted-foreground')}>
+            <Line
+              className="py-0"
+              name={
+                <span className="text-[1.2rem]">
+                  {account.name} {account.archivedAt && <Badge>arquivada</Badge>}
+                </span>
+              }
+              note={
+                <>
                   {ACCOUNT_TYPE_LABEL[account.type]}
-                  {account.archivedAt && ' · arquivada'}
-                  {!account.includeInTotal && ' · fora do patrimônio'}
-                </CardDescription>
-              </div>
+                  {!account.includeInTotal && ', fora do patrimônio'}. Começou com{' '}
+                  <Money cents={account.initialBalanceCents} currency={account.currency} /> em{' '}
+                  {formatDate(account.initialBalanceDate)}.
+                </>
+              }
+              value={
+                <span className="block text-right">
+                  <Money
+                    cents={account.balanceCents}
+                    currency={account.currency}
+                    className="text-[1.2rem] font-bold"
+                  />
+                  {account.projectedBalanceCents !== account.balanceCents && (
+                    <span className="text-muted-foreground block text-sm">
+                      <Money cents={account.projectedBalanceCents} currency={account.currency} />{' '}
+                      com o pendente
+                    </span>
+                  )}
+                </span>
+              }
+            />
 
-              <div className="text-right">
-                <p
-                  className={`font-semibold tabular-nums ${
-                    account.balanceCents < 0 ? 'text-expense' : ''
-                  }`}
-                >
-                  <Money cents={account.balanceCents} currency={account.currency} />
-                </p>
-                {account.projectedBalanceCents !== account.balanceCents && (
-                  <p className="text-muted-foreground text-xs">
-                    <Money cents={account.projectedBalanceCents} currency={account.currency} />{' '}
-                    projetado
-                  </p>
-                )}
-              </div>
-            </div>
-
-            <p className="text-muted-foreground mt-3 text-xs">
-              Saldo inicial{' '}
-              <Money cents={account.initialBalanceCents} currency={account.currency} /> em{' '}
-              {formatDate(account.initialBalanceDate)}
-            </p>
-
-            <div className="mt-4 flex flex-wrap gap-1">
-              <Button variant="ghost" size="sm" onClick={() => setCharting(account)}>
-                <LineChart className="size-4" />
+            <div className="text-foreground flex flex-wrap gap-x-5 text-sm">
+              <button type="button" className="lk" onClick={() => setCharting(account)}>
                 Evolução
-              </Button>
+              </button>
 
               {ws.canEdit && (
                 <>
-                  <Button
-                    variant="ghost"
-                    size="sm"
+                  <button
+                    type="button"
+                    className="lk"
                     onClick={() => {
                       setEditing(account);
                       setSheetOpen(true);
                     }}
                   >
-                    <Pencil className="size-4" />
                     Editar
-                  </Button>
+                  </button>
 
                   {account.type !== 'CREDIT_CARD' && !account.archivedAt && (
-                    <Button variant="ghost" size="sm" onClick={() => setReconciling(account)}>
-                      <Scale className="size-4" />
+                    <button type="button" className="lk" onClick={() => setReconciling(account)}>
                       Acertar saldo
-                    </Button>
+                    </button>
                   )}
 
-                  <Button
-                    variant="ghost"
-                    size="sm"
+                  <button
+                    type="button"
+                    className="lk"
                     onClick={async () => {
                       try {
                         await archive.mutateAsync({
@@ -229,31 +202,35 @@ export default function AccountsPage() {
                       }
                     }}
                   >
-                    {account.archivedAt ? (
-                      <>
-                        <ArchiveRestore className="size-4" />
-                        Desarquivar
-                      </>
-                    ) : (
-                      <>
-                        <Archive className="size-4" />
-                        Arquivar
-                      </>
-                    )}
-                  </Button>
+                    {account.archivedAt ? 'Desarquivar' : 'Arquivar'}
+                  </button>
 
                   {account.canDelete && (
-                    <Button variant="ghost" size="sm" onClick={() => setDeleting(account)}>
-                      <Trash2 className="size-4" />
+                    <button
+                      type="button"
+                      className="lk text-danger"
+                      onClick={() => setDeleting(account)}
+                    >
                       Apagar
-                    </Button>
+                    </button>
                   )}
                 </>
               )}
             </div>
-          </Card>
+          </li>
         ))}
-      </div>
+      </ul>
+
+      {data && (
+        <label className="text-muted-foreground flex min-h-[44px] w-fit cursor-pointer items-center gap-2.5">
+          <input
+            type="checkbox"
+            checked={includeArchived}
+            onChange={(e) => setIncludeArchived(e.target.checked)}
+          />
+          Mostrar contas arquivadas
+        </label>
+      )}
 
       {sheetOpen && (
         <AccountSheet
@@ -325,10 +302,10 @@ function BalanceChartSheet({
 
   return (
     <Sheet open onClose={onClose} title="Evolução do saldo" description={account.name}>
-      {history.isPending && <p className="text-muted-foreground text-sm">Carregando…</p>}
+      {history.isPending && <p className="text-muted-foreground">Carregando…</p>}
       <LoadError queries={[history]} what="a evolução do saldo" />
       {history.data && <BalanceChart history={history.data} />}
-      <p className="text-muted-foreground mt-4 text-xs">
+      <p className="text-muted-foreground mt-4 text-sm">
         Últimos 90 dias, contando só o que já foi efetivado.
       </p>
     </Sheet>
@@ -398,8 +375,8 @@ function ReconcileDialog({
       ) : (
         <>
           <p className="text-muted-foreground">
-            Informe o saldo que o banco mostra. A Fina cria <strong>um</strong> lançamento de ajuste
-            com exatamente a diferença — e nenhum, se já estiver certo.
+            Informe o saldo que o banco mostra. O Fina cria <strong>um</strong> lançamento de ajuste
+            com exatamente a diferença, e nenhum, se já estiver certo.
           </p>
 
           <MoneyInput
@@ -415,8 +392,8 @@ function ReconcileDialog({
             onChange={(e) => setDate(e.target.value)}
           />
 
-          <p className="text-muted-foreground text-xs">
-            Saldo na Fina hoje: <Money cents={account.balanceCents} currency={account.currency} />
+          <p className="text-muted-foreground text-sm">
+            Saldo no Fina hoje: <Money cents={account.balanceCents} currency={account.currency} />
           </p>
         </>
       )}

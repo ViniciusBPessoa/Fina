@@ -10,7 +10,6 @@
 
 import type { AuditEntry, Transaction } from '@fina/contracts';
 import { formatDate, formatDateTime } from '@/lib/format';
-import { Badge } from '@/components/ui/badge';
 import { LoadError } from '@/components/ui/load-error';
 import { Money } from '@/components/ui/money';
 import { Sheet } from '@/components/ui/sheet';
@@ -53,13 +52,13 @@ export function TransactionHistorySheet({
 
       <LoadError queries={[history]} what="o histórico" />
 
-      <ol className="space-y-4">
+      <ol className="space-y-6">
         {history.data?.map((entry) => (
-          <li key={entry.id} className="border-border border-l-2 pl-3">
-            <p className="text-sm">
+          <li key={entry.id}>
+            <p>
               <strong>{entry.userName}</strong> {ACTION_LABEL[entry.action]}
             </p>
-            <p className="text-muted-foreground text-xs">{formatDateTime(entry.at)}</p>
+            <p className="text-muted-foreground text-sm">{formatDateTime(entry.at)}</p>
             <Changes entry={entry} />
           </li>
         ))}
@@ -87,11 +86,10 @@ function Changes({ entry }: { entry: AuditEntry }) {
   return (
     <ul className="mt-1.5 space-y-1">
       {changed.map((key) => (
-        <li key={key} className="flex flex-wrap items-center gap-1.5 text-xs">
-          <span className="text-muted-foreground">{FIELD_LABEL[key]}:</span>
-          <Badge tone="muted">{display(key, before[key])}</Badge>
-          <span className="text-muted-foreground">→</span>
-          <Badge>{display(key, after[key])}</Badge>
+        <li key={key} className="text-sm">
+          <span className="text-muted-foreground">{FIELD_LABEL[key]}: </span>
+          <s className="text-muted-foreground">{display(key, before[key])}</s>{' '}
+          <span className="font-bold">{display(key, after[key])}</span>
         </li>
       ))}
     </ul>

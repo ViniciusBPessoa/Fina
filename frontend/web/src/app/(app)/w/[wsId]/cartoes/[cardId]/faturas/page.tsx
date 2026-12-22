@@ -12,10 +12,8 @@
  */
 
 import { useState } from 'react';
-import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { parseAsString, useQueryState } from 'nuqs';
-import { ArrowLeft, Receipt, Trash2 } from 'lucide-react';
 import type { InvoiceSummary, Transaction } from '@fina/contracts';
 import { today } from '@fina/utils';
 import { useWorkspace } from '@/providers/workspace-provider';
@@ -29,6 +27,7 @@ import {
 import { SITUATION_LABEL, SITUATION_TONE } from '@/features/credit-cards/labels';
 import { ApiError } from '@/lib/api-client';
 import { Alert } from '@/components/ui/alert';
+import { BackLink } from '@/components/ui/back-link';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
@@ -36,11 +35,15 @@ import { ConfirmDialog, Dialog } from '@/components/ui/dialog';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Input } from '@/components/ui/input';
 import { LoadError } from '@/components/ui/load-error';
+import { Line } from '@/components/ui/margin-row';
+import { Money } from '@/components/ui/money';
 import { MoneyInput } from '@/components/ui/money-input';
-import { formatCents, formatDate, formatDayMonth, formatMonthLong, plural } from '@/lib/format';
+import { PageHeader } from '@/components/ui/page-header';
+import { Select } from '@/components/ui/select';
+import { SkeletonRows } from '@/components/ui/skeleton';
+import { formatDate, formatDayMonth, formatMonthLong, plural } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
-import { Money } from '@/components/ui/money';
 export default function InvoicesPage() {
   const ws = useWorkspace();
   const params = useParams<{ cardId: string }>();
@@ -67,59 +70,47 @@ export default function InvoicesPage() {
   const detail = useInvoice(ws.workspaceId, current);
 
   return (
-    <div className="space-y-6">
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <Link
-            href={`/w/${ws.workspaceId}/cartoes`}
-            className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-sm"
-          >
-            <ArrowLeft className="size-4" aria-hidden />
-            Cartões
-          </Link>
-          <h1 className="mt-1 text-[1.375rem] leading-8 font-semibold tracking-tight">
-            {card.data?.name ?? 'Faturas'}
-          </h1>
-          {card.data && (
-            <p className="text-muted-foreground mt-1 text-sm">
-              Fecha dia {card.data.closingDay} · vence dia {card.data.dueDay}
-              {card.data.limitCents > 0 && (
-                <>
-                  {' · '}
-                  <Money cents={card.data.availableCents} /> disponíveis
-                </>
-              )}
-            </p>
-          )}
-        </div>
-      </header>
+    <div className="mx-auto max-w-[62rem] space-y-8">
+      <div>
+        <BackLink href={`/w/${ws.workspaceId}/cartoes`} label="Cartões" />
+        <PageHeader
+          title={card.data?.name ?? 'Faturas'}
+          description={
+            card.data && (
+              <>
+                Fecha no dia {card.data.closingDay} e vence no dia {card.data.dueDay}.
+                {card.data.limitCents > 0 && (
+                  <>
+                    {' '}
+                    Limite livre: <Money cents={card.data.availableCents} />.
+                  </>
+                )}
+              </>
+            )
+          }
+        />
+      </div>
 
       <LoadError queries={[card, invoices, detail]} what="as faturas" />
 
       {invoices.data && invoices.data.invoices.length === 0 && (
         <EmptyState
-          icon={Receipt}
           title="Nenhuma fatura ainda"
           description="A primeira fatura nasce junto com a primeira compra lançada neste cartão."
         />
       )}
 
       {invoices.data && invoices.data.invoices.length > 0 && (
-        <div className="grid gap-6 lg:grid-cols-[16rem_1fr]">
-          <nav aria-label="Faturas" className="space-y-1">
-            {invoices.data.invoices.map((invoice) => (
-              <InvoiceRow
-                key={invoice.id}
-                invoice={invoice}
-                active={invoice.id === current}
-                onSelect={() => void setSelected(invoice.id)}
-              />
-            ))}
-          </nav>
+        <div className="grid gap-x-14 gap-y-8 lg:grid-cols-[15rem_minmax(0,1fr)]">
+          <InvoicePicker
+            invoices={invoices.data.invoices}
+            current={current}
+            onSelect={(id) => void setSelected(id)}
+          />
 
           <div className="min-w-0">
             {detail.data && <InvoiceDetailView invoice={detail.data} cardId={cardId} />}
-            {detail.isPending && <p className="text-muted-foreground text-sm">Carregando…</p>}
+            {detail.isPending && <SkeletonRows rows={6} />}
           </div>
         </div>
       )}
@@ -127,33 +118,61 @@ export default function InvoicesPage() {
   );
 }
 
-function InvoiceRow({
-  invoice,
-  active,
+/**
+ * Escolher a fatura. No computador é uma lista ao lado; no celular, um seletor:
+ * com a lista por cima, a fatura aberta ficava abaixo de doze outras.
+ */
+function InvoicePicker({
+  invoices,
+  current,
   onSelect,
 }: {
-  invoice: InvoiceSummary;
-  active: boolean;
-  onSelect: () => void;
+  invoices: InvoiceSummary[];
+  current: string | null;
+  onSelect: (id: string) => void;
 }) {
   return (
-    <button
-      type="button"
-      onClick={onSelect}
-      aria-current={active ? 'true' : undefined}
-      className={cn(
-        'border-border w-full rounded-md border px-3 py-2 text-left transition',
-        active ? 'border-primary bg-accent' : 'hover:bg-accent',
-      )}
-    >
-      <div className="flex items-baseline justify-between gap-2">
-        <span className="text-sm font-medium">{formatMonthLong(invoice.referenceMonth)}</span>
-        <Badge tone={SITUATION_TONE[invoice.situation]}>{SITUATION_LABEL[invoice.situation]}</Badge>
-      </div>
-      <p className="mt-0.5 text-sm tabular-nums">
-        <Money cents={invoice.totalDueCents} />
-      </p>
-    </button>
+    <>
+      <Select
+        label="Fatura"
+        className="lg:hidden"
+        value={current ?? ''}
+        onChange={(event) => onSelect(event.target.value)}
+      >
+        {invoices.map((invoice) => (
+          <option key={invoice.id} value={invoice.id}>
+            {formatMonthLong(invoice.referenceMonth)} ({SITUATION_LABEL[invoice.situation]})
+          </option>
+        ))}
+      </Select>
+
+      <nav aria-label="Faturas" className="hidden lg:block">
+        {invoices.map((invoice) => (
+          <button
+            key={invoice.id}
+            type="button"
+            onClick={() => onSelect(invoice.id)}
+            aria-current={invoice.id === current ? 'true' : undefined}
+            className="group block min-h-[44px] w-full py-2 text-left"
+          >
+            <span
+              className={cn(
+                'block decoration-1 underline-offset-4 group-hover:underline',
+                invoice.id === current && 'font-bold',
+              )}
+            >
+              {formatMonthLong(invoice.referenceMonth)}
+            </span>
+            <span className="text-muted-foreground flex justify-between gap-3 text-sm">
+              <Badge tone={SITUATION_TONE[invoice.situation]} className="text-sm">
+                {SITUATION_LABEL[invoice.situation]}
+              </Badge>
+              <Money cents={invoice.totalDueCents} />
+            </span>
+          </button>
+        ))}
+      </nav>
+    </>
   );
 }
 
@@ -172,60 +191,49 @@ function InvoiceDetailView({
   const paid = invoice.situation === 'PAID';
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-12">
       <Card>
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <CardTitle>Fatura de {formatMonthLong(invoice.referenceMonth)}</CardTitle>
-            <CardDescription className="mt-1">
-              {/* O tempo do verbo segue o `status`, não a data: uma fatura que
-                  ainda não fechou mas cuja data já passou (o cron roda 00:10)
-                  não pode dizer "fechou". */}
-              {invoice.status === 'CLOSED' ? 'Fechou' : 'Fecha'} em{' '}
-              {formatDate(invoice.closingDate)} · vence em {formatDate(invoice.dueDate)}
-            </CardDescription>
-          </div>
-          <Badge tone={SITUATION_TONE[invoice.situation]}>
+        <CardTitle>
+          Fatura de {formatMonthLong(invoice.referenceMonth)}{' '}
+          <Badge tone={SITUATION_TONE[invoice.situation]} className="text-base tracking-normal">
             {SITUATION_LABEL[invoice.situation]}
           </Badge>
-        </div>
+        </CardTitle>
+        <CardDescription className="mt-1">
+          {/* O tempo do verbo segue o `status`, não a data: uma fatura que ainda
+              não fechou mas cuja data já passou (o cron roda 00:10) não pode dizer
+              "fechou". */}
+          {invoice.status === 'CLOSED' ? 'Fechou' : 'Fecha'} em {formatDate(invoice.closingDate)} e
+          vence em {formatDate(invoice.dueDate)}.
+        </CardDescription>
 
-        <dl className="mt-5 space-y-2 text-sm">
+        <div className="mt-5">
           {invoice.previousBalanceCents > 0 && (
-            <div className="flex items-baseline justify-between">
-              <dt className="text-muted-foreground">Saldo da fatura anterior</dt>
-              <dd className="tabular-nums">
-                <Money cents={invoice.previousBalanceCents} />
-              </dd>
-            </div>
+            <Line
+              name="Saldo da fatura anterior"
+              value={<Money cents={invoice.previousBalanceCents} />}
+            />
           )}
-          <div className="flex items-baseline justify-between">
-            <dt className="text-muted-foreground">Compras do período</dt>
-            <dd className="tabular-nums">
-              <Money cents={invoice.purchasesCents} />
-            </dd>
-          </div>
-          <div className="border-border flex items-baseline justify-between border-t pt-2 font-medium">
-            <dt>Total devido</dt>
-            <dd className="tabular-nums">
-              <Money cents={invoice.totalDueCents} />
-            </dd>
-          </div>
+          <Line name="Compras do período" value={<Money cents={invoice.purchasesCents} />} />
           {invoice.paymentsCents > 0 && (
-            <div className="flex items-baseline justify-between">
-              <dt className="text-muted-foreground">Já pago</dt>
-              <dd className="text-income tabular-nums">
-                − <Money cents={invoice.paymentsCents} />
-              </dd>
-            </div>
+            <>
+              <Line name="Total devido" value={<Money cents={invoice.totalDueCents} />} />
+              <Line
+                name="Já pago"
+                value={
+                  <>
+                    − <Money cents={invoice.paymentsCents} />
+                  </>
+                }
+              />
+            </>
           )}
-          <div className="border-border flex items-baseline justify-between border-t pt-2">
-            <dt className="font-medium">{paid ? 'Nada a pagar' : 'Falta pagar'}</dt>
-            <dd className={cn('text-lg font-semibold tabular-nums', !paid && 'text-expense')}>
-              <Money cents={invoice.remainingCents} />
-            </dd>
-          </div>
-        </dl>
+          <Line
+            className="border-foreground mt-2 border-t-2 pt-3 text-[1.2rem] font-bold"
+            name={paid ? 'Nada a pagar' : 'Falta pagar'}
+            value={<Money cents={invoice.remainingCents} />}
+          />
+        </div>
 
         {/* O que sobra é carregado para a fatura seguinte — dito na tela, e não
             só no domínio: sem isso, quem paga metade acha que a outra metade
@@ -244,83 +252,68 @@ function InvoiceDetailView({
         )}
       </Card>
 
-      <Card flush>
-        <div className="p-6 pb-3">
-          <CardTitle>Lançamentos</CardTitle>
-          <CardDescription className="mt-1">
-            {plural(invoice.transactions.length, 'lançamento', 'lançamentos')} nesta fatura.
-          </CardDescription>
-        </div>
+      <Card>
+        <CardTitle>Lançamentos</CardTitle>
+        <CardDescription className="mt-1 mb-3">
+          {plural(invoice.transactions.length, 'lançamento', 'lançamentos')} nesta fatura.
+        </CardDescription>
 
-        {invoice.transactions.length === 0 ? (
-          <p className="text-muted-foreground px-6 pb-6 text-sm">Nenhuma compra neste período.</p>
-        ) : (
-          <ul className="text-sm">
-            {invoice.transactions.map((t) => (
-              <li
-                key={t.id}
-                className="border-border flex items-baseline justify-between gap-3 border-t px-6 py-2.5"
-              >
-                <span className="min-w-0">
-                  <span className="text-muted-foreground mr-2 tabular-nums">
-                    {formatDayMonth(t.date)}
+        <ul>
+          {invoice.transactions.map((t) => (
+            <li key={t.id} className="grid grid-cols-[3.6rem_minmax(0,1fr)] gap-x-3">
+              <span className="text-muted-foreground pt-[0.55rem] text-sm">
+                {formatDayMonth(t.date)}
+              </span>
+              <Line
+                name={<span className="font-bold">{t.description}</span>}
+                note={t.categoryName}
+                value={
+                  <span className="font-bold">
+                    {/* Estorno abate a fatura. Não é entrada, e não usa a cor dela. */}
+                    {t.type === 'INCOME' && '− '}
+                    <Money cents={t.amountCents} />
                   </span>
-                  <span className="truncate">{t.description}</span>
-                  {t.categoryName && (
-                    <span className="text-muted-foreground ml-2 text-xs">{t.categoryName}</span>
-                  )}
-                </span>
-                <span className={cn('shrink-0 tabular-nums', t.type === 'INCOME' && 'text-income')}>
-                  {t.type === 'INCOME' ? '− ' : ''}
-                  <Money cents={t.amountCents} />
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
+                }
+              />
+            </li>
+          ))}
+        </ul>
       </Card>
 
       {invoice.payments.length > 0 && (
-        <Card flush>
-          <div className="p-6 pb-3">
-            <CardTitle>Pagamentos</CardTitle>
-            <CardDescription className="mt-1">
-              Remover um pagamento reabre a fatura — nada é recalculado à mão.
-            </CardDescription>
-          </div>
+        <Card>
+          <CardTitle>Pagamentos</CardTitle>
+          <CardDescription className="mt-1 mb-3">
+            Remover um pagamento reabre a fatura.
+          </CardDescription>
 
-          <ul className="text-sm">
+          <ul>
             {invoice.payments.map((payment) => (
-              <li
-                key={payment.id}
-                className="border-border flex items-center justify-between gap-3 border-t px-6 py-2.5"
-              >
-                <span>
-                  <span className="text-muted-foreground mr-2 tabular-nums">
-                    {formatDayMonth(payment.date)}
-                  </span>
-                  {payment.accountName}
-                  {payment.status === 'PENDING' && (
-                    <Badge tone="muted" className="ml-2">
-                      Agendado
-                    </Badge>
-                  )}
+              <li key={payment.id} className="grid grid-cols-[3.6rem_minmax(0,1fr)] gap-x-3">
+                <span className="text-muted-foreground pt-[0.55rem] text-sm">
+                  {formatDayMonth(payment.date)}
                 </span>
-                <span className="flex items-center gap-3">
-                  <span className="tabular-nums">
-                    <Money cents={payment.amountCents} />
-                  </span>
+                <div>
+                  <Line
+                    name={
+                      <span className={cn(payment.status !== 'PENDING' && 'font-bold')}>
+                        {payment.accountName}
+                      </span>
+                    }
+                    note={payment.status === 'PENDING' ? 'agendado' : undefined}
+                    value={<Money cents={payment.amountCents} />}
+                  />
                   {ws.canEdit && (
                     <button
                       type="button"
-                      aria-label={`Remover o pagamento de ${formatCents(payment.amountCents)}`}
+                      aria-label={`Remover o pagamento de ${formatDayMonth(payment.date)}`}
                       onClick={() => setRemoving(payment)}
-                      className="text-muted-foreground hover:text-expense"
+                      className="lk text-danger text-sm"
                     >
-                      <Trash2 className="size-4" aria-hidden />
+                      Remover
                     </button>
                   )}
-                </span>
+                </div>
               </li>
             ))}
           </ul>
@@ -419,7 +412,7 @@ function PayDialog({
       <MoneyInput label="Valor" valueCents={amountCents} onValueChange={setAmountCents} autoFocus />
       <Input label="Data" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
 
-      <p className="text-muted-foreground text-xs">
+      <p className="text-muted-foreground text-sm">
         Sai de {card.data?.paymentAccountName ?? 'a conta de pagamento do cartão'}. O pagamento é
         uma transferência, não uma despesa: a compra já foi contada no mês em que aconteceu.
       </p>

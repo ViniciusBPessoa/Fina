@@ -1,29 +1,28 @@
-import { AlertTriangle, CheckCircle2, Info, XCircle } from 'lucide-react';
+import { AlertTriangle, Check, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 type Tone = 'error' | 'success' | 'info' | 'warning';
 
+/** Erro e atraso têm cor própria, que não é a do dinheiro. O resto é tinta. */
 const tones: Record<Tone, string> = {
-  error: 'bg-expense-soft text-expense',
-  success: 'bg-income-soft text-income',
-  info: 'bg-primary-soft text-primary',
-  warning: 'bg-warning-soft text-warning',
+  error: 'text-danger',
+  success: 'text-foreground',
+  info: 'text-muted-foreground',
+  warning: 'text-warning',
 };
 
-const icons: Record<Tone, React.ComponentType<{ className?: string }>> = {
-  error: XCircle,
-  success: CheckCircle2,
-  info: Info,
+const icons: Partial<Record<Tone, React.ComponentType<{ className?: string }>>> = {
+  error: X,
+  success: Check,
   warning: AlertTriangle,
 };
 
 /**
- * O aviso traz o seu próprio ícone.
+ * Um recado no meio da tela, sem caixa.
  *
- * Antes cada chamador desenhava o dele quando lembrava, e o resultado era que
- * metade dos avisos da aplicação era um parágrafo colorido sem nada que
- * dissesse, de relance, se aquilo era bom ou ruim. `icon={false}` desliga, para
- * o caso raro de o texto já vir com um ícone próprio no meio.
+ * O sinal antes do texto não é enfeite: é o que diz "deu errado" para quem não
+ * distingue as cores. `icon={false}` desliga, para o texto que já traz a
+ * palavra no começo.
  */
 export function Alert({
   tone = 'info',
@@ -41,14 +40,10 @@ export function Alert({
   return (
     <div
       role={tone === 'error' ? 'alert' : 'status'}
-      className={cn(
-        'flex items-start gap-2.5 rounded-md px-3.5 py-3 text-sm leading-5',
-        tones[tone],
-        className,
-      )}
+      className={cn('flex max-w-prose items-start gap-2.5 py-1', tones[tone], className)}
       {...props}
     >
-      {icon && <Icon className="mt-px size-4 shrink-0" aria-hidden />}
+      {icon && Icon && <Icon className="mt-[0.3em] size-4 shrink-0" aria-hidden />}
       <div className="min-w-0 flex-1">{children}</div>
     </div>
   );

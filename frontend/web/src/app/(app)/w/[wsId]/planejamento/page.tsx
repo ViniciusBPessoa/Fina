@@ -15,17 +15,7 @@
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { parseAsString, parseAsStringLiteral, useQueryStates } from 'nuqs';
-import {
-  CalendarCheck,
-  CalendarClock,
-  Lightbulb,
-  Pause,
-  Pencil,
-  Play,
-  Plus,
-  Trash2,
-} from 'lucide-react';
-import type { PlannedItem } from '@fina/contracts';
+import type { PlannedItem, PlannedVsActual } from '@fina/contracts';
 import { useWorkspace } from '@/providers/workspace-provider';
 import { ApiError } from '@/lib/api-client';
 import {
@@ -44,13 +34,16 @@ import { cn } from '@/lib/utils';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { ConfirmDialog } from '@/components/ui/dialog';
 import { EmptyState } from '@/components/ui/empty-state';
 import { LoadError, failedToLoad } from '@/components/ui/load-error';
+import { Line } from '@/components/ui/margin-row';
+import { MonthNav } from '@/components/ui/month-nav';
 import { PageHeader } from '@/components/ui/page-header';
+import { SkeletonRows } from '@/components/ui/skeleton';
 import { useAccounts } from '@/features/accounts/api';
 import { useCategoryTree } from '@/features/categories/api';
+import { useForecastComparison } from '@/features/forecast/api';
 import {
   useDeletePlannedItem,
   useOccurrences,
@@ -58,28 +51,23 @@ import {
   usePlannedItems,
   usePlannedVsActual,
 } from '@/features/planned/api';
+import { useSummary } from '@/features/reports/api';
 import { GridLegend, PlannedGrid } from '@/features/planned/components/planned-grid';
 import { PlannedItemSheet } from '@/features/planned/components/planned-item-sheet';
-
 import { Money, PlannedMoney } from '@/components/ui/money';
+
 /** Seis colunas: um semestre cabe na tela e ainda dá contexto suficiente. */
 const MONTHS_VISIBLE = 6;
 
-/**
- * A cor da diferença entre previsto e realizado.
- *
- * O sinal sozinho não decide: receber MAIS que o previsto é bom, gastar mais é
- * ruim, e gastar MENOS é bom. Quem pinta por `differenceCents > 0` acerta a
- * receita e erra a despesa — e é um erro que passa despercebido porque metade
- * das linhas fica certa.
- */
-function differenceTone(type: 'INCOME' | 'EXPENSE', differenceCents: number): string {
-  if (differenceCents === 0) return '';
-  const favoravel = type === 'INCOME' ? differenceCents > 0 : differenceCents < 0;
-  return favoravel ? 'text-income' : 'text-expense';
-}
-
 const VIEWS = ['grade', 'comparar'] as const;
+
+/** "Os próximos seis meses", ou de quando a quando, para quem andou. */
+function windowTitle(months: string[]): string {
+  if (months[0] === currentMonth()) return 'Os próximos seis meses';
+  const [first, last] = [months[0]!, months.at(-1)!].map(formatMonthLong) as [string, string];
+  const sameYear = months[0]!.slice(0, 4) === months.at(-1)!.slice(0, 4);
+  return `De ${sameYear ? first.split(' ')[0] : first} a ${last}`;
+}
 
 export default function PlanningPage() {
   const ws = useWorkspace();
@@ -119,6 +107,10 @@ export default function PlanningPage() {
   const accounts = useAccounts(ws.workspaceId, false);
   const tree = useCategoryTree(ws.workspaceId);
   const comparison = usePlannedVsActual(ws.workspaceId, compareMonth, view === 'comparar');
+  const summary = useSummary(ws.workspaceId, currentMonth());
+  // A previsão parte do saldo de hoje: para um mês que já passou, ela não existe.
+  const ahead = firstMonth >= currentMonth();
+  const forecast = useForecastComparison(ws.workspaceId, MONTHS_VISIBLE, firstMonth);
 
   const [error, setError] = useState<string | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -144,11 +136,40 @@ export default function PlanningPage() {
       (o) => o.plannedItemId === itemId && o.estimated && o.amountCents > 0,
     )?.amountCents ?? 0;
 
+  const base = `/w/${ws.workspaceId}`;
+  const free = summary.data?.freeUntilMonthEnd;
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <PageHeader
-        title="Planejamento"
-        description="O que você já sabe que vai entrar e sair."
+        title={view === 'grade' ? windowTitle(months) : 'Previsto e realizado'}
+        description={
+          free && (
+            // O livre é sempre sobre hoje. Dito aqui porque é a tela em que mais
+            // se anda por outros meses.
+            <>
+              Hoje{' '}
+              {free.freeCents < 0 ? (
+                <>
+                  faltam{' '}
+                  <mark className="marker-under">
+                    <Money plain cents={-free.freeCents} />
+                  </mark>{' '}
+                  para o mês fechar.
+                </>
+              ) : (
+                <>
+                  você tem{' '}
+                  <mark className="marker">
+                    <Money plain cents={free.freeCents} />
+                  </mark>{' '}
+                  livres até o fim do mês.
+                </>
+              )}{' '}
+              Mudar de mês aqui não muda isso.
+            </>
+          )
+        }
         actions={
           <Button
             onClick={() => {
@@ -158,7 +179,6 @@ export default function PlanningPage() {
             disabled={!ws.canEdit}
             title={ws.canEdit ? undefined : 'Somente leitura neste espaço'}
           >
-            <Plus aria-hidden />
             Novo previsto
           </Button>
         }
@@ -166,47 +186,32 @@ export default function PlanningPage() {
 
       {error && <Alert tone="error">{error}</Alert>}
 
-      {/* Abas em pílula. "Sugestões" e "Fecho do mês" saíram do menu na
-          etapa 12 e moram aqui também: são as duas outras perguntas de quem
-          planeja — "o que eu esqueci de prever?" e "o mês fechou certo?". */}
-      <nav aria-label="Seções do planejamento" className="-mx-4 md:mx-0">
-        <div className="scrollbar-none flex gap-2 overflow-x-auto px-4 md:px-0">
-          {(
-            [
-              ['grade', 'Grade'],
-              ['comparar', 'Previsto × realizado'],
-            ] as const
-          ).map(([value, label]) => (
-            <button
-              key={value}
-              type="button"
-              onClick={() => void setState({ view: value })}
-              aria-current={view === value ? 'page' : undefined}
-              className={cn(
-                'h-9 shrink-0 rounded-full px-4 text-sm font-semibold whitespace-nowrap transition-colors',
-                view === value
-                  ? 'bg-primary text-primary-foreground'
-                  : 'bg-card border-border text-muted-foreground hover:text-foreground border',
-              )}
-            >
-              {label}
-            </button>
-          ))}
-          <Link
-            href={`/w/${ws.workspaceId}/sugestoes`}
-            className="bg-card border-border text-muted-foreground hover:text-foreground flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-4 text-sm font-semibold whitespace-nowrap"
+      {/* "Sugestões" e "Fecho do mês" também moram aqui: são as duas outras
+          perguntas de quem planeja — "o que eu esqueci de prever?" e "o mês fechou
+          certo?". */}
+      <nav aria-label="Seções do planejamento" className="flex flex-wrap gap-x-7">
+        {(
+          [
+            ['grade', 'Mês a mês'],
+            ['comparar', 'Previsto e realizado'],
+          ] as const
+        ).map(([value, label]) => (
+          <button
+            key={value}
+            type="button"
+            onClick={() => void setState({ view: value })}
+            aria-current={view === value ? 'page' : undefined}
+            className={cn('lk', view === value && 'lk-quiet font-bold')}
           >
-            <Lightbulb className="size-4" aria-hidden />
-            Sugestões
-          </Link>
-          <Link
-            href={`/w/${ws.workspaceId}/fecho`}
-            className="bg-card border-border text-muted-foreground hover:text-foreground flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-4 text-sm font-semibold whitespace-nowrap"
-          >
-            <CalendarCheck className="size-4" aria-hidden />
-            Fecho do mês
-          </Link>
-        </div>
+            {label}
+          </button>
+        ))}
+        <Link href={`${base}/sugestoes`} className="lk">
+          Sugestões
+        </Link>
+        <Link href={`${base}/fecho`} className="lk">
+          Fecho do mês
+        </Link>
       </nav>
 
       <LoadError
@@ -214,13 +219,12 @@ export default function PlanningPage() {
         what="o planejamento"
       />
 
-      {items.isPending && <p className="text-muted-foreground text-sm">Carregando previstos…</p>}
+      {items.isPending && <SkeletonRows rows={6} />}
 
       {items.data && all.length === 0 && (
         <EmptyState
-          icon={CalendarClock}
           title="Nada previsto ainda"
-          description="Cadastre o aluguel, o salário, a assinatura — o que você já sabe que vem. A partir daí a Fina consegue dizer quanto vai sobrar."
+          description="Cadastre o aluguel, o salário, a assinatura: o que você já sabe que vem. A partir daí o Fina consegue dizer quanto vai sobrar."
           action={
             ws.canEdit && (
               <Button
@@ -229,7 +233,6 @@ export default function PlanningPage() {
                   setSheetOpen(true);
                 }}
               >
-                <Plus className="size-4" />
                 Criar o primeiro previsto
               </Button>
             )
@@ -238,282 +241,135 @@ export default function PlanningPage() {
       )}
 
       {view === 'grade' && active.length > 0 && (
-        <section className="space-y-3">
-          {occurrences.data && (
-            <div className="grid gap-3 sm:grid-cols-3">
-              <Card>
-                <CardDescription>Ainda vai entrar</CardDescription>
-                <CardTitle className="text-income mt-1 tabular-nums">
-                  <Money
-                    cents={occurrences.data.totals.plannedIncomeCents}
-                    currency={ws.currency}
-                  />
-                </CardTitle>
-              </Card>
-              <Card>
-                <CardDescription>Ainda vai sair</CardDescription>
-                <CardTitle className="text-expense mt-1 tabular-nums">
-                  <Money
-                    cents={occurrences.data.totals.plannedExpenseCents}
-                    currency={ws.currency}
-                  />
-                </CardTitle>
-              </Card>
-              <Card>
-                <CardDescription>No período</CardDescription>
-                <CardTitle className="mt-1 text-base font-normal">
-                  {plural(occurrences.data.totals.pendingCount, 'pendente', 'pendentes')} ·{' '}
-                  {plural(occurrences.data.totals.realizedCount, 'confirmada', 'confirmadas')}
-                  {occurrences.data.totals.skippedCount > 0 &&
-                    ` · ${plural(occurrences.data.totals.skippedCount, 'cancelada', 'canceladas')}`}
-                </CardTitle>
-              </Card>
+        <section className="space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-x-8">
+            <GridLegend />
+            <div className="flex gap-x-6 text-sm">
+              <button
+                type="button"
+                className="lk"
+                onClick={() =>
+                  void setState({ start: addMonthsToKey(firstMonth, -MONTHS_VISIBLE) })
+                }
+              >
+                Seis meses antes
+              </button>
+              {firstMonth !== currentMonth() && (
+                <button type="button" className="lk" onClick={() => void setState({ start: null })}>
+                  Hoje
+                </button>
+              )}
+              <button
+                type="button"
+                className="lk"
+                onClick={() => void setState({ start: addMonthsToKey(firstMonth, MONTHS_VISIBLE) })}
+              >
+                Seis meses depois
+              </button>
             </div>
-          )}
+          </div>
 
-          {/* Sem as ocorrências a grade seria toda "—", que quer dizer "nada
+          {/* Sem as ocorrências a grade seria toda "–", que quer dizer "nada
               previsto neste mês". */}
-          {!failedToLoad(occurrences) && (
+          {occurrences.data && !failedToLoad(occurrences) && (
             <PlannedGrid
               wsId={ws.workspaceId}
               items={active}
-              occurrences={occurrences.data?.occurrences ?? []}
+              occurrences={occurrences.data.occurrences}
               months={months}
+              forecast={ahead ? forecast.data : undefined}
               canEdit={ws.canEdit}
-              onPrev={() => void setState({ start: addMonthsToKey(firstMonth, -MONTHS_VISIBLE) })}
-              onNext={() => void setState({ start: addMonthsToKey(firstMonth, MONTHS_VISIBLE) })}
             />
           )}
+          {occurrences.isPending && <SkeletonRows rows={6} />}
 
-          <GridLegend />
+          <p className="max-w-prose pt-4 text-[1.2rem]">
+            E se eu parcelar uma compra, ou a renda mudar?{' '}
+            <Link href={`${base}/previsao#e-se`} className="lk">
+              Testar na Previsão
+            </Link>
+          </p>
         </section>
       )}
 
       {view === 'comparar' && (
-        <section className="space-y-3">
-          <div className="flex items-center justify-between gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => void setState({ month: addMonthsToKey(compareMonth, -1) })}
-            >
-              Mês anterior
-            </Button>
-            <p className="text-sm font-medium">{formatMonthLong(compareMonth)}</p>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => void setState({ month: addMonthsToKey(compareMonth, 1) })}
-            >
-              Mês seguinte
-            </Button>
-          </div>
+        <section className="space-y-6">
+          <MonthNav month={compareMonth} onChange={(next) => void setState({ month: next })} />
 
-          {comparison.isPending && (
-            <p className="text-muted-foreground text-sm">Carregando comparação…</p>
-          )}
+          {comparison.isPending && <SkeletonRows rows={6} />}
 
           {comparison.data && comparison.data.rows.length === 0 && (
-            <Alert tone="info">Nada estava previsto em {formatMonthLong(compareMonth)}.</Alert>
+            <p className="text-muted-foreground">
+              Nada estava previsto em {formatMonthLong(compareMonth)}.
+            </p>
           )}
 
           {comparison.data && comparison.data.rows.length > 0 && (
-            <>
-              <p className="text-muted-foreground text-xs">
-                De {formatDate(comparison.data.from)} a {formatDate(comparison.data.to)} — o seu mês
-                financeiro.
-              </p>
-
-              <div className="border-border overflow-x-auto rounded-lg border">
-                <table className="w-full min-w-[42rem] text-sm">
-                  <thead className="border-border bg-muted/40 border-b">
-                    <tr>
-                      <th className="px-3 py-2 text-left font-medium">Previsto</th>
-                      <th className="px-3 py-2 text-right font-medium">Planejado</th>
-                      <th className="px-3 py-2 text-right font-medium">Realizado</th>
-                      <th className="px-3 py-2 text-right font-medium">Diferença</th>
-                      <th className="px-3 py-2 text-right font-medium">Pendente</th>
-                      <th className="px-3 py-2 text-right font-medium">Não ocorreu</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {comparison.data.rows.map((row) => (
-                      <tr key={row.plannedItemId} className="border-border border-b last:border-0">
-                        <td className="px-3 py-2">
-                          <span className="block">{row.itemName}</span>
-                          <span className="text-muted-foreground text-xs">
-                            {row.categoryName} · {row.type === 'INCOME' ? 'entra' : 'sai'}
-                          </span>
-                        </td>
-                        <td className="px-3 py-2 text-right tabular-nums">
-                          <PlannedMoney cents={row.plannedCents} currency={ws.currency} />
-                        </td>
-                        <td className="px-3 py-2 text-right tabular-nums">
-                          {row.realized > 0 ? (
-                            <Money cents={row.actualCents} currency={ws.currency} />
-                          ) : (
-                            '—'
-                          )}
-                        </td>
-                        <td
-                          className={cn(
-                            'px-3 py-2 text-right tabular-nums',
-                            row.realizedPlannedCents > 0 &&
-                              differenceTone(row.type, row.differenceCents),
-                          )}
-                        >
-                          {row.realized === 0 ? (
-                            '—'
-                          ) : row.realizedPlannedCents === 0 ? (
-                            // Aconteceu sem ter estimativa: a "diferença" seria
-                            // o valor inteiro, pintada de estouro.
-                            <span className="text-muted-foreground text-xs">sem estimativa</span>
-                          ) : row.differenceCents === 0 ? (
-                            'no previsto'
-                          ) : (
-                            <>
-                              {row.differenceCents > 0 ? '+' : '−'}
-                              <Money cents={Math.abs(row.differenceCents)} currency={ws.currency} />
-                            </>
-                          )}
-                        </td>
-                        <td className="text-muted-foreground px-3 py-2 text-right tabular-nums">
-                          {row.pending > 0 ? (
-                            <PlannedMoney cents={row.pendingCents} currency={ws.currency} />
-                          ) : (
-                            '—'
-                          )}
-                        </td>
-                        <td className="text-muted-foreground px-3 py-2 text-right tabular-nums">
-                          {row.skipped > 0 ? (
-                            <PlannedMoney cents={row.skippedCents} currency={ws.currency} />
-                          ) : (
-                            '—'
-                          )}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                  <tfoot className="border-border bg-muted/40 border-t">
-                    <tr>
-                      <th className="px-3 py-2 text-left font-medium">Entradas</th>
-                      <td className="px-3 py-2 text-right tabular-nums">
-                        <Money
-                          cents={comparison.data.totals.plannedIncomeCents}
-                          currency={ws.currency}
-                        />
-                      </td>
-                      <td className="px-3 py-2 text-right tabular-nums">
-                        <Money
-                          cents={comparison.data.totals.actualIncomeCents}
-                          currency={ws.currency}
-                        />
-                      </td>
-                      {/* A diferença fica vazia no rodapé: somar diferenças de
-                          linhas que ainda têm pendência daria um número que não
-                          significa nada. O pendente vai na coluna dele. */}
-                      <td />
-                      <td className="px-3 py-2 text-right tabular-nums">
-                        <Money
-                          cents={comparison.data.totals.pendingIncomeCents}
-                          currency={ws.currency}
-                        />
-                      </td>
-                      <td />
-                    </tr>
-                    <tr className="border-border border-t">
-                      <th className="px-3 py-2 text-left font-medium">Saídas</th>
-                      <td className="px-3 py-2 text-right tabular-nums">
-                        <Money
-                          cents={comparison.data.totals.plannedExpenseCents}
-                          currency={ws.currency}
-                        />
-                      </td>
-                      <td className="px-3 py-2 text-right tabular-nums">
-                        <Money
-                          cents={comparison.data.totals.actualExpenseCents}
-                          currency={ws.currency}
-                        />
-                      </td>
-                      <td />
-                      <td className="px-3 py-2 text-right tabular-nums">
-                        <Money
-                          cents={comparison.data.totals.pendingExpenseCents}
-                          currency={ws.currency}
-                        />
-                      </td>
-                      <td />
-                    </tr>
-                  </tfoot>
-                </table>
-              </div>
-            </>
+            <Comparison data={comparison.data} />
           )}
         </section>
       )}
 
       {all.length > 0 && (
-        <section className="space-y-3">
-          <h2 className="text-lg font-semibold tracking-tight">Os previstos cadastrados</h2>
+        <section className="max-w-[46rem]">
+          <h2 className="font-title text-[1.4rem] leading-tight tracking-tight md:text-[1.6rem]">
+            Os previstos cadastrados
+          </h2>
 
-          <div className="grid gap-3 sm:grid-cols-2">
+          <ul className="mt-4 space-y-5">
             {all.map((item) => (
-              <Card key={item.id} className={item.active ? undefined : 'opacity-60'}>
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <CardTitle className="truncate text-base">{item.name}</CardTitle>
-                    <CardDescription className="mt-0.5 text-xs">
-                      {FREQUENCY_LABEL[item.frequency]}
-                      {item.interval > 1 && ` (a cada ${item.interval})`}
-                      {' · '}
-                      {AMOUNT_MODE_LABEL[item.amountMode]}
-                      {!item.active && ' · pausado'}
-                    </CardDescription>
-                  </div>
-                  <div className="text-right">
-                    <p className="font-semibold tabular-nums">
-                      {item.amountMode === 'RANGE' ? (
-                        <>
-                          <Money cents={item.minCents ?? 0} currency={ws.currency} /> –{' '}
-                          <Money cents={item.maxCents ?? 0} currency={ws.currency} />
-                        </>
-                      ) : (
-                        <PlannedMoney
-                          cents={item.amountCents ?? estimateOf(item.id)}
-                          currency={ws.currency}
-                        />
-                      )}
-                    </p>
-                    <Badge tone={item.type === 'INCOME' ? 'income' : 'expense'}>
-                      {item.type === 'INCOME' ? 'entra' : 'sai'}
-                    </Badge>
-                  </div>
-                </div>
-
-                <p className="text-muted-foreground mt-3 text-xs">
-                  {item.accountName} · {item.categoryName} · {CERTAINTY_LABEL[item.certainty]}
-                  {item.autoConfirm && ' · confirma sozinho'}
-                  {item.realizedCount > 0 &&
-                    ` · ${plural(item.realizedCount, 'já confirmada', 'já confirmadas')}`}
-                </p>
+              <li key={item.id} className={cn(!item.active && 'text-muted-foreground')}>
+                <Line
+                  className="py-0"
+                  name={
+                    <span className="text-[1.1rem]">
+                      {item.name} {!item.active && <Badge>pausado</Badge>}
+                    </span>
+                  }
+                  note={
+                    <>
+                      {FREQUENCY_LABEL[item.frequency].toLowerCase()}
+                      {item.interval > 1 && ` (a cada ${item.interval})`},{' '}
+                      {AMOUNT_MODE_LABEL[item.amountMode].toLowerCase()}. {item.accountName},{' '}
+                      {item.categoryName}. {CERTAINTY_LABEL[item.certainty]}
+                      {item.autoConfirm && ', confirma sozinho'}
+                      {item.realizedCount > 0 &&
+                        `, ${plural(item.realizedCount, 'já confirmada', 'já confirmadas')}`}
+                      .
+                    </>
+                  }
+                  value={
+                    item.amountMode === 'RANGE' ? (
+                      <span className={cn(item.type === 'INCOME' && 'text-income')}>
+                        {item.type === 'INCOME' && '+'}
+                        <Money plain cents={item.minCents ?? 0} /> a{' '}
+                        <Money plain cents={item.maxCents ?? 0} />
+                      </span>
+                    ) : (
+                      <PlannedMoney
+                        plain
+                        cents={item.amountCents ?? estimateOf(item.id)}
+                        signed={item.type === 'INCOME' ? 'INCOME' : undefined}
+                      />
+                    )
+                  }
+                />
 
                 {ws.canEdit && (
-                  <div className="mt-4 flex flex-wrap gap-1">
-                    <Button
-                      variant="ghost"
-                      size="sm"
+                  <div className="text-foreground flex flex-wrap gap-x-6 text-sm">
+                    <button
+                      type="button"
+                      className="lk"
                       onClick={() => {
                         setEditing(item);
                         setSheetOpen(true);
                       }}
                     >
-                      <Pencil className="size-4" />
                       Editar
-                    </Button>
-
-                    <Button
-                      variant="ghost"
-                      size="sm"
+                    </button>
+                    <button
+                      type="button"
+                      className="lk"
                       onClick={async () => {
                         try {
                           await pause.mutateAsync({ id: item.id, active: !item.active });
@@ -522,28 +378,20 @@ export default function PlanningPage() {
                         }
                       }}
                     >
-                      {item.active ? (
-                        <>
-                          <Pause className="size-4" />
-                          Pausar
-                        </>
-                      ) : (
-                        <>
-                          <Play className="size-4" />
-                          Retomar
-                        </>
-                      )}
-                    </Button>
-
-                    <Button variant="ghost" size="sm" onClick={() => setDeleting(item)}>
-                      <Trash2 className="size-4" />
+                      {item.active ? 'Pausar' : 'Retomar'}
+                    </button>
+                    <button
+                      type="button"
+                      className="lk text-danger"
+                      onClick={() => setDeleting(item)}
+                    >
                       Apagar
-                    </Button>
+                    </button>
                   </div>
                 )}
-              </Card>
+              </li>
             ))}
-          </div>
+          </ul>
         </section>
       )}
 
@@ -586,5 +434,160 @@ export default function PlanningPage() {
         }}
       />
     </div>
+  );
+}
+
+/**
+ * Previsto contra realizado (UC-088). A diferença é dita em palavra, e não em
+ * cor: receber mais que o previsto é bom, gastar mais é ruim, e o mesmo "+"
+ * significaria as duas coisas.
+ */
+function Comparison({ data }: { data: PlannedVsActual }) {
+  const { totals } = data;
+
+  const difference = (row: PlannedVsActual['rows'][number]) => {
+    if (row.realized === 0) return '–';
+    // Aconteceu sem ter estimativa: a "diferença" seria o valor inteiro.
+    if (row.realizedPlannedCents === 0) return 'sem estimativa';
+    if (row.differenceCents === 0) return 'no previsto';
+    return (
+      <>
+        <Money plain cents={Math.abs(row.differenceCents)} /> a{' '}
+        {row.differenceCents > 0 ? 'mais' : 'menos'}
+      </>
+    );
+  };
+  const pending = (row: PlannedVsActual['rows'][number]) => (
+    <>
+      {row.pending > 0 && (
+        <>
+          {row.pendingCents !== 0 && 'falta '}
+          <PlannedMoney plain cents={row.pendingCents} />
+        </>
+      )}
+      {row.pending > 0 && row.skipped > 0 && ', '}
+      {row.skipped > 0 && (
+        <>
+          <PlannedMoney plain cents={row.skippedCents} /> não ocorreu
+        </>
+      )}
+      {row.pending === 0 && row.skipped === 0 && '–'}
+    </>
+  );
+
+  return (
+    <>
+      <p className="text-muted-foreground text-sm">
+        De {formatDate(data.from)} a {formatDate(data.to)}, o seu mês financeiro.
+      </p>
+
+      <table className="hidden w-full md:table">
+        <thead>
+          <tr className="border-foreground border-b-2 text-left font-[650]">
+            <th className="py-2">
+              <span className="sr-only">Previsto</span>
+            </th>
+            <th className="py-2 pl-6 text-right">Planejado</th>
+            <th className="py-2 pl-6 text-right">Realizado</th>
+            <th className="py-2 pl-6 text-right">Diferença</th>
+            <th className="py-2 pl-6 text-right">Ficou de fora</th>
+          </tr>
+        </thead>
+        <tbody>
+          {data.rows.map((row) => (
+            <tr key={row.plannedItemId}>
+              <th scope="row" className="py-2 text-left font-normal">
+                {row.itemName}
+                <span className="text-muted-foreground block text-sm">{row.categoryName}</span>
+              </th>
+              <td className="py-2 pl-6 text-right">
+                <PlannedMoney
+                  plain
+                  cents={row.plannedCents}
+                  signed={row.type === 'INCOME' ? 'INCOME' : undefined}
+                />
+              </td>
+              <td className="py-2 pl-6 text-right font-bold">
+                {row.realized > 0 ? <Money plain cents={row.actualCents} /> : '–'}
+              </td>
+              <td className="py-2 pl-6 text-right">{difference(row)}</td>
+              <td className="text-muted-foreground py-2 pl-6 text-right">{pending(row)}</td>
+            </tr>
+          ))}
+        </tbody>
+        <tfoot>
+          {(
+            [
+              [
+                'Entradas',
+                'INCOME',
+                totals.plannedIncomeCents,
+                totals.actualIncomeCents,
+                totals.pendingIncomeCents,
+              ],
+              [
+                'Saídas',
+                'EXPENSE',
+                totals.plannedExpenseCents,
+                totals.actualExpenseCents,
+                totals.pendingExpenseCents,
+              ],
+            ] as const
+          ).map(([label, type, planned, actual, left], index) => (
+            <tr key={label} className={cn(index === 0 && 'border-foreground border-t-2')}>
+              <th scope="row" className="py-2 text-left font-bold">
+                {label}
+              </th>
+              <td className="py-2 pl-6 text-right">
+                <Money plain cents={planned} signed={type} />
+              </td>
+              <td className="py-2 pl-6 text-right font-bold">
+                <Money plain cents={actual} signed={type} />
+              </td>
+              {/* A diferença fica vazia no pé: somar diferenças de linhas que
+                  ainda têm pendência daria um número que não significa nada. */}
+              <td />
+              <td className="text-muted-foreground py-2 pl-6 text-right">
+                {left > 0 && (
+                  <>
+                    falta <Money plain cents={left} />
+                  </>
+                )}
+              </td>
+            </tr>
+          ))}
+        </tfoot>
+      </table>
+
+      <ul className="md:hidden">
+        {data.rows.map((row) => (
+          <li key={row.plannedItemId}>
+            <Line
+              className="py-2.5"
+              name={row.itemName}
+              note={
+                <>
+                  previsto <PlannedMoney plain cents={row.plannedCents} />
+                  {row.realized > 0 && <>; {difference(row)}</>}
+                  {(row.pending > 0 || row.skipped > 0) && <>; {pending(row)}</>}
+                </>
+              }
+              value={
+                row.realized > 0 ? (
+                  <Money
+                    plain
+                    cents={row.actualCents}
+                    signed={row.type === 'INCOME' ? 'INCOME' : undefined}
+                    className="font-bold"
+                  />
+                ) : (
+                  <span className="text-muted-foreground">nada ainda</span>
+                )
+              }
+            />
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }

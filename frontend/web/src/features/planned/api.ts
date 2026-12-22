@@ -4,7 +4,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type {
   ConfirmOccurrenceInput,
   CreatePlannedItemInput,
+  LinkOccurrenceInput,
   OccurrencesResponse,
+  OverdueOccurrencesResponse,
   PlannedItem,
   PlannedItemsResponse,
   PlannedVsActual,
@@ -59,6 +61,10 @@ function usePlannedInvalidation(wsId: string) {
   const queryClient = useQueryClient();
   return (touchesMoney = false) => {
     void queryClient.invalidateQueries({ queryKey: queryKeys.planned(wsId) });
+    // Todo previsto até o fim do mês entra na conta do livre.
+    void queryClient.invalidateQueries({ queryKey: queryKeys.reports(wsId) });
+    // A faixa no pé da grade e a frase do mês saem da previsão.
+    void queryClient.invalidateQueries({ queryKey: queryKeys.forecast(wsId) });
     if (touchesMoney) {
       void queryClient.invalidateQueries({ queryKey: queryKeys.transactions(wsId) });
       void queryClient.invalidateQueries({ queryKey: queryKeys.accounts(wsId) });
@@ -120,6 +126,35 @@ export function useConfirmOccurrence(wsId: string) {
   return useMutation({
     mutationFn: (input: ConfirmOccurrenceInput) =>
       api.post<Transaction>(`/workspaces/${wsId}/planned-occurrences/confirm`, input),
+    onSuccess: () => invalidate(true),
+  });
+}
+
+/** UC-143: as saídas que passaram da data, com os lançamentos que parecem ser cada uma. */
+export function useOverdueOccurrences(wsId: string) {
+  return useQuery({
+    queryKey: queryKeys.plannedOverdue(wsId),
+    queryFn: () =>
+      api.get<OverdueOccurrencesResponse>(`/workspaces/${wsId}/planned-occurrences/overdue`),
+  });
+}
+
+/** UC-142: "já lancei". Não cria lançamento: aponta o que existe para o previsto. */
+export function useLinkOccurrence(wsId: string) {
+  const invalidate = usePlannedInvalidation(wsId);
+  return useMutation({
+    mutationFn: (input: LinkOccurrenceInput) =>
+      api.post<Transaction>(`/workspaces/${wsId}/planned-occurrences/link`, input),
+    onSuccess: () => invalidate(true),
+  });
+}
+
+/** Desfaz o vínculo e mantém o lançamento. */
+export function useUnlinkOccurrence(wsId: string) {
+  const invalidate = usePlannedInvalidation(wsId);
+  return useMutation({
+    mutationFn: (transactionId: string) =>
+      api.delete<Transaction>(`/workspaces/${wsId}/planned-occurrences/link/${transactionId}`),
     onSuccess: () => invalidate(true),
   });
 }

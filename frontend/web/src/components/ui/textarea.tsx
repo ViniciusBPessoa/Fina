@@ -24,7 +24,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(function 
         rows={3}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy(textareaId, error, hint)}
-        className={cn(controlClass, 'resize-y py-2 leading-5', error && 'border-expense')}
+        className={cn(controlClass, 'resize-y py-2', error && 'border-danger')}
         {...props}
       />
     </Field>

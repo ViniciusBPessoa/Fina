@@ -75,7 +75,7 @@ export function GoalSheet({ wsId, goal, accounts, onClose }: Props) {
         </>
       }
     >
-      <form id="goal-form" onSubmit={onSubmit} className="space-y-4">
+      <form id="goal-form" onSubmit={onSubmit} className="space-y-6">
         {error && <Alert tone="error">{error}</Alert>}
 
         <Input

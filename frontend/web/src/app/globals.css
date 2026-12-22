@@ -5,149 +5,101 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  /* A `--font-jakarta` é injetada pelo next/font no <html> (app/layout.tsx). O
-     resto da pilha é o que aparece nos milissegundos antes de a fonte chegar,
-     e no caso raro de ela não chegar. */
-  --font-sans:
-    var(--font-jakarta), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto,
-    'Helvetica Neue', Arial, sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;
+  /* A `--font-literata` é injetada pelo next/font no <html> (app/layout.tsx). O
+     resto da pilha é o que aparece nos milissegundos antes de a fonte chegar. */
+  --font-sans: var(--font-literata), Georgia, 'Times New Roman', serif;
+
+  /* A letra faz o trabalho, então ela é grande. O corpo é de 18px (`html`,
+     abaixo) e os dois degraus de baixo sobem junto: 14,4px e 16,2px. */
+  --text-xs: 0.8rem;
+  --text-xs--line-height: 1.4;
+  --text-sm: 0.9rem;
+  --text-sm--line-height: 1.45;
+
+  /* Peso do título: a Literata tem o eixo contínuo, e 480 é o ponto em que o
+     título se destaca pelo tamanho sem competir com o negrito, que aqui quer
+     dizer "já aconteceu". */
+  --font-weight-title: 480;
 }
 
 /* ---------------------------------------------------------------- a paleta
  *
- * Wada nº 286 — "Ardósia" (A Dictionary of Color Combinations, Sanzo Wada,
- * 1933). Quatro cores do livro, cada uma com um papel só:
+ * "Calma": tinta sobre fundo, um marca-texto e mais nada. Cada cor tem um papel
+ * só, e a maior parte da tela não usa nenhuma:
  *
- *   Violet Blue   #40456a  → marca e ação (o matiz 277° tinge também os neutros)
- *   Peacock Blue  #00939b  → entrada de dinheiro
- *   Burnt Sienna  #ae5224  → saída de dinheiro
- *   Orange Yellow #fcb315  → aviso
+ *   tinta      #1e2126  texto e ação (o botão é tinta cheia)
+ *   quieto     #5f6672  o que se lê depois
+ *   marca-texto #ffe26a  SÓ o livre até o fim do mês
+ *   entrada    #0f55b3  dinheiro que entra, sempre com "+"
+ *   atraso     #8a3b00  o que passou da data, sempre com o sublinhado ondulado
+ *   erro       #a1152f  o que falhou e o que apaga, sempre com a palavra
  *
- * As variantes foram calculadas em OKLCH a partir das cores do livro, e TODO
- * par texto/fundo foi verificado: ≥ 4,5:1 para texto, ≥ 3:1 para marca de
- * gráfico. Por isso cada cor de dinheiro tem três versões, e elas não se
- * trocam:
+ * Saída não tem cor: é tinta, com "−". Assim entrada e saída se distinguem em
+ * escala de cinza pelo sinal, e cor de dinheiro não vira cor de sucesso.
  *
- *   --income        texto (o número "+R$ 7.800,00")
- *   --income-vivid  preenchimento (barra, ponto de gráfico) — a cor do livro
- *   --income-soft   fundo de etiqueta e de aviso
- *
- * Nenhum componente escreve hex direto: trocar o tema é um lugar só.
+ * Todo par de texto e fundo tem pelo menos 4,5:1 nos dois temas. Nenhum
+ * componente escreve hex direto.
  */
 :root {
-  --background: oklch(0.972 0.006 277.3);
-  --foreground: oklch(0.215 0.022 277.3);
+  --background: #ffffff;
+  --foreground: #1e2126;
 
-  --card: oklch(1 0 0);
+  /* Não há superfície por cima da página: o "cartão" é a própria página. */
+  --card: var(--background);
   --card-foreground: var(--foreground);
 
-  /* Superfície intermediária: cabeçalho de tabela, trilho de barra, fundo
-     dos atalhos redondos. Fica ENTRE o fundo e o cartão. */
-  --muted: oklch(0.952 0.009 277.3);
-  --muted-foreground: oklch(0.52 0.02 277.3);
+  /* A tarja: o lugar do que ainda não chegou ou está escondido. */
+  --muted: #e6e8ec;
+  --muted-foreground: #5f6672;
 
-  --border: oklch(0.912 0.011 277.3);
-  /* A borda de um campo é mais marcada que a de um cartão: ela precisa dizer
-     "aqui se digita" antes do clique. */
-  --input: oklch(0.868 0.014 277.3);
+  --border: #d8dbe0;
+  --input: var(--foreground);
 
-  /* A marca: botão primário, item ativo, foco. Um tom só, com parcimônia. */
-  --primary: oklch(0.42 0.08 277.3);
-  --primary-foreground: oklch(0.99 0 0);
-  --primary-soft: oklch(0.948 0.024 277.3);
-  /* Texto na cor da marca sobre o fundo `soft` ou sobre o cartão (links,
-     item ativo do menu). No claro é o próprio primário; no escuro, não. */
-  --primary-ink: oklch(0.42 0.08 277.3);
+  --primary: #1e2126;
+  --primary-foreground: #ffffff;
 
-  --accent: oklch(0.952 0.009 277.3);
+  --accent: #f1f2f4;
   --accent-foreground: var(--foreground);
-  --ring: oklch(0.42 0.08 277.3);
+  --ring: var(--foreground);
 
-  /* O cabeçalho do Início — o degradê da marca, do Violet Blue do livro para
-     um degrau mais claro. É o único lugar com cor de fundo forte. */
-  --hero: oklch(0.36 0.06 277.3);
-  --hero-2: oklch(0.46 0.078 277.3);
-  --hero-foreground: oklch(0.985 0.006 277.3);
-  --hero-muted: oklch(0.86 0.04 277.3);
+  --marker: #ffe26a;
+  --marker-foreground: #1e2126;
 
-  --income: oklch(0.524 0.089 201.6);
-  --income-vivid: oklch(0.604 0.103 201.6);
-  --income-soft: oklch(0.955 0.036 201.6);
-  --expense: oklch(0.541 0.134 44.5);
-  --expense-vivid: oklch(0.546 0.134 44.5);
-  --expense-soft: oklch(0.955 0.023 44.5);
-  --warning: oklch(0.53 0.11 78.4);
-  --warning-vivid: oklch(0.665 0.138 78.4);
-  --warning-soft: oklch(0.955 0.039 78.4);
+  --income: #0f55b3;
+  --warning: #8a3b00;
+  --danger: #a1152f;
+  --danger-foreground: #ffffff;
 
-  /* A rampa da previsão. Os três cenários são uma escala ORDINAL de uma coisa
-     só — conservador, esperado, otimista —, então é o matiz da marca em três
-     claridades, e a ordem se lê sem a legenda. */
-  --forecast-low: oklch(0.76 0.09 277.3);
-  --forecast-mid: oklch(0.58 0.15 277.3);
-  --forecast-high: oklch(0.4 0.13 277.3);
-
-  /* Elevação: um halo largo para a distância e uma linha curta para o
-     contato, tingidos de ardósia em vez de preto puro. */
-  --shadow-card:
-    0 1px 2px -1px oklch(0.25 0.04 277 / 0.06), 0 2px 10px -2px oklch(0.25 0.04 277 / 0.06);
-  --shadow-raised:
-    0 2px 4px -2px oklch(0.25 0.04 277 / 0.1), 0 10px 24px -8px oklch(0.25 0.04 277 / 0.16);
-  --shadow-overlay:
-    0 8px 16px -8px oklch(0.2 0.04 277 / 0.18), 0 28px 56px -16px oklch(0.2 0.04 277 / 0.26);
-
-  --radius: 1rem;
+  /* A faixa entre o pior e o melhor caso, e o traço do esperado. */
+  --forecast-band: #d8dbe0;
+  --forecast-line: var(--foreground);
 }
 
-/* O escuro é ESCOLHIDO, não invertido: a superfície da frente é a mais clara
-   (sombra preta sobre fundo preto não separa nada), a marca vira um lavanda
-   claro para continuar legível, e as cores de dinheiro sobem de claridade
-   até passar no contraste contra o cartão escuro. */
+/* O escuro é ESCOLHIDO, não invertido: o marca-texto escurece para não acender
+   a tela, e as cores sobem de claridade até passar no contraste. */
 .dark {
-  --background: oklch(0.155 0.014 277.3);
-  --foreground: oklch(0.958 0.007 277.3);
+  --background: #17191d;
+  --foreground: #eceef1;
 
-  --card: oklch(0.198 0.017 277.3);
-  --card-foreground: var(--foreground);
+  --muted: #30343b;
+  --muted-foreground: #a2a8b3;
 
-  --muted: oklch(0.245 0.019 277.3);
-  --muted-foreground: oklch(0.68 0.02 277.3);
+  --border: #363a42;
 
-  --border: oklch(0.29 0.02 277.3);
-  --input: oklch(0.34 0.022 277.3);
+  --primary: #eceef1;
+  --primary-foreground: #17191d;
 
-  --primary: oklch(0.79 0.07 277.3);
-  --primary-foreground: oklch(0.18 0.04 277.3);
-  --primary-soft: oklch(0.29 0.06 277.3);
-  --primary-ink: oklch(0.79 0.07 277.3);
+  --accent: #22252b;
 
-  --accent: oklch(0.255 0.02 277.3);
-  --accent-foreground: var(--foreground);
-  --ring: oklch(0.79 0.07 277.3);
+  --marker: #d8b941;
+  --marker-foreground: #17191d;
 
-  --hero: oklch(0.3 0.055 277.3);
-  --hero-2: oklch(0.37 0.068 277.3);
-  --hero-foreground: oklch(0.97 0.008 277.3);
-  --hero-muted: oklch(0.82 0.04 277.3);
+  --income: #8fbcff;
+  --warning: #f0a873;
+  --danger: #ff9ba8;
+  --danger-foreground: #17191d;
 
-  --income: oklch(0.7 0.103 201.6);
-  --income-vivid: oklch(0.604 0.103 201.6);
-  --income-soft: oklch(0.29 0.046 201.6);
-  --expense: oklch(0.7 0.134 44.5);
-  --expense-vivid: oklch(0.6 0.134 44.5);
-  --expense-soft: oklch(0.29 0.06 44.5);
-  --warning: oklch(0.815 0.16 78.4);
-  --warning-vivid: oklch(0.815 0.166 78.4);
-  --warning-soft: oklch(0.29 0.06 78.4);
-
-  --forecast-low: oklch(0.52 0.1 277.3);
-  --forecast-mid: oklch(0.68 0.13 277.3);
-  --forecast-high: oklch(0.84 0.078 277.3);
-
-  --shadow-card: 0 1px 2px -1px oklch(0 0 0 / 0.4), 0 2px 8px -2px oklch(0 0 0 / 0.3);
-  --shadow-raised: 0 2px 4px -2px oklch(0 0 0 / 0.5), 0 10px 24px -8px oklch(0 0 0 / 0.5);
-  --shadow-overlay: 0 8px 16px -8px oklch(0 0 0 / 0.6), 0 28px 56px -16px oklch(0 0 0 / 0.6);
+  --forecast-band: #3d424b;
 }
 
 @theme inline {
@@ -161,37 +113,17 @@
   --color-input: var(--input);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
-  --color-primary-soft: var(--primary-soft);
-  --color-primary-ink: var(--primary-ink);
-  --color-hero: var(--hero);
-  --color-hero-2: var(--hero-2);
-  --color-hero-foreground: var(--hero-foreground);
-  --color-hero-muted: var(--hero-muted);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-ring: var(--ring);
+  --color-marker: var(--marker);
+  --color-marker-foreground: var(--marker-foreground);
   --color-income: var(--income);
-  --color-expense: var(--expense);
   --color-warning: var(--warning);
-  --color-income-soft: var(--income-soft);
-  --color-income-vivid: var(--income-vivid);
-  --color-expense-vivid: var(--expense-vivid);
-  --color-warning-vivid: var(--warning-vivid);
-  --color-expense-soft: var(--expense-soft);
-  --color-warning-soft: var(--warning-soft);
-  --color-forecast-low: var(--forecast-low);
-  --color-forecast-mid: var(--forecast-mid);
-  --color-forecast-high: var(--forecast-high);
-
-  --radius-lg: var(--radius);
-  --radius-md: calc(var(--radius) - 4px);
-  --radius-sm: calc(var(--radius) - 8px);
-  --radius-xl: calc(var(--radius) + 4px);
-  --radius-2xl: calc(var(--radius) + 8px);
-
-  --shadow-card: var(--shadow-card);
-  --shadow-raised: var(--shadow-raised);
-  --shadow-overlay: var(--shadow-overlay);
+  --color-danger: var(--danger);
+  --color-danger-foreground: var(--danger-foreground);
+  --color-forecast-band: var(--forecast-band);
+  --color-forecast-line: var(--forecast-line);
 }
 
 @layer base {
@@ -199,63 +131,75 @@
     border-color: var(--border);
   }
 
+  /* Em porcentagem, e não em px: quem aumentou a letra no navegador continua
+     com a letra aumentada aqui. */
+  html {
+    font-size: 112.5%;
+  }
+
   body {
     background-color: var(--background);
     color: var(--foreground);
     font-family: var(--font-sans);
+    font-optical-sizing: auto;
+    line-height: 1.5;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    /* Algarismos de largura fixa por padrão: numa tela que é quase toda
-       dinheiro, um valor que muda não pode fazer a linha inteira dançar. */
-    font-feature-settings: 'tnum';
+    text-rendering: optimizeLegibility;
+    /* A Literata usa, por padrão, algarismos de texto (com altura de minúscula)
+       e de largura variável. Coluna de dinheiro precisa do contrário. */
+    font-variant-numeric: lining-nums tabular-nums;
   }
 
-  /* Números de dinheiro alinhados em coluna: dígito com largura fixa. */
-  .tabular {
-    font-variant-numeric: tabular-nums;
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
   }
 
-  /* Valores grandes — o patrimônio, o saldo do mês. A Inter em tamanho grande
-     fica frouxa com o espacejamento padrão; fechá-lo devolve o aspecto de
-     número impresso, que é como a pessoa espera ler dinheiro. */
-  .numeral {
-    font-variant-numeric: tabular-nums;
-    letter-spacing: -0.02em;
+  button:not(:disabled),
+  summary {
+    cursor: pointer;
   }
 
-  /* Um rótulo de seção: pequeno, espaçado, maiúsculo. Usado no menu lateral e
-     no topo das tabelas, onde o texto não é conteúdo, é placa.
-  
-     Chamava-se `.overline` e saiu com um risco em cima de cada cabeçalho de
-     tabela: `overline` já é uma utilidade do Tailwind para
-     `text-decoration-line`, e a utilidade vence a classe da camada base. */
-  .eyebrow {
-    font-size: 0.6875rem;
-    line-height: 1rem;
-    font-weight: 600;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
+  ::placeholder {
     color: var(--muted-foreground);
+    opacity: 1;
   }
 
-  /* O anel de foco, num lugar só. Dois anéis: um claro colado no elemento e o
-     colorido por fora, para o foco continuar visível sobre qualquer fundo —
-     inclusive sobre o próprio botão primário, que é da cor do anel. */
-  :where(a, button, input, select, textarea, [tabindex]):focus-visible {
-    outline: 2px solid var(--ring);
-    outline-offset: 2px;
+  /* O anel de foco, num lugar só. */
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 3px solid var(--ring);
+    outline-offset: 3px;
   }
 
-  /* Ocultar valores (o "olho" do topo). Todo número de dinheiro passa por
-     `<Money>`, que marca o elemento com `data-money`; com o modo ligado o
-     número continua ocupando o mesmo lugar — a tela não pula — mas vira uma
-     tarja. É CSS puro de propósito: alternar não re-renderiza nada, e o
-     atributo é aplicado no <html> antes da primeira pintura (layout.tsx), então
-     quem abre o app no ônibus nunca vê o valor piscar. */
+  /* No campo o traço de baixo engrossa: um anel em volta desenharia a caixa que
+     ele não tem. */
+  :where(
+    input:not([type='checkbox'], [type='radio'], [type='file']),
+    select,
+    textarea
+  ):focus-visible {
+    outline: 0;
+    box-shadow: 0 3px 0 var(--ring);
+  }
+
+  :where(input[type='checkbox'], input[type='radio']) {
+    accent-color: var(--foreground);
+    width: 1.15rem;
+    height: 1.15rem;
+  }
+
+  /* Ocultar valores. Todo número de dinheiro passa por `<Money>`, que marca o
+     elemento com `data-money`; com o modo ligado o número continua ocupando o
+     mesmo lugar — a tela não pula — mas vira uma tarja. É CSS puro de propósito:
+     alternar não re-renderiza nada, e o atributo é aplicado no <html> antes da
+     primeira pintura (layout.tsx), então quem abre o app no ônibus nunca vê o
+     valor piscar. */
   html[data-privacy='on'] [data-money] {
     color: transparent !important;
     background-color: var(--muted);
-    border-radius: 0.375rem;
+    text-decoration-color: transparent !important;
     user-select: none;
   }
 
@@ -271,10 +215,6 @@
      gráfico continuava dizendo a ordem de grandeza do saldo. */
   html[data-privacy='on'] svg [data-money] {
     fill: transparent !important;
-  }
-
-  html[data-privacy='on'] .on-hero [data-money] {
-    background-color: color-mix(in oklch, var(--hero-foreground) 22%, transparent);
   }
 
   /* Quem pediu menos movimento no sistema recebe menos movimento. As
@@ -293,52 +233,97 @@
  *
  * `@utility`, e não uma classe comum em `@layer utilities`: no Tailwind v4 só o
  * que é declarado assim aceita prefixo. Como classe comum,
- * `md:animate-slide-from-right` e `md:bg-hero-gradient` não geravam CSS nenhum,
- * sem aviso, e o painel lateral entrava subindo. */
+ * `md:animate-slide-from-right` não gerava CSS nenhum, sem aviso. */
 
-/* A entrada dos painéis e menus. Curta o bastante para não atrapalhar quem
-   trabalha rápido, longa o bastante para o olho acompanhar de onde veio. */
+/* --------------------------------------------------------------- a palavra */
+
+/* A ação é uma palavra sublinhada. 44px de altura, porque ela se toca. */
+@utility lk {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  text-align: left;
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.28em;
+
+  &:hover {
+    text-decoration-thickness: 2px;
+  }
+}
+
+/* A mesma palavra onde o lugar já diz que ela leva a algum canto: o menu. */
+@utility lk-quiet {
+  text-decoration-line: none;
+
+  &:hover {
+    text-decoration-line: underline;
+  }
+}
+
+/* O marca-texto do livre. O único fundo colorido do app. */
+@utility marker {
+  background: linear-gradient(var(--marker), var(--marker)) 0 62% / 100% 74% no-repeat;
+  color: var(--marker-foreground);
+  padding-inline: 0.14em;
+  margin-inline: -0.04em;
+}
+
+/* Negativo: o marca-texto não preenche, só sublinha. Nada de vermelho. */
+@utility marker-under {
+  background: linear-gradient(var(--marker), var(--marker)) 0 92% / 100% 13% no-repeat;
+  color: inherit;
+}
+
+/* Passou da data. O sublinhado ondulado diz o mesmo que a cor. */
+@utility overdue {
+  text-decoration: underline wavy var(--warning) 1.5px;
+  text-underline-offset: 0.28em;
+}
+
+/* O pontilhado de "toque aqui para abrir ou trocar", num valor ou num trecho. */
+@utility tappable {
+  border-bottom: 2px dotted currentColor;
+}
+
+/* Número dentro de uma frase: sem os vãos que a largura fixa deixa no 1. */
+@utility proportional {
+  font-variant-numeric: lining-nums proportional-nums;
+}
+
+/* -------------------------------------------------------------- o movimento */
+
 @keyframes fina-fade-in {
   from {
     opacity: 0;
   }
-  to {
-    opacity: 1;
-  }
 }
 
-@keyframes fina-slide-up {
+@keyframes fina-open {
   from {
     opacity: 0;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
+    transform: translateY(-6px);
   }
 }
 
 @keyframes fina-slide-from-right {
   from {
-    transform: translateX(100%);
-  }
-  to {
-    transform: none;
+    transform: translateX(2rem);
+    opacity: 0;
   }
 }
 
 @keyframes fina-slide-from-bottom {
   from {
-    transform: translateY(100%);
-  }
-  to {
-    transform: none;
+    transform: translateY(2rem);
+    opacity: 0;
   }
 }
 
-/* O degradê da marca: cabeçalho do Início, marca da lateral. */
-@utility bg-hero-gradient {
-  background-image: linear-gradient(160deg, var(--hero), var(--hero-2));
+@keyframes fina-blink {
+  50% {
+    opacity: 0;
+  }
 }
 
 @utility scrollbar-none {
@@ -353,14 +338,19 @@
   animation: fina-fade-in 0.15s ease-out;
 }
 
-@utility animate-slide-up {
-  animation: fina-slide-up 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+@utility animate-open {
+  animation: fina-open 0.22s ease-out;
 }
 
 @utility animate-slide-from-right {
-  animation: fina-slide-from-right 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: fina-slide-from-right 0.2s ease-out;
 }
 
 @utility animate-slide-from-bottom {
-  animation: fina-slide-from-bottom 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: fina-slide-from-bottom 0.2s ease-out;
+}
+
+/* O cursor da barra de escrever: pisca cinco vezes e descansa. */
+@utility animate-blink {
+  animation: fina-blink 1.1s steps(1) 5;
 }

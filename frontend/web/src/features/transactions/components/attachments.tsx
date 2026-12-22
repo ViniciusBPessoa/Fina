@@ -14,7 +14,6 @@
  */
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Paperclip, Trash2 } from 'lucide-react';
 import type { AttachmentListResponse } from '@fina/contracts';
 import { API_BASE, ApiError, api } from '@/lib/api-client';
 import { useState } from 'react';
@@ -79,25 +78,22 @@ export function Attachments({ wsId, transactionId, canEdit }: Props) {
 
   return (
     <fieldset className="space-y-2">
-      <legend className="flex items-center gap-1.5 text-sm font-medium">
-        <Paperclip className="size-4" aria-hidden />
-        Comprovantes
-      </legend>
+      <legend className="text-muted-foreground text-sm">Comprovantes</legend>
 
       {error && <Alert tone="error">{error}</Alert>}
 
       {attachments.length > 0 && (
-        <ul className="space-y-1 text-sm">
+        <ul className="space-y-1">
           {attachments.map((attachment) => (
             <li key={attachment.id} className="flex items-center justify-between gap-3">
               <a
                 href={`${API_BASE}/workspaces/${wsId}/attachments/${attachment.id}`}
-                className="text-primary min-w-0 truncate hover:underline"
+                className="lk min-w-0"
                 download={attachment.fileName}
               >
                 {attachment.fileName}
               </a>
-              <span className="flex shrink-0 items-center gap-2">
+              <span className="flex shrink-0 items-center gap-4">
                 <span className="text-muted-foreground text-xs">
                   {formatBytes(attachment.sizeBytes)}
                 </span>
@@ -106,9 +102,9 @@ export function Attachments({ wsId, transactionId, canEdit }: Props) {
                     type="button"
                     aria-label={`Remover ${attachment.fileName}`}
                     onClick={() => remove.mutate(attachment.id)}
-                    className="text-muted-foreground hover:text-expense"
+                    className="lk text-danger text-sm"
                   >
-                    <Trash2 className="size-4" aria-hidden />
+                    Remover
                   </button>
                 )}
               </span>
@@ -124,9 +120,9 @@ export function Attachments({ wsId, transactionId, canEdit }: Props) {
             accept="image/jpeg,image/png,image/webp,image/heic,application/pdf"
             onChange={(e) => void onFile(e.target.files?.[0] ?? null)}
             aria-label="Anexar comprovante"
-            className="border-border bg-card w-full rounded-md border px-3 py-2 text-sm"
+            className="min-h-[44px] w-full text-sm"
           />
-          <p className="text-muted-foreground text-xs">
+          <p className="text-muted-foreground text-sm">
             Foto do cupom ou PDF da nota, até 10 MB. {upload.isPending && 'Enviando…'}
           </p>
         </>

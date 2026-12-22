@@ -12,18 +12,17 @@
  */
 
 import { useState } from 'react';
-import { Pencil, Plus, Tag as TagIcon, Trash2 } from 'lucide-react';
 import type { Category, CategoryNature, CategoryType, Tag } from '@fina/contracts';
 import { useWorkspace } from '@/providers/workspace-provider';
 import { ApiError } from '@/lib/api-client';
-import { NATURE_LABEL } from '@/lib/format';
+import { NATURE_LABEL, plural } from '@/lib/format';
 import { Alert } from '@/components/ui/alert';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { ConfirmDialog, Dialog } from '@/components/ui/dialog';
 import { LoadError } from '@/components/ui/load-error';
 import { PageHeader } from '@/components/ui/page-header';
+import { SkeletonRows } from '@/components/ui/skeleton';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { Sheet } from '@/components/ui/sheet';
@@ -53,19 +52,19 @@ export default function CategoriesPage() {
     setError(err instanceof ApiError ? err.message : 'Algo deu errado.');
 
   return (
-    <div className="space-y-6">
+    <div className="mx-auto max-w-[62rem] space-y-10">
       <PageHeader title="Categorias" description="Como os seus lançamentos são classificados." />
 
       {error && <Alert tone="error">{error}</Alert>}
       <LoadError queries={[tree]} what="as categorias" />
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid gap-x-16 gap-y-12 lg:grid-cols-2">
         {(['EXPENSE', 'INCOME'] as const).map((type) => (
           <Card key={type} className="min-w-0 space-y-3">
             <div className="flex items-start justify-between gap-2">
               <div>
                 <CardTitle>{type === 'EXPENSE' ? 'Despesas' : 'Receitas'}</CardTitle>
-                <CardDescription className="mt-0.5 text-xs">
+                <CardDescription className="mt-1">
                   {type === 'EXPENSE'
                     ? 'A natureza e a essencialidade alimentam o relatório de gastos fixos e supérfluos.'
                     : 'De onde o dinheiro vem.'}
@@ -77,17 +76,16 @@ export default function CategoriesPage() {
                   size="sm"
                   onClick={() => setEditing({ category: null, type })}
                 >
-                  <Plus className="size-4" />
                   Nova
                 </Button>
               )}
             </div>
 
-            {tree.isPending && <p className="text-muted-foreground text-sm">Carregando…</p>}
+            {tree.isPending && <SkeletonRows rows={6} />}
 
-            <ul className="divide-border divide-y">
+            <ul>
               {(type === 'EXPENSE' ? tree.data?.expense : tree.data?.income)?.map((parent) => (
-                <li key={parent.id} className="py-2">
+                <li key={parent.id} className="py-1">
                   <CategoryRow
                     category={parent}
                     canEdit={ws.canEdit}
@@ -96,9 +94,9 @@ export default function CategoriesPage() {
                   />
 
                   {parent.children.length > 0 && (
-                    <ul className="border-border mt-1 ml-4 border-l pl-3">
+                    <ul className="pl-6">
                       {parent.children.map((child) => (
-                        <li key={child.id} className="py-1">
+                        <li key={child.id}>
                           <CategoryRow
                             category={child}
                             canEdit={ws.canEdit}
@@ -151,38 +149,47 @@ function CategoryRow({
   onEdit: () => void;
   onDelete: () => void;
 }) {
-  return (
-    <div className="group flex items-center justify-between gap-2">
-      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-        <span className="flex min-w-0 items-center gap-2">
-          <span
-            className="size-2.5 shrink-0 rounded-full"
-            style={{ background: category.color ?? 'var(--color-muted-foreground)' }}
-          />
-          <span className="min-w-0 text-sm break-words">{category.name}</span>
-        </span>
+  const notes = [
+    category.nature && NATURE_LABEL[category.nature],
+    category.essential && 'essencial',
+    category.isSystem && 'do sistema',
+  ].filter((note): note is string => Boolean(note));
 
-        {category.nature && <Badge tone="muted">{NATURE_LABEL[category.nature]}</Badge>}
-        {category.essential && <Badge tone="muted">essencial</Badge>}
-        {category.isSystem && <Badge tone="muted">sistema</Badge>}
-      </div>
+  return (
+    <div className="flex items-baseline justify-between gap-x-6">
+      <span className="flex min-w-0 items-baseline gap-3">
+        {/* A cor é escolha da pessoa: quem não escolheu não ganha um quadrado
+            cinza igual ao de todas as outras. */}
+        {category.color && (
+          <span aria-hidden className="size-3 shrink-0" style={{ background: category.color }} />
+        )}
+        <span className="min-w-0 break-words">
+          {category.name}{' '}
+          {notes.length > 0 && (
+            <span className="text-muted-foreground text-sm">{notes.join(', ').toLowerCase()}</span>
+          )}
+        </span>
+      </span>
 
       {canEdit && !category.isSystem && (
-        // Só some onde existe ponteiro para trazer de volta. No toque não há
-        // hover: os botões ficavam invisíveis para sempre.
-        <div className="pointer-fine:opacity-0 flex shrink-0 gap-1 transition group-hover:opacity-100 focus-within:opacity-100">
-          <Button variant="ghost" size="sm" onClick={onEdit} aria-label={`Editar ${category.name}`}>
-            <Pencil className="size-3.5" />
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
+        <span className="flex shrink-0 gap-x-5 text-sm">
+          <button
+            type="button"
+            className="lk text-muted-foreground hover:text-foreground"
+            onClick={onEdit}
+            aria-label={`Editar ${category.name}`}
+          >
+            Editar
+          </button>
+          <button
+            type="button"
+            className="lk text-muted-foreground hover:text-danger"
             onClick={onDelete}
             aria-label={`Apagar ${category.name}`}
           >
-            <Trash2 className="size-3.5" />
-          </Button>
-        </div>
+            Apagar
+          </button>
+        </span>
       )}
     </div>
   );
@@ -245,7 +252,7 @@ function CategorySheet({
       title={category ? 'Editar categoria' : 'Nova categoria'}
       description={type === 'EXPENSE' ? 'Despesa' : 'Receita'}
       footer={
-        <div className="flex justify-end gap-2">
+        <div className="flex items-center justify-end gap-3">
           <Button variant="outline" type="button" onClick={onClose}>
             Cancelar
           </Button>
@@ -255,7 +262,7 @@ function CategorySheet({
         </div>
       }
     >
-      <form id="category-form" onSubmit={onSubmit} className="space-y-4" noValidate>
+      <form id="category-form" onSubmit={onSubmit} className="space-y-6" noValidate>
         {error && <Alert tone="error">{error}</Alert>}
 
         <Input label="Nome" value={name} onChange={(e) => setName(e.target.value)} />
@@ -285,21 +292,21 @@ function CategorySheet({
               value={nature}
               onChange={(e) => setNature(e.target.value as CategoryNature)}
             >
-              <option value="FIXED">Fixa — mesmo valor todo mês</option>
-              <option value="VARIABLE">Variável — muda de mês para mês</option>
-              <option value="OCCASIONAL">Eventual — não acontece todo mês</option>
+              <option value="FIXED">Fixa: mesmo valor todo mês</option>
+              <option value="VARIABLE">Variável: muda de mês para mês</option>
+              <option value="OCCASIONAL">Eventual: não acontece todo mês</option>
             </Select>
 
-            <label className="flex items-start gap-2 text-sm">
+            <label className="flex cursor-pointer items-start gap-3">
               <input
                 type="checkbox"
-                className="mt-0.5"
+                className="mt-1 shrink-0"
                 checked={essential}
                 onChange={(e) => setEssential(e.target.checked)}
               />
               <span>
                 É um gasto essencial
-                <span className="text-muted-foreground block text-xs">
+                <span className="text-muted-foreground block text-sm">
                   O que você não conseguiria cortar em um mês apertado.
                 </span>
               </span>
@@ -312,8 +319,8 @@ function CategorySheet({
           </>
         )}
 
-        <div className="space-y-1.5">
-          <label htmlFor="category-color" className="text-sm font-medium">
+        <div>
+          <label htmlFor="category-color" className="text-muted-foreground block text-sm">
             Cor
           </label>
           <input
@@ -321,7 +328,7 @@ function CategorySheet({
             type="color"
             value={color}
             onChange={(e) => setColor(e.target.value)}
-            className="border-input bg-card h-10 w-20 cursor-pointer rounded-md border"
+            className="bg-background mt-1 h-[44px] w-24 cursor-pointer"
           />
         </div>
       </form>
@@ -427,17 +434,17 @@ function TagsCard({ onError }: { onError: (err: unknown) => void }) {
   const [deleting, setDeleting] = useState<Tag | null>(null);
 
   return (
-    <Card className="space-y-4">
+    <Card className="max-w-[28rem] space-y-4">
       <div>
         <CardTitle>Etiquetas</CardTitle>
-        <CardDescription className="mt-0.5 text-xs">
+        <CardDescription className="mt-1">
           Para cortes que não cabem na categoria: uma viagem, uma reforma, um projeto.
         </CardDescription>
       </div>
 
       {ws.canEdit && (
         <form
-          className="flex gap-2"
+          className="flex items-end gap-4"
           onSubmit={async (event) => {
             event.preventDefault();
             if (!name.trim()) return;
@@ -453,11 +460,10 @@ function TagsCard({ onError }: { onError: (err: unknown) => void }) {
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="viagem Bahia"
-            className="max-w-xs"
+            className="flex-1"
             aria-label="Nome da etiqueta"
           />
           <Button type="submit" variant="outline" disabled={!name.trim() || create.isPending}>
-            <Plus className="size-4" />
             Criar
           </Button>
         </form>
@@ -465,38 +471,37 @@ function TagsCard({ onError }: { onError: (err: unknown) => void }) {
 
       <LoadError queries={[tags]} what="as etiquetas" />
 
-      {tags.data?.length === 0 && (
-        <p className="text-muted-foreground text-sm">Nenhuma etiqueta ainda.</p>
-      )}
+      {tags.data?.length === 0 && <p className="text-muted-foreground">Nenhuma etiqueta ainda.</p>}
 
-      <ul className="flex flex-wrap gap-2">
+      <ul>
         {tags.data?.map((tag) => (
-          <li key={tag.id}>
-            <Badge className="gap-2">
-              <TagIcon className="size-3" />
-              {tag.name}
-              <span className="text-muted-foreground">{tag.usageCount}</span>
-              {ws.canEdit && (
-                <>
-                  <button
-                    type="button"
-                    className="hover:text-foreground text-muted-foreground"
-                    onClick={() => setEditing(tag)}
-                    aria-label={`Renomear ${tag.name}`}
-                  >
-                    <Pencil className="size-3" />
-                  </button>
-                  <button
-                    type="button"
-                    className="hover:text-expense text-muted-foreground"
-                    onClick={() => setDeleting(tag)}
-                    aria-label={`Apagar ${tag.name}`}
-                  >
-                    <Trash2 className="size-3" />
-                  </button>
-                </>
-              )}
-            </Badge>
+          <li key={tag.id} className="flex items-baseline justify-between gap-x-6">
+            <span className="min-w-0 break-words">
+              {tag.name}{' '}
+              <span className="text-muted-foreground text-sm">
+                {plural(tag.usageCount, 'lançamento', 'lançamentos')}
+              </span>
+            </span>
+            {ws.canEdit && (
+              <span className="flex shrink-0 gap-x-5 text-sm">
+                <button
+                  type="button"
+                  className="lk"
+                  onClick={() => setEditing(tag)}
+                  aria-label={`Renomear ${tag.name}`}
+                >
+                  Renomear
+                </button>
+                <button
+                  type="button"
+                  className="lk text-danger"
+                  onClick={() => setDeleting(tag)}
+                  aria-label={`Apagar ${tag.name}`}
+                >
+                  Apagar
+                </button>
+              </span>
+            )}
           </li>
         ))}
       </ul>

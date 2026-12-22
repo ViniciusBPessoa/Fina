@@ -13,17 +13,20 @@
  * não tem como mostrar sinal: a queda de R$ 400 e a alta de R$ 400 sairiam
  * idênticas, quando são notícias opostas.
  *
+ * Nenhuma cor aqui: gastar mais não é dinheiro que sai mais colorido. A alta é
+ * barra cheia para a direita e a queda é barra vazada para a esquerda, e as duas
+ * se distinguem também numa folha impressa.
+ *
  * O percentual aparece SÓ quando existe base para ele. Categoria nova mostra
  * "nova" e categoria que parou mostra "parou" — ver `percent: null` em
  * `computeVariations` para o motivo de não inventar número aqui.
  */
 
-import { ArrowDownRight, ArrowUpRight, Minus } from 'lucide-react';
 import type { CategoryVariationDto, VariationKind } from '@fina/contracts';
-import { formatDayMonth } from '@/lib/format';
+import { formatDayMonth, signedPercent } from '@/lib/format';
 import { cn } from '@/lib/utils';
-
 import { Money } from '@/components/ui/money';
+
 const KIND_LABEL: Record<VariationKind, string> = {
   NEW: 'nova',
   GONE: 'parou',
@@ -44,70 +47,57 @@ export function VariationList({
   const scale = Math.max(1, ...categories.map((c) => Math.abs(c.deltaCents)));
 
   return (
-    <ul className="divide-border divide-y">
+    <ul className="space-y-7">
       {categories.map((category) => {
         const up = category.deltaCents > 0;
         const width = (Math.abs(category.deltaCents) / scale) * 50;
-        const Icon = category.deltaCents === 0 ? Minus : up ? ArrowUpRight : ArrowDownRight;
 
         return (
-          <li key={category.categoryId} className="py-3">
-            <div className="flex items-baseline justify-between gap-3">
-              <span className="flex min-w-0 items-center gap-2">
-                {category.color && (
-                  <span
-                    aria-hidden
-                    className="size-2.5 shrink-0 rounded-full"
-                    style={{ backgroundColor: category.color }}
-                  />
-                )}
-                <span className="truncate text-sm font-medium">{category.categoryName}</span>
-              </span>
-
-              <span
-                className={cn(
-                  'flex shrink-0 items-center gap-1 text-sm font-bold tabular-nums',
-                  up ? 'text-expense' : 'text-income',
-                )}
-              >
-                <Icon className="size-3.5" aria-hidden />
-                {up ? '+' : '−'}
-                <Money cents={Math.abs(category.deltaCents)} currency={currency} />
+          <li key={category.categoryId}>
+            <div className="flex items-baseline justify-between gap-6">
+              <span className="min-w-0 text-[1.1rem]">{category.categoryName}</span>
+              <span className="shrink-0">
+                <Money
+                  cents={Math.abs(category.deltaCents)}
+                  currency={currency}
+                  className="font-bold"
+                />{' '}
+                a {up ? 'mais' : 'menos'}
               </span>
             </div>
 
-            {/* A barra bidirecional. O eixo no meio é o "não mudou nada". */}
-            <div className="relative mt-2 h-1.5" aria-hidden>
-              <div className="bg-muted absolute inset-0 rounded-full" />
-              <div className="bg-border absolute top-0 bottom-0 left-1/2 w-px" />
+            {/* A barra sai do centro. O eixo no meio é o "não mudou nada". */}
+            <div className="relative mt-2 h-3.5" aria-hidden>
+              <div className="bg-muted-foreground absolute -top-1 -bottom-1 left-1/2 w-px" />
               <div
                 className={cn(
-                  'absolute top-0 bottom-0 rounded-full',
-                  up ? 'bg-expense-vivid left-1/2' : 'bg-income-vivid right-1/2',
+                  'absolute top-0 bottom-0',
+                  up ? 'bg-foreground left-1/2' : 'border-foreground right-1/2 border-2',
                 )}
                 style={{ width: `${width}%` }}
               />
             </div>
 
-            <p className="text-muted-foreground mt-1.5 text-xs">
-              <Money cents={category.baselineCents} currency={currency} /> →{' '}
+            <p className="text-muted-foreground mt-2 text-sm">
+              Era <Money cents={category.baselineCents} currency={currency} />, foi{' '}
               <Money cents={category.currentCents} currency={currency} />
-              {' · '}
+              {', '}
               {category.percent === null
                 ? KIND_LABEL[category.kind]
-                : `${category.percent > 0 ? '+' : ''}${category.percent}%`}
+                : signedPercent(category.percent)}
+              .
             </p>
 
             {/* Os lançamentos que explicam a mudança. Sem eles a linha é um
                 número; com eles é uma resposta. */}
             {category.drivers.length > 0 && (
-              <ul className="text-muted-foreground mt-1.5 space-y-0.5 text-xs">
+              <ul className="text-muted-foreground mt-1 text-sm">
                 {category.drivers.map((driver) => (
-                  <li key={driver.id} className="flex justify-between gap-3">
+                  <li key={driver.id} className="flex justify-between gap-6">
                     <span className="truncate">
-                      {formatDayMonth(driver.date)} · {driver.description}
+                      {formatDayMonth(driver.date)}, {driver.description}
                     </span>
-                    <span className="shrink-0 tabular-nums">
+                    <span className="shrink-0">
                       <Money cents={driver.amountCents} currency={currency} />
                     </span>
                   </li>

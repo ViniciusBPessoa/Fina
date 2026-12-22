@@ -25,7 +25,7 @@ export default function WorkspaceLayout({ children }: { children: React.ReactNod
     if (!isPending && workspaces && !current) router.replace('/');
   }, [isPending, workspaces, current, router]);
 
-  if (isPending) return <div className="text-muted-foreground text-sm">Carregando espaço…</div>;
+  if (isPending) return <div className="text-muted-foreground">Carregando espaço…</div>;
   if (!workspaces) return <LoadError queries={[query]} what="o seu espaço" />;
   if (!current) return null;
 

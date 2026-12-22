@@ -14,9 +14,7 @@
  */
 
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
-import { AlertTriangle, ArrowLeft, CalendarCheck, Copy } from 'lucide-react';
 import type { ImportRowDto } from '@fina/contracts';
 import { useWorkspace } from '@/providers/workspace-provider';
 import { useCategories } from '@/features/categories/api';
@@ -24,6 +22,7 @@ import { useCommitImport, useImport, useUpdateImportRows } from '@/features/impo
 import { IMPORT_STATUS_LABEL, IMPORT_STATUS_TONE } from '@/features/imports/labels';
 import { ApiError } from '@/lib/api-client';
 import { Alert } from '@/components/ui/alert';
+import { BackLink } from '@/components/ui/back-link';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
@@ -31,6 +30,8 @@ import { formatDayMonth, plural } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
 import { LoadError } from '@/components/ui/load-error';
+import { PageHeader } from '@/components/ui/page-header';
+import { Select } from '@/components/ui/select';
 import { Money } from '@/components/ui/money';
 /** O que a pessoa mudou na grade e ainda não gravou. */
 interface Draft {
@@ -111,27 +112,25 @@ export default function ImportReviewPage() {
   const working = status === 'QUEUED' || status === 'PARSING';
 
   return (
-    <div className="space-y-6">
-      <header>
-        <Link
-          href={`/w/${ws.workspaceId}/importar`}
-          className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-sm"
-        >
-          <ArrowLeft className="size-4" aria-hidden />
-          Importações
-        </Link>
-        <div className="mt-1 flex flex-wrap items-center gap-3">
-          <h1 className="text-[1.375rem] leading-8 font-semibold tracking-tight">
-            {batch.data?.fileName ?? 'Importação'}
-          </h1>
-          {status && <Badge tone={IMPORT_STATUS_TONE[status]}>{IMPORT_STATUS_LABEL[status]}</Badge>}
-        </div>
-        {batch.data && (
-          <p className="text-muted-foreground mt-1 text-sm">
-            Para a conta {batch.data.accountName}.
-          </p>
-        )}
-      </header>
+    <div className="mx-auto max-w-[58rem] space-y-8">
+      <div>
+        <BackLink href={`/w/${ws.workspaceId}/importar`} label="Importar" />
+        <PageHeader
+          title={batch.data?.fileName ?? 'Importação'}
+          description={
+            batch.data && (
+              <>
+                Para a conta {batch.data.accountName}.{' '}
+                {status && (
+                  <Badge tone={IMPORT_STATUS_TONE[status]} className="text-base">
+                    {IMPORT_STATUS_LABEL[status]}
+                  </Badge>
+                )}
+              </>
+            )
+          }
+        />
+      </div>
 
       <LoadError queries={[batch, categories]} what="esta importação" />
 
@@ -149,7 +148,7 @@ export default function ImportReviewPage() {
 
       {status === 'COMMITTED' && (
         <Alert tone="success">
-          Esta importação já foi confirmada — os lançamentos estão no extrato.
+          Esta importação já foi confirmada: os lançamentos estão no extrato.
         </Alert>
       )}
 
@@ -173,7 +172,7 @@ export default function ImportReviewPage() {
               <div>
                 <CardTitle>Confira antes de gravar</CardTitle>
                 <CardDescription className="mt-1">
-                  {plural(batch.data.rowsTotal, 'lançamento lido', 'lançamentos lidos')} ·{' '}
+                  {plural(batch.data.rowsTotal, 'lançamento lido', 'lançamentos lidos')}:{' '}
                   {batch.data.rowsDuplicated > 0
                     ? `${batch.data.rowsDuplicated} já parecem estar no extrato`
                     : 'nenhum parece repetido'}
@@ -181,11 +180,11 @@ export default function ImportReviewPage() {
                 </CardDescription>
               </div>
 
-              <div className="flex items-center gap-2">
-                <Button size="sm" variant="ghost" onClick={() => setAll(true)}>
+              <div className="flex items-center gap-4">
+                <Button size="sm" variant="outline" onClick={() => setAll(true)}>
                   Marcar todos
                 </Button>
-                <Button size="sm" variant="ghost" onClick={() => setAll(false)}>
+                <Button size="sm" variant="outline" onClick={() => setAll(false)}>
                   Desmarcar todos
                 </Button>
               </div>
@@ -198,7 +197,7 @@ export default function ImportReviewPage() {
             )}
 
             {ws.canEdit && (
-              <div className="mt-4 flex items-center gap-3">
+              <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2">
                 <Button
                   onClick={() => void confirm()}
                   disabled={selectedCount === 0 || commit.isPending || saveRows.isPending}
@@ -207,90 +206,72 @@ export default function ImportReviewPage() {
                     ? 'Gravando…'
                     : `Confirmar ${plural(selectedCount, 'lançamento', 'lançamentos')}`}
                 </Button>
-                <span className="text-muted-foreground text-xs">
+                <span className="text-muted-foreground text-sm">
                   Tudo de uma vez: ou grava os {selectedCount}, ou nenhum.
                 </span>
               </div>
             )}
           </Card>
 
-          <Card flush>
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[52rem] text-sm">
-                <thead className="border-border text-muted-foreground border-b text-left">
-                  <tr>
-                    <th className="w-10 px-4 py-3" />
-                    <th className="px-4 py-3 font-medium">Data</th>
-                    <th className="px-4 py-3 font-medium">Descrição</th>
-                    <th className="px-4 py-3 font-medium">Categoria</th>
-                    <th className="px-4 py-3 text-right font-medium">Valor</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map((row) => {
-                    const value = valueOf(row);
-                    return (
-                      <tr
-                        key={row.id}
-                        className={cn(
-                          'border-border border-b last:border-0',
-                          !value.selected && 'opacity-50',
-                        )}
-                      >
-                        <td className="px-4 py-2.5">
-                          <input
-                            type="checkbox"
-                            checked={value.selected}
-                            onChange={(e) => patch(row.id, { selected: e.target.checked })}
-                            aria-label={`Importar ${row.description}`}
-                            className="size-4"
-                          />
-                        </td>
-                        <td className="px-4 py-2.5 whitespace-nowrap tabular-nums">
-                          {formatDayMonth(row.date)}
-                        </td>
-                        <td className="px-4 py-2.5">
-                          <span className="block truncate">{row.description}</span>
-                          <RowFlags
-                            row={row}
-                            plannedAccepted={value.plannedItemId !== null}
-                            onRefusePlanned={() => patch(row.id, { plannedItemId: null })}
-                          />
-                        </td>
-                        <td className="px-4 py-2.5">
-                          <select
-                            value={value.categoryId ?? ''}
-                            onChange={(e) => patch(row.id, { categoryId: e.target.value || null })}
-                            aria-label={`Categoria de ${row.description}`}
-                            className="border-border bg-card w-full rounded-md border px-2 py-1 text-sm"
-                          >
-                            <option value="">Sem categoria</option>
-                            {(categories.data ?? [])
-                              .filter((c) => c.type === row.type)
-                              .map((category) => (
-                                <option key={category.id} value={category.id}>
-                                  {category.parentId ? '— ' : ''}
-                                  {category.name}
-                                </option>
-                              ))}
-                          </select>
-                        </td>
-                        <td
-                          className={cn(
-                            'px-4 py-2.5 text-right whitespace-nowrap tabular-nums',
-                            row.type === 'INCOME' ? 'text-income' : 'text-expense',
-                          )}
-                        >
-                          {row.type === 'INCOME' ? '+ ' : '− '}
-                          <Money cents={row.amountCents} />
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          </Card>
+          {/* Lista, e não tabela: em 390px a tabela de cinco colunas rolava de
+              lado, e a caixa de marcar ficava longe do valor que ela marca. */}
+          <ul className="space-y-4">
+            {rows.map((row) => {
+              const value = valueOf(row);
+              return (
+                <li
+                  key={row.id}
+                  className="grid grid-cols-[44px_minmax(0,1fr)] md:grid-cols-[44px_minmax(0,1fr)_16rem] md:gap-x-8"
+                >
+                  <label className="grid size-[44px] cursor-pointer place-items-start pt-1.5">
+                    <input
+                      type="checkbox"
+                      checked={value.selected}
+                      onChange={(e) => patch(row.id, { selected: e.target.checked })}
+                      aria-label={`Importar ${row.description}`}
+                    />
+                  </label>
+                  <div className="min-w-0">
+                    <div
+                      className={cn(
+                        'flex items-baseline justify-between gap-5',
+                        value.selected ? 'font-bold' : 'text-muted-foreground',
+                      )}
+                    >
+                      <span className="min-w-0 break-words">{row.description}</span>
+                      <Money
+                        cents={row.amountCents}
+                        signed={row.type}
+                        className={cn('shrink-0', !value.selected && 'text-muted-foreground')}
+                      />
+                    </div>
+                    <p className="text-muted-foreground text-sm">{formatDayMonth(row.date)}</p>
+                    <RowFlags
+                      row={row}
+                      plannedAccepted={value.plannedItemId !== null}
+                      onRefusePlanned={() => patch(row.id, { plannedItemId: null })}
+                    />
+                  </div>
+                  <Select
+                    value={value.categoryId ?? ''}
+                    onChange={(e) => patch(row.id, { categoryId: e.target.value || null })}
+                    aria-label={`Categoria de ${row.description}`}
+                    className="col-start-2 md:col-start-3"
+                  >
+                    <option value="">Sem categoria</option>
+                    {(categories.data ?? [])
+                      .filter((c) => c.type === row.type)
+                      .map((category) => (
+                        <option key={category.id} value={category.id}>
+                          {category.parentId ? '— ' : ''}
+                          {category.name}
+                        </option>
+                      ))}
+                  </Select>
+                </li>
+              );
+            })}
+          </ul>
         </>
       )}
     </div>
@@ -314,29 +295,20 @@ function RowFlags({
   if (!row.duplicateOf && !row.wasDeletedBefore && !row.suggestedPlannedItemId) return null;
 
   return (
-    <span className="mt-1 flex flex-wrap items-center gap-2 text-xs">
+    <div className="text-sm">
       {row.duplicateOf && (
-        <span className="text-warning inline-flex items-center gap-1">
-          <Copy className="size-3" aria-hidden />
-          Parece já estar no extrato — desmarquei por via das dúvidas
-        </span>
+        <p className="text-warning">Parece já estar no extrato. Desmarquei por via das dúvidas.</p>
       )}
-      {row.wasDeletedBefore && (
-        <span className="text-muted-foreground inline-flex items-center gap-1">
-          <AlertTriangle className="size-3" aria-hidden />
-          Você já apagou um lançamento igual a este
-        </span>
-      )}
+      {row.wasDeletedBefore && <p>Você já apagou um lançamento igual a este.</p>}
       {row.suggestedPlannedItemId && plannedAccepted && (
-        <span className="text-income inline-flex items-center gap-1">
-          <CalendarCheck className="size-3" aria-hidden />
-          Confirma &ldquo;{row.suggestedPlannedItemName}&rdquo;
-          <button type="button" onClick={onRefusePlanned} className="underline">
-            não é
+        <p>
+          Confirma o previsto “{row.suggestedPlannedItemName}”.{' '}
+          <button type="button" onClick={onRefusePlanned} className="lk">
+            Não é
           </button>
-        </span>
+        </p>
       )}
-    </span>
+    </div>
   );
 }
 
@@ -352,15 +324,15 @@ function ProgressCard() {
     <Card>
       <CardTitle>Lendo o arquivo</CardTitle>
       <CardDescription className="mt-1">
-        Isto acontece no servidor — pode fechar a aba e voltar depois.
+        Isto acontece no servidor: pode fechar a aba e voltar depois.
       </CardDescription>
 
       <div
-        className="bg-muted mt-4 h-2 w-full overflow-hidden rounded-full"
+        className="bg-muted mt-4 h-2.5 w-full overflow-hidden"
         role="progressbar"
         aria-label="Progresso da leitura do arquivo"
       >
-        <div className="bg-primary h-full w-1/3 animate-pulse rounded-full" />
+        <div className="bg-primary h-full w-1/3 animate-pulse" />
       </div>
     </Card>
   );

@@ -15,13 +15,11 @@ export const IMPORT_STATUS_LABEL: Record<ImportStatus, string> = {
   FAILED: 'Falhou',
 };
 
-export const IMPORT_STATUS_TONE: Record<
-  ImportStatus,
-  'neutral' | 'income' | 'expense' | 'warning' | 'muted'
-> = {
-  QUEUED: 'muted',
-  PARSING: 'muted',
-  REVIEW: 'warning',
-  COMMITTED: 'income',
-  FAILED: 'expense',
-};
+export const IMPORT_STATUS_TONE: Record<ImportStatus, 'neutral' | 'strong' | 'danger' | 'warning'> =
+  {
+    QUEUED: 'neutral',
+    PARSING: 'neutral',
+    REVIEW: 'warning',
+    COMMITTED: 'strong',
+    FAILED: 'danger',
+  };

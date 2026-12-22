@@ -21,11 +21,12 @@ import type {
 } from '@fina/contracts';
 import { today } from '@fina/utils';
 import { ApiError } from '@/lib/api-client';
-import { cn } from '@/lib/utils';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { MoneyInput } from '@/components/ui/money-input';
+import { Money } from '@/components/ui/money';
+import { Segmented } from '@/components/ui/segmented';
 import { Select } from '@/components/ui/select';
 import { Sheet } from '@/components/ui/sheet';
 import { Textarea } from '@/components/ui/textarea';
@@ -33,7 +34,6 @@ import { useCreateInstallments } from '@/features/credit-cards/api';
 import { useCreateTransaction, useUpdateTransaction } from '../api';
 import { Attachments } from './attachments';
 
-import { Money } from '@/components/ui/money';
 const TYPES: Array<{ value: TransactionType; label: string }> = [
   { value: 'EXPENSE', label: 'Despesa' },
   { value: 'INCOME', label: 'Receita' },
@@ -56,7 +56,10 @@ interface TransactionSheetProps {
    */
   draft?: Partial<
     Pick<Transaction, 'type' | 'date' | 'amountCents' | 'description' | 'accountId' | 'categoryId'>
-  >;
+  > & {
+    /** Quantas parcelas a frase pediu. */
+    installments?: number;
+  };
 }
 
 export function TransactionSheet({
@@ -92,7 +95,7 @@ export function TransactionSheet({
   const [toAccountId, setToAccountId] = useState(transaction?.toAccountId ?? '');
   const [categoryId, setCategoryId] = useState(transaction?.categoryId ?? draft?.categoryId ?? '');
   const [tagIds, setTagIds] = useState<string[]>(transaction?.tags.map((t) => t.id) ?? []);
-  const [installmentCount, setInstallmentCount] = useState(1);
+  const [installmentCount, setInstallmentCount] = useState(draft?.installments ?? 1);
 
   const active = accounts.filter((a) => !a.archivedAt);
   /**
@@ -173,7 +176,7 @@ export function TransactionSheet({
       title={editing ? 'Editar lançamento' : 'Novo lançamento'}
       description={editing ? transaction.description : undefined}
       footer={
-        <div className="flex justify-end gap-2">
+        <div className="flex items-center justify-end gap-3">
           <Button variant="outline" type="button" onClick={onClose}>
             Cancelar
           </Button>
@@ -183,36 +186,10 @@ export function TransactionSheet({
         </div>
       }
     >
-      <form id="transaction-form" onSubmit={onSubmit} className="space-y-4" noValidate>
+      <form id="transaction-form" onSubmit={onSubmit} className="space-y-6" noValidate>
         {error && <Alert tone="error">{error}</Alert>}
 
-        <div
-          className="border-border grid grid-cols-3 gap-1 rounded-md border p-1"
-          role="radiogroup"
-          aria-label="Tipo do lançamento"
-        >
-          {TYPES.map((option) => (
-            <button
-              key={option.value}
-              type="button"
-              role="radio"
-              aria-checked={type === option.value}
-              onClick={() => setType(option.value)}
-              className={cn(
-                'rounded px-2 py-1.5 text-sm transition',
-                type === option.value
-                  ? option.value === 'INCOME'
-                    ? 'bg-income-soft text-income font-semibold'
-                    : option.value === 'EXPENSE'
-                      ? 'bg-expense-soft text-expense font-semibold'
-                      : 'bg-accent font-medium'
-                  : 'text-muted-foreground hover:bg-accent',
-              )}
-            >
-              {option.label}
-            </button>
-          ))}
-        </div>
+        <Segmented label="Tipo do lançamento" options={TYPES} value={type} onChange={setType} />
 
         <MoneyInput
           label="Valor"
@@ -220,7 +197,7 @@ export function TransactionSheet({
           onValueChange={setAmountCents}
           error={
             amountCents !== null && amountCents <= 0
-              ? 'O valor precisa ser maior que zero — quem dá a direção é o tipo acima'
+              ? 'O valor precisa ser maior que zero: quem dá a direção é o tipo acima'
               : undefined
           }
           autoFocus
@@ -250,25 +227,21 @@ export function TransactionSheet({
         </Select>
 
         {canSplit && (
-          <div className="space-y-1.5">
-            <label className="text-sm font-medium" htmlFor="installment-count">
-              Parcelar em
-            </label>
-            <select
-              id="installment-count"
+          <div>
+            <Select
+              label="Parcelar em"
               value={installmentCount}
               onChange={(e) => setInstallmentCount(Number(e.target.value))}
-              className="border-border bg-card h-10 w-full rounded-md border px-3 text-sm"
             >
               <option value={1}>À vista</option>
               {Array.from({ length: 23 }, (_, i) => i + 2).map((n) => (
                 <option key={n} value={n}>
-                  {n}×
+                  {n} vezes
                 </option>
               ))}
-            </select>
+            </Select>
             {splitting && amountCents !== null && amountCents > 0 && (
-              <p className="text-muted-foreground text-xs">
+              <p className="text-muted-foreground mt-1 text-sm">
                 {installmentCount}× de <Money cents={Math.floor(amountCents / installmentCount)} />
                 {amountCents % installmentCount !== 0 && (
                   <>
@@ -319,52 +292,35 @@ export function TransactionSheet({
           </Select>
         )}
 
-        <div className="space-y-1.5">
-          <span className="text-sm font-medium">Já caiu na conta?</span>
-          <div className="border-border grid grid-cols-2 gap-1 rounded-md border p-1">
-            {(
-              [
-                { value: 'CLEARED', label: 'Sim, já efetivado' },
-                { value: 'PENDING', label: 'Ainda pendente' },
-              ] as const
-            ).map((option) => (
-              <button
-                key={option.value}
-                type="button"
-                onClick={() => setStatus(option.value)}
-                className={cn(
-                  'rounded px-2 py-1.5 text-sm transition',
-                  status === option.value
-                    ? 'bg-accent font-medium'
-                    : 'text-muted-foreground hover:bg-accent',
-                )}
-              >
-                {option.label}
-              </button>
-            ))}
-          </div>
-          <p className="text-muted-foreground text-xs">
-            Pendente não entra no saldo real — só no projetado.
+        <div>
+          <span className="text-muted-foreground block text-sm">Já caiu na conta?</span>
+          <Segmented
+            label="Já caiu na conta?"
+            options={[
+              { value: 'CLEARED', label: 'Sim, já efetivado' },
+              { value: 'PENDING', label: 'Ainda pendente' },
+            ]}
+            value={status}
+            onChange={setStatus}
+          />
+          <p className="text-muted-foreground mt-1.5 text-sm">
+            Pendente não entra no saldo real, só no projetado.
           </p>
         </div>
 
         {tags.length > 0 && (
-          <fieldset className="space-y-1.5">
-            <legend className="text-sm font-medium">Etiquetas</legend>
-            <div className="flex flex-wrap gap-2">
+          <fieldset>
+            <legend className="text-muted-foreground text-sm">Etiquetas</legend>
+            <div className="flex flex-wrap gap-x-6">
               {tags.map((tag) => {
                 const checked = tagIds.includes(tag.id);
                 return (
                   <label
                     key={tag.id}
-                    className={cn(
-                      'cursor-pointer rounded-full border px-2.5 py-1 text-xs transition',
-                      checked ? 'border-primary bg-accent' : 'border-border text-muted-foreground',
-                    )}
+                    className="flex min-h-[44px] cursor-pointer items-center gap-2.5"
                   >
                     <input
                       type="checkbox"
-                      className="sr-only"
                       checked={checked}
                       onChange={() =>
                         setTagIds((current) =>

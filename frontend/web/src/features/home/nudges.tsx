@@ -1,112 +1,100 @@
 'use client';
 
 import Link from 'next/link';
-import { CalendarCheck, ChevronRight, Repeat, TrendingDown } from 'lucide-react';
+import type { SummaryResponse } from '@fina/contracts';
+import { MarginRow } from '@/components/ui/margin-row';
 import { useMonthClose } from '@/features/reports/api';
 import { useSuggestions } from '@/features/suggestions/api';
 import { addMonthsToKey, currentMonth, formatMonthLong, plural } from '@/lib/format';
-import { cn } from '@/lib/utils';
+
+/** Quantos recados cabem. O que sobra está na tela de cada um. */
+const LIMIT = 4;
 
 /**
- * "Para você" — o que antes morava em telas que ninguém visitava.
+ * "Vale olhar" — o que mora em outras telas e só interessa quando há o que
+ * dizer: o mês que vai ficar negativo, o orçamento no fim, o fecho pendente, a
+ * cobrança que se repete. Sem nada disso, o bloco não existe.
  *
- * As sugestões e o fecho do mês tinham itens próprios no menu, e uma tela que
- * se abre uma vez por mês é uma tela que se esquece. O conteúdo delas agora
- * vem até a pessoa, aqui, e SÓ quando há o que dizer: sem recorrência nova e
- * sem passo pendente, este bloco não ocupa espaço nenhum.
- *
- * Qual mês fechar: nos dez primeiros dias, o anterior (é quando se confere o
- * que acabou); depois, o corrente só se já tiver pendência.
+ * Qual mês fechar: nos dez primeiros dias, o anterior (é quando se confere o que
+ * acabou); depois, o corrente só se já tiver pendência.
  */
 export function Nudges({
   wsId,
   base,
-  firstNegativeMonth,
+  data,
 }: {
   wsId: string;
   base: string;
-  firstNegativeMonth: string | null;
+  data: SummaryResponse;
 }) {
   const atual = currentMonth();
-  const day = new Date().getDate();
-  const closeMonth = day <= 10 ? addMonthsToKey(atual, -1) : atual;
+  const closeMonth = new Date().getDate() <= 10 ? addMonthsToKey(atual, -1) : atual;
 
   const suggestions = useSuggestions(wsId, { limit: 5 });
   const close = useMonthClose(wsId, closeMonth);
 
   const recurring = suggestions.data?.recurring.length ?? 0;
   const pendingSteps = close.data?.pendingSteps ?? 0;
+  const items: Array<{ key: string; href: string; text: string; action: string }> = [];
 
-  const items: Array<{
-    key: string;
-    href: string;
-    icon: React.ComponentType<{ className?: string }>;
-    title: string;
-    detail: string;
-    tone: 'warning' | 'primary';
-  }> = [];
-
-  if (firstNegativeMonth) {
+  if (data.firstNegativeMonth) {
     items.push({
       key: 'negativo',
       href: `${base}/previsao`,
-      icon: TrendingDown,
-      title: `Seu saldo previsto fica negativo em ${formatMonthLong(firstNegativeMonth)}`,
-      detail: 'Veja o que pesa e simule uma saída',
-      tone: 'warning',
+      text: `O saldo previsto fica negativo em ${formatMonthLong(data.firstNegativeMonth)}.`,
+      action: 'Ver a previsão',
+    });
+  }
+  for (const budget of data.budgets.filter((b) => b.percent >= 80)) {
+    items.push({
+      key: budget.id,
+      href: `${base}/orcamentos`,
+      text:
+        budget.percent > 100
+          ? `${budget.categoryName} passou do limite do mês: ${budget.percent}%.`
+          : `${budget.categoryName} já usou ${budget.percent}% do limite do mês.`,
+      action: 'Ver os orçamentos',
     });
   }
   if (pendingSteps > 0) {
     items.push({
       key: 'fecho',
       href: `${base}/fecho?mes=${closeMonth}`,
-      icon: CalendarCheck,
-      title: `Fechar ${formatMonthLong(closeMonth)}`,
-      detail: `${plural(pendingSteps, 'passo pendente', 'passos pendentes')} para conferir`,
-      tone: 'primary',
+      text: `Fechar ${formatMonthLong(closeMonth)}: ${plural(pendingSteps, 'passo pendente', 'passos pendentes')}.`,
+      action: 'Fechar o mês',
     });
   }
   if (recurring > 0) {
     items.push({
       key: 'recorrencia',
       href: `${base}/sugestoes`,
-      icon: Repeat,
-      title: `${plural(recurring, 'cobrança se repete', 'cobranças se repetem')} todo mês`,
-      detail: 'Ponha no planejamento para a previsão contar com elas',
-      tone: 'primary',
+      text: `${plural(recurring, 'cobrança se repete', 'cobranças se repetem')} todo mês e ${recurring === 1 ? 'não está' : 'não estão'} no planejamento.`,
+      action: 'Ver as sugestões',
     });
   }
 
   if (items.length === 0) return null;
 
   return (
-    <section aria-label="Para você" className="space-y-2">
-      {items.map(({ key, href, icon: Icon, title, detail, tone }) => (
-        <Link
-          key={key}
-          href={href}
-          className={cn(
-            'flex items-center gap-3.5 rounded-2xl px-4 py-3.5 transition-[filter] hover:brightness-[0.98] dark:hover:brightness-110',
-            tone === 'warning'
-              ? 'bg-warning-soft text-foreground'
-              : 'bg-primary-soft text-foreground',
-          )}
+    <section aria-labelledby="vale-olhar">
+      <MarginRow>
+        <h2
+          id="vale-olhar"
+          className="font-title text-[1.4rem] leading-tight tracking-tight md:text-[1.6rem]"
         >
-          <span
-            className={cn(
-              'grid size-9 shrink-0 place-items-center rounded-full',
-              tone === 'warning' ? 'bg-warning-vivid/25 text-warning' : 'bg-card text-primary-ink',
-            )}
-          >
-            <Icon className="size-[1.125rem]" aria-hidden />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-sm leading-5 font-bold">{title}</span>
-            <span className="text-muted-foreground block text-xs leading-4">{detail}</span>
-          </span>
-          <ChevronRight className="text-muted-foreground size-4 shrink-0" aria-hidden />
-        </Link>
-      ))}
+          Vale olhar
+        </h2>
+        <ul className="mt-1.5">
+          {items.slice(0, LIMIT).map(({ key, href, text, action }) => (
+            <li key={key} className="flex flex-wrap items-baseline justify-between gap-x-6">
+              <span>{text}</span>
+              <Link href={href} className="lk text-sm">
+                {action}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </MarginRow>
     </section>
   );
 }

@@ -4,33 +4,28 @@
  * O gráfico dos três cenários (UC-090, UC-091).
  *
  * A FORMA foi escolhida antes da cor: os três cenários não são três categorias
- * independentes, são o mesmo número em três graus de aposta. Três linhas de
- * peso igual fariam o olho procurar qual é "a" resposta. Por isso o desenho é
- * uma BANDA entre o pior e o melhor caso, com a linha do esperado por cima —
- * a resposta é a linha, e a banda é o quanto ela pode variar.
+ * independentes, são o mesmo número em três graus de aposta. Três linhas de peso
+ * igual fariam o olho procurar qual é "a" resposta. Por isso o desenho é uma
+ * FAIXA entre o pior e o melhor caso, com o traço do esperado por cima — a
+ * resposta é o traço, e a faixa é o quanto ela pode variar. É a mesma faixa do pé
+ * da grade do Planejamento.
  *
- * A cor segue: um matiz só (`--forecast-*`), em três claridades. A identidade
- * não depende da cor sozinha — cada série também tem traço próprio (cheio para
- * o esperado, tracejado nas bordas) e legenda.
+ * Não há matiz nenhum: tinta para o esperado, cinza para a dúvida. As bordas da
+ * faixa têm um fio, porque o cinza sozinho não chega a 3:1 com o fundo.
  *
- * SVG à mão em vez de biblioteca porque é UM gráfico: recharts custaria umas
- * centenas de kB para desenhar três polilinhas, e não saberia ler os tokens de
- * tema do projeto. Se a etapa 7 trouxer cinco tipos de gráfico, aí a conta
- * inverte.
+ * O desenho é feito na largura REAL do lugar, e não num `viewBox` esticado: em
+ * 390px o texto do eixo encolhia junto e ficava com 5px.
  */
 
-import { useId, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import type { ForecastComparison } from '@fina/contracts';
-import { formatMonthShort } from '@/lib/format';
+import { capitalize, formatMonthLong, formatMonthShort } from '@/lib/format';
 import { cn } from '@/lib/utils';
-
 import { Money } from '@/components/ui/money';
-const WIDTH = 760;
-const HEIGHT = 260;
-const PADDING = { top: 16, right: 16, bottom: 28, left: 72 };
 
-const PLOT_W = WIDTH - PADDING.left - PADDING.right;
-const PLOT_H = HEIGHT - PADDING.top - PADDING.bottom;
+const PADDING = { top: 16, right: 14, bottom: 32, left: 62 };
+/** Largura de um rótulo de mês com respiro: abaixo disto, eles se atropelam. */
+const LABEL_W = 58;
 
 interface Props {
   data: ForecastComparison;
@@ -64,10 +59,26 @@ function niceBounds(min: number, max: number): { lo: number; hi: number; step: n
 }
 
 export function ForecastChart({ data }: Props) {
-  const gradientId = useId();
-  const [hover, setHover] = useState<number | null>(null);
-
+  const box = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(720);
   const months = data.months;
+  /** O mês lido em palavras. Começa no último, que é a pergunta de quem abre. */
+  const [picked, setPicked] = useState<number | null>(null);
+
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry) setWidth(Math.max(260, Math.round(entry.contentRect.width)));
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  const height = width < 560 ? 240 : 300;
+  const plotW = width - PADDING.left - PADDING.right;
+  const plotH = height - PADDING.top - PADDING.bottom;
+
   const series = {
     conservative: data.conservative.months.map((m) => m.closingBalanceCents),
     expected: data.expected.months.map((m) => m.closingBalanceCents),
@@ -77,9 +88,8 @@ export function ForecastChart({ data }: Props) {
   const all = [...series.conservative, ...series.expected, ...series.optimistic];
   const { lo, hi, step } = niceBounds(Math.min(...all), Math.max(...all));
 
-  const x = (i: number) => (months.length === 1 ? PLOT_W / 2 : (i / (months.length - 1)) * PLOT_W);
-  const y = (value: number) => PLOT_H - ((value - lo) / (hi - lo || 1)) * PLOT_H;
-
+  const x = (i: number) => (months.length === 1 ? plotW / 2 : (i / (months.length - 1)) * plotW);
+  const y = (value: number) => plotH - ((value - lo) / (hi - lo || 1)) * plotH;
   const line = (values: number[]) => values.map((v, i) => `${x(i)},${y(v)}`).join(' ');
   const band = [
     ...series.optimistic.map((v, i) => `${x(i)},${y(v)}`),
@@ -89,226 +99,144 @@ export function ForecastChart({ data }: Props) {
   const ticks: number[] = [];
   for (let v = lo; v <= hi + step / 2; v += step) ticks.push(Math.round(v));
 
-  // Só existe linha do zero quando o zero está na escala: com o eixo ajustado
-  // a um saldo folgado, desenhá-la colaria uma linha grossa na borda de baixo
-  // fingindo ser o zero.
+  // Só existe linha do zero quando o zero está na escala: com o eixo ajustado a
+  // um saldo folgado, ela colaria uma linha na borda de baixo fingindo ser o zero.
   const showZero = lo <= 0 && hi >= 0;
-  const zeroY = y(0);
   const negativeIndex = data.expected.firstNegativeMonth
     ? months.indexOf(data.expected.firstNegativeMonth)
     : -1;
 
+  // Quantos meses cabem escritos no eixo, contando do último para trás.
+  const every = Math.max(1, Math.ceil((months.length * LABEL_W) / plotW));
+  const current = Math.min(picked ?? months.length - 1, months.length - 1);
+
   return (
     <figure className="m-0">
-      <svg
-        viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
-        className="h-auto w-full touch-none"
-        role="img"
-        aria-label="Saldo previsto mês a mês nos cenários conservador, esperado e otimista"
-        onMouseLeave={() => setHover(null)}
-      >
-        <defs>
-          <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="var(--forecast-mid)" stopOpacity="0.20" />
-            <stop offset="100%" stopColor="var(--forecast-mid)" stopOpacity="0.06" />
-          </linearGradient>
-        </defs>
-
-        <g transform={`translate(${PADDING.left} ${PADDING.top})`}>
-          {/* Grade recessiva: presente para ler o valor, nunca competindo. */}
-          {ticks.map((v) => (
-            <g key={v}>
-              <line
-                x1={0}
-                x2={PLOT_W}
-                y1={y(v)}
-                y2={y(v)}
-                stroke="var(--border)"
-                strokeWidth={1}
-                opacity={v === 0 && showZero ? 0 : 0.7}
-              />
+      <div ref={box}>
+        <svg
+          width={width}
+          height={height}
+          className="block max-w-full"
+          role="img"
+          aria-label="Saldo previsto mês a mês, entre o pior e o melhor caso"
+        >
+          <g transform={`translate(${PADDING.left} ${PADDING.top})`}>
+            {ticks.map((v) => (
               <text
+                key={v}
                 data-money
-                x={-10}
+                x={-12}
                 y={y(v)}
                 textAnchor="end"
                 dominantBaseline="middle"
-                className="fill-muted-foreground text-[11px] tabular-nums"
+                className="fill-muted-foreground text-[13px]"
               >
                 {(v / 100).toLocaleString('pt-BR', { maximumFractionDigits: 0 })}
               </text>
-            </g>
-          ))}
+            ))}
 
-          {/* O zero é a única linha de grade com peso: é o que o UC-091 pergunta. */}
-          {showZero && (
-            <line
-              x1={0}
-              x2={PLOT_W}
-              y1={zeroY}
-              y2={zeroY}
+            <polygon
+              points={band}
+              fill="var(--forecast-band)"
               stroke="var(--muted-foreground)"
-              strokeWidth={1.5}
+              strokeWidth={1}
+              strokeLinejoin="round"
             />
-          )}
 
-          <polygon points={band} fill={`url(#${gradientId})`} />
-
-          <polyline
-            points={line(series.conservative)}
-            fill="none"
-            stroke="var(--forecast-low)"
-            strokeWidth={1.5}
-            strokeDasharray="5 4"
-            strokeLinejoin="round"
-          />
-          <polyline
-            points={line(series.optimistic)}
-            fill="none"
-            stroke="var(--forecast-high)"
-            strokeWidth={1.5}
-            strokeDasharray="2 3"
-            strokeLinejoin="round"
-          />
-          <polyline
-            points={line(series.expected)}
-            fill="none"
-            stroke="var(--forecast-mid)"
-            strokeWidth={2}
-            strokeLinejoin="round"
-            strokeLinecap="round"
-          />
-
-          {/* O primeiro mês negativo é a única marca rotulada direto no gráfico. */}
-          {negativeIndex >= 0 && (
-            <g>
-              <circle
-                cx={x(negativeIndex)}
-                cy={y(series.expected[negativeIndex]!)}
-                r={5}
-                fill="var(--expense-vivid)"
-                stroke="var(--card)"
-                strokeWidth={2}
+            {/* O zero é a única linha com peso: é o que o UC-091 pergunta. */}
+            {showZero && (
+              <line
+                x1={0}
+                x2={plotW}
+                y1={y(0)}
+                y2={y(0)}
+                stroke="var(--muted-foreground)"
+                strokeWidth={1.5}
               />
+            )}
+
+            <polyline
+              points={line(series.expected)}
+              fill="none"
+              stroke="var(--forecast-line)"
+              strokeWidth={3}
+              strokeLinejoin="round"
+              strokeLinecap="round"
+            />
+
+            <line
+              x1={x(current)}
+              x2={x(current)}
+              y1={0}
+              y2={plotH}
+              stroke="var(--foreground)"
+              strokeWidth={1}
+              strokeDasharray="2 4"
+            />
+            <circle
+              cx={x(current)}
+              cy={y(series.expected[current]!)}
+              r={5}
+              fill="var(--forecast-line)"
+              stroke="var(--background)"
+              strokeWidth={2}
+            />
+
+            {negativeIndex >= 0 && (
               <text
-                x={x(negativeIndex)}
-                y={y(series.expected[negativeIndex]!) + 20}
+                x={Math.min(Math.max(x(negativeIndex), 50), plotW - 50)}
+                y={y(series.expected[negativeIndex]!) + 22}
                 textAnchor="middle"
-                className="fill-expense-vivid text-[11px] font-medium"
+                className="fill-foreground text-[13px] font-bold"
               >
                 fica negativo
               </text>
-            </g>
-          )}
+            )}
 
-          {months.map((month, i) => (
-            <text
-              key={month}
-              x={x(i)}
-              y={PLOT_H + 18}
-              textAnchor="middle"
-              className={cn(
-                'text-[11px]',
-                hover === i ? 'fill-foreground font-medium' : 'fill-muted-foreground',
-              )}
-            >
-              {formatMonthShort(month)}
-            </text>
-          ))}
+            {months.map(
+              (month, i) =>
+                (months.length - 1 - i) % every === 0 && (
+                  <text
+                    key={month}
+                    x={x(i)}
+                    y={plotH + 22}
+                    textAnchor={i === months.length - 1 ? 'end' : 'middle'}
+                    className={cn(
+                      'text-[13px]',
+                      i === current ? 'fill-foreground font-bold' : 'fill-muted-foreground',
+                    )}
+                  >
+                    {formatMonthShort(month)}
+                  </text>
+                ),
+            )}
 
-          {hover !== null && (
-            <line
-              x1={x(hover)}
-              x2={x(hover)}
-              y1={0}
-              y2={PLOT_H}
-              stroke="var(--muted-foreground)"
-              strokeWidth={1}
-              strokeDasharray="3 3"
-            />
-          )}
-
-          {/* Faixas de captura: o alvo do ponteiro é bem maior que a marca. */}
-          {months.map((month, i) => (
-            <rect
-              key={`hit-${month}`}
-              x={x(i) - PLOT_W / months.length / 2}
-              y={0}
-              width={PLOT_W / months.length}
-              height={PLOT_H}
-              fill="transparent"
-              onMouseEnter={() => setHover(i)}
-            />
-          ))}
-        </g>
-      </svg>
-
-      {hover !== null && (
-        <div className="border-border bg-card mt-2 rounded-md border p-3 text-sm">
-          <p className="font-medium">{formatMonthShort(months[hover]!)}</p>
-          <dl className="mt-1 space-y-0.5">
-            {(
-              [
-                ['Otimista', series.optimistic[hover]!, 'bg-forecast-high'],
-                ['Esperado', series.expected[hover]!, 'bg-forecast-mid'],
-                ['Conservador', series.conservative[hover]!, 'bg-forecast-low'],
-              ] as const
-            ).map(([label, value, swatch]) => (
-              <div key={label} className="flex items-center gap-2">
-                <span className={cn('h-2 w-2 shrink-0 rounded-full', swatch)} />
-                <dt className="text-muted-foreground flex-1">{label}</dt>
-                <dd className={cn('tabular-nums', value < 0 && 'text-expense')}>
-                  <Money cents={value} />
-                </dd>
-              </div>
+            {/* O alvo é a coluna inteira do mês, e não o ponto. */}
+            {months.map((month, i) => (
+              <rect
+                key={`hit-${month}`}
+                x={x(i) - plotW / months.length / 2}
+                y={0}
+                width={plotW / months.length}
+                height={plotH}
+                fill="transparent"
+                onPointerEnter={() => setPicked(i)}
+                onPointerDown={() => setPicked(i)}
+              />
             ))}
-          </dl>
-        </div>
-      )}
+          </g>
+        </svg>
+      </div>
 
-      <figcaption className="text-muted-foreground mt-3 flex flex-wrap items-center gap-x-5 gap-y-1 text-xs">
-        <span className="flex items-center gap-1.5">
-          <svg width="22" height="8" aria-hidden>
-            <line
-              x1="1"
-              y1="4"
-              x2="21"
-              y2="4"
-              stroke="var(--forecast-mid)"
-              strokeWidth="2"
-              strokeLinecap="round"
-            />
-          </svg>
-          Esperado
-        </span>
-        <span className="flex items-center gap-1.5">
-          <svg width="22" height="8" aria-hidden>
-            <line
-              x1="1"
-              y1="4"
-              x2="21"
-              y2="4"
-              stroke="var(--forecast-low)"
-              strokeWidth="1.5"
-              strokeDasharray="5 4"
-            />
-          </svg>
-          Conservador (pior caso)
-        </span>
-        <span className="flex items-center gap-1.5">
-          <svg width="22" height="8" aria-hidden>
-            <line
-              x1="1"
-              y1="4"
-              x2="21"
-              y2="4"
-              stroke="var(--forecast-high)"
-              strokeWidth="1.5"
-              strokeDasharray="2 3"
-            />
-          </svg>
-          Otimista (melhor caso)
-        </span>
+      <figcaption className="mt-3">
+        <p>
+          {capitalize(formatMonthLong(months[current]!))} termina com{' '}
+          <Money plain cents={series.expected[current]!} className="font-bold" />.{' '}
+          <span className="text-muted-foreground">
+            No pior caso, <Money plain cents={series.conservative[current]!} />; no melhor,{' '}
+            <Money plain cents={series.optimistic[current]!} />.
+          </span>
+        </p>
       </figcaption>
     </figure>
   );

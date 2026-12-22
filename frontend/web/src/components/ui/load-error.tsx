@@ -1,6 +1,5 @@
 'use client';
 
-import { RotateCw } from 'lucide-react';
 import { Alert } from './alert';
 import { Button } from './button';
 
@@ -46,19 +45,17 @@ export function LoadError({
 
   return (
     <Alert tone="error" className={className}>
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+      <div>
         <p className="min-w-0">
-          <strong className="font-semibold">Não consegui carregar {what}.</strong> Os seus dados
+          <strong className="font-bold">Não consegui carregar {what}.</strong> Os seus dados
           continuam guardados.
         </p>
         <Button
           variant="outline"
-          size="sm"
           className="text-foreground"
           disabled={retrying}
           onClick={() => failed.forEach((query) => void query.refetch())}
         >
-          <RotateCw aria-hidden />
           {retrying ? 'Tentando…' : 'Tentar de novo'}
         </Button>
       </div>

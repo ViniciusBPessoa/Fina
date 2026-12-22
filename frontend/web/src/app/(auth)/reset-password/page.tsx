@@ -43,7 +43,7 @@ function ResetForm() {
 
   if (done) {
     return (
-      <Card className="space-y-4 p-6 sm:p-8">
+      <Card className="space-y-4">
         <Alert tone="success">
           Senha alterada. Por segurança, todas as sessões abertas foram encerradas.
         </Alert>
@@ -55,15 +55,15 @@ function ResetForm() {
   }
 
   return (
-    <Card className="space-y-6 p-6 sm:p-8">
+    <Card className="space-y-7">
       <div>
-        <h2 className="font-semibold">Nova senha</h2>
-        <p className="text-muted-foreground mt-1 text-sm">
+        <h1 className="font-title text-[2rem] leading-[1.18] tracking-tight">Nova senha</h1>
+        <p className="text-muted-foreground mt-1">
           Ao concluir, todas as sessões abertas serão encerradas.
         </p>
       </div>
 
-      <form onSubmit={onSubmit} className="space-y-4" noValidate>
+      <form onSubmit={onSubmit} className="space-y-6" noValidate>
         {error && <Alert tone="error">{error}</Alert>}
         <Input
           label="Senha"
@@ -84,7 +84,7 @@ function ResetForm() {
 
 export default function ResetPasswordPage() {
   return (
-    <Suspense fallback={<Card className="h-64 animate-pulse" />}>
+    <Suspense fallback={null}>
       <ResetForm />
     </Suspense>
   );

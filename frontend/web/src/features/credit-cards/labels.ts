@@ -9,16 +9,15 @@ import type { InvoiceSituation } from '@fina/contracts';
  * atenção sem ser um erro.
  */
 export const SITUATION_LABEL: Record<InvoiceSituation, string> = {
-  OPEN: 'Em aberto',
-  CLOSED: 'Fechada',
-  PARTIAL: 'Paga em parte',
-  PAID: 'Paga',
+  OPEN: 'em aberto',
+  CLOSED: 'fechada',
+  PARTIAL: 'paga em parte',
+  PAID: 'paga',
 };
 
-export const SITUATION_TONE: Record<InvoiceSituation, 'neutral' | 'income' | 'warning' | 'muted'> =
-  {
-    OPEN: 'muted',
-    CLOSED: 'warning',
-    PARTIAL: 'warning',
-    PAID: 'income',
-  };
+export const SITUATION_TONE: Record<InvoiceSituation, 'neutral' | 'strong' | 'warning'> = {
+  OPEN: 'neutral',
+  CLOSED: 'warning',
+  PARTIAL: 'warning',
+  PAID: 'strong',
+};

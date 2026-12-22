@@ -27,18 +27,18 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select
           aria-describedby={describedBy(selectId, error, hint)}
           className={cn(
             controlClass,
-            // `appearance-none` e uma seta desenhada por nós: a seta nativa do
-            // Windows é um triângulo cinza dentro de um quadrado com borda
-            // própria, que não combina com nenhum outro campo da tela — nas
-            // capturas do filtro de lançamentos era o que mais destoava.
-            'h-9.5 cursor-pointer appearance-none pr-9',
-            error && 'border-expense',
+            // `appearance-none` e uma seta desenhada por nós: a nativa do Windows é
+            // um triângulo num quadrado com borda própria, e o campo aqui não tem
+            // caixa. As opções abertas são pintadas pelo sistema, que precisa do
+            // fundo dito por extenso no tema escuro.
+            'cursor-pointer appearance-none truncate pr-7 [&>*]:bg-background',
+            error && 'border-danger',
           )}
           {...props}
         >
           {children}
         </select>
-        <ChevronDown className="text-muted-foreground pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2" />
+        <ChevronDown className="text-muted-foreground pointer-events-none absolute top-1/2 right-0 size-4 -translate-y-1/2" />
       </div>
     </Field>
   );

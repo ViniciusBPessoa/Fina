@@ -63,10 +63,10 @@ function RegisterForm() {
   }
 
   return (
-    <Card className="space-y-6 p-6 sm:p-8">
+    <Card className="space-y-7">
       <div>
-        <h1 className="text-2xl font-extrabold tracking-tight">Criar conta</h1>
-        <p className="text-muted-foreground mt-1 text-sm">
+        <h1 className="font-title text-[2rem] leading-[1.18] tracking-tight">Criar conta</h1>
+        <p className="text-muted-foreground mt-1">
           Leva um minuto. Você já começa com um espaço pessoal e as categorias prontas.
         </p>
       </div>
@@ -78,7 +78,7 @@ function RegisterForm() {
         </Alert>
       )}
 
-      <form onSubmit={onSubmit} className="space-y-4" noValidate>
+      <form onSubmit={onSubmit} className="space-y-6" noValidate>
         {formError && <Alert tone="error">{formError}</Alert>}
 
         <Input
@@ -116,12 +116,9 @@ function RegisterForm() {
         </Button>
       </form>
 
-      <p className="text-muted-foreground text-center text-sm">
+      <p className="text-muted-foreground">
         Já tem conta?{' '}
-        <Link
-          href="/login"
-          className="text-primary-ink font-semibold underline-offset-4 hover:underline"
-        >
+        <Link href="/login" className="lk">
           Entrar
         </Link>
       </p>
@@ -131,7 +128,7 @@ function RegisterForm() {
 
 export default function RegisterPage() {
   return (
-    <Suspense fallback={<Card className="h-80 animate-pulse" />}>
+    <Suspense fallback={null}>
       <RegisterForm />
     </Suspense>
   );

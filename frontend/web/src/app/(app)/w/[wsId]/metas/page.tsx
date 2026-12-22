@@ -10,7 +10,6 @@
 
 import { useState } from 'react';
 import { parseAsBoolean, useQueryStates } from 'nuqs';
-import { Check, Pencil, PiggyBank, Plus, Target, Trash2 } from 'lucide-react';
 import type { Goal } from '@fina/contracts';
 import { useWorkspace } from '@/providers/workspace-provider';
 import { useAccounts } from '@/features/accounts/api';
@@ -19,17 +18,15 @@ import { ContributionSheet } from '@/features/goals/contribution-sheet';
 import { GoalSheet } from '@/features/goals/goal-sheet';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { ConfirmDialog } from '@/components/ui/dialog';
 import { EmptyState } from '@/components/ui/empty-state';
 import { LoadError } from '@/components/ui/load-error';
 import { PageHeader } from '@/components/ui/page-header';
 import { Progress } from '@/components/ui/progress';
-import { Stat } from '@/components/ui/stat';
-import { formatDate, plural } from '@/lib/format';
-import { cn } from '@/lib/utils';
-
+import { SkeletonRows } from '@/components/ui/skeleton';
+import { formatDate } from '@/lib/format';
 import { Money } from '@/components/ui/money';
+
 export default function GoalsPage() {
   const ws = useWorkspace();
   const [{ concluidas }, setState] = useQueryStates(
@@ -49,160 +46,99 @@ export default function GoalsPage() {
   const list = goals.data?.goals ?? [];
 
   return (
-    <div className="space-y-6">
+    <div className="mx-auto max-w-[46rem] space-y-10">
       <PageHeader
         title="Metas"
         description="O que você está juntando dinheiro para fazer."
-        actions={
-          ws.canEdit && (
-            <Button onClick={() => setCreating(true)}>
-              <Plus aria-hidden />
-              Nova meta
-            </Button>
-          )
-        }
+        actions={ws.canEdit && <Button onClick={() => setCreating(true)}>Nova meta</Button>}
       />
 
-      {goals.data && goals.data.goals.length > 0 && (
-        <Card>
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <Stat
-              label="Guardado no total"
-              value={<Money cents={goals.data.totals.accumulatedCents} />}
-              hint={
-                <>
-                  de <Money cents={goals.data.totals.targetCents} /> · somando{' '}
-                  {plural(list.length, 'meta', 'metas')}
-                </>
-              }
-            />
-            <p className="numeral text-2xl font-semibold">
-              {goals.data.totals.targetCents > 0
-                ? `${Math.round((goals.data.totals.accumulatedCents * 100) / goals.data.totals.targetCents)}%`
-                : '—'}
-            </p>
-          </div>
-          {goals.data.totals.targetCents > 0 && (
-            <Progress
-              percent={(goals.data.totals.accumulatedCents * 100) / goals.data.totals.targetCents}
-              className="mt-4"
-              label="Progresso somado de todas as metas"
-            />
-          )}
-        </Card>
+      {goals.data && list.length > 1 && (
+        <p className="text-[1.2rem] md:text-[1.35rem]">
+          Somando as {list.length}, você guardou{' '}
+          <Money
+            plain
+            cents={goals.data.totals.accumulatedCents}
+            className="proportional font-[650]"
+          />{' '}
+          de <Money plain cents={goals.data.totals.targetCents} className="proportional" />.
+        </p>
       )}
-
-      <label className="flex items-center gap-2 text-sm">
-        <input
-          type="checkbox"
-          checked={concluidas}
-          onChange={(e) => void setState({ concluidas: e.target.checked })}
-          className="accent-primary size-4"
-        />
-        Mostrar metas concluídas
-      </label>
 
       <LoadError queries={[goals]} what="as metas" />
 
-      {goals.isPending && <p className="text-muted-foreground text-sm">Carregando…</p>}
+      {goals.isPending && <SkeletonRows rows={4} />}
 
       {goals.data && list.length === 0 && (
         <EmptyState
-          icon={Target}
           title="Nenhuma meta ainda"
           description="Crie uma meta e a previsão passa a dizer quanto você precisa guardar por mês para alcançá-la."
         />
       )}
 
-      <div className="grid gap-4 md:grid-cols-2">
+      <ul className="space-y-10">
         {list.map((goal) => {
           const concluida = goal.completedAt !== null;
-          const largura = Math.min(100, goal.progressPercent);
 
           return (
-            <Card key={goal.id} className="space-y-3">
-              <div className="flex flex-wrap items-start justify-between gap-2">
-                <div>
-                  <CardTitle className="flex items-center gap-2">
-                    {goal.name}
-                    {concluida && (
-                      <Badge tone="income">
-                        <Check className="mr-1 inline size-3" />
-                        concluída
-                      </Badge>
-                    )}
-                  </CardTitle>
-                  <CardDescription className="mt-1">
-                    {goal.deadline ? `Para ${formatDate(goal.deadline)}` : 'Sem prazo'}
-                    {goal.priority > 0 && ` · prioridade ${goal.priority}`}
-                  </CardDescription>
-                </div>
-                <p className="text-right tabular-nums">
-                  <span className="font-semibold">
-                    <Money cents={goal.accumulatedCents} />
-                  </span>
-                  <span className="text-muted-foreground block text-xs">
-                    de <Money cents={goal.targetCents} />
-                  </span>
-                </p>
-              </div>
-
-              <div>
-                <div
-                  className="bg-muted h-2 w-full overflow-hidden rounded-full"
-                  role="progressbar"
-                  aria-valuenow={goal.progressPercent}
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-label={`Progresso de ${goal.name}`}
-                >
-                  <div
-                    className={cn(
-                      'h-full rounded-full',
-                      concluida ? 'bg-income-vivid' : 'bg-primary',
-                    )}
-                    style={{ width: `${largura}%` }}
-                  />
-                </div>
-                <p className="text-muted-foreground mt-1 text-xs tabular-nums">
-                  {goal.progressPercent}%
-                </p>
-              </div>
+            <li key={goal.id}>
+              <h2 className="font-title text-[1.4rem] leading-tight tracking-tight">
+                {goal.name}{' '}
+                {concluida && (
+                  <Badge tone="strong" className="text-base tracking-normal">
+                    concluída
+                  </Badge>
+                )}
+              </h2>
+              <p className="text-muted-foreground mt-1">
+                Guardou{' '}
+                <Money plain cents={goal.accumulatedCents} className="text-foreground font-bold" />{' '}
+                de <Money plain cents={goal.targetCents} />, {goal.progressPercent}%.{' '}
+                {goal.deadline ? `Para ${formatDate(goal.deadline)}.` : 'Sem prazo.'}
+                {goal.priority > 0 && ` Prioridade ${goal.priority}.`}
+              </p>
+              <Progress
+                percent={goal.progressPercent}
+                className="mt-3"
+                label={`Progresso de ${goal.name}`}
+              />
 
               {ws.canEdit && (
-                <div className="flex flex-wrap gap-3 text-sm">
+                <div className="mt-1 flex flex-wrap gap-x-6">
                   {!concluida && (
                     <button
                       type="button"
                       onClick={() => setContributing(goal)}
-                      className="hover:text-primary flex items-center gap-1.5"
+                      className="lk font-[650] decoration-2"
                     >
-                      <PiggyBank className="size-4" />
                       Guardar
                     </button>
                   )}
-                  <button
-                    type="button"
-                    onClick={() => setEditing(goal)}
-                    className="hover:text-primary flex items-center gap-1.5"
-                  >
-                    <Pencil className="size-4" />
+                  <button type="button" onClick={() => setEditing(goal)} className="lk">
                     Editar
                   </button>
                   <button
                     type="button"
                     onClick={() => setDeleting(goal)}
-                    className="hover:text-expense flex items-center gap-1.5"
+                    className="lk text-danger"
                   >
-                    <Trash2 className="size-4" />
                     Apagar
                   </button>
                 </div>
               )}
-            </Card>
+            </li>
           );
         })}
-      </div>
+      </ul>
+
+      <label className="text-muted-foreground flex min-h-[44px] w-fit cursor-pointer items-center gap-2.5">
+        <input
+          type="checkbox"
+          checked={concluidas}
+          onChange={(e) => void setState({ concluidas: e.target.checked })}
+        />
+        Mostrar metas concluídas
+      </label>
 
       {(creating || editing) && (
         <GoalSheet

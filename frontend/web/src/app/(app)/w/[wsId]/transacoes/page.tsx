@@ -18,20 +18,18 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { parseAsString, useQueryStates } from 'nuqs';
-import { ClipboardPaste, Copy, History, Plus, Receipt, Trash2 } from 'lucide-react';
 import type { Transaction, TransactionStatus } from '@fina/contracts';
 import { useWorkspace } from '@/providers/workspace-provider';
 import { ApiError } from '@/lib/api-client';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { ConfirmDialog, Dialog } from '@/components/ui/dialog';
 import { EmptyState } from '@/components/ui/empty-state';
 import { LoadError } from '@/components/ui/load-error';
+import { Money } from '@/components/ui/money';
 import { PageHeader } from '@/components/ui/page-header';
 import { Select } from '@/components/ui/select';
 import { SkeletonRows } from '@/components/ui/skeleton';
-import { Stat } from '@/components/ui/stat';
 import { useAccounts } from '@/features/accounts/api';
 import { useCategories, useTags } from '@/features/categories/api';
 import {
@@ -51,7 +49,6 @@ import {
 } from '@/features/transactions/components/paste-notification';
 import { useTransactionFilters } from '@/features/transactions/hooks/use-transaction-filters';
 
-import { Money } from '@/components/ui/money';
 export default function TransactionsPage() {
   const ws = useWorkspace();
   const filters = useTransactionFilters();
@@ -147,39 +144,60 @@ export default function TransactionsPage() {
   const recorte = JSON.stringify(filters.query);
   useEffect(() => setSelected(new Set()), [recorte]);
 
+  async function toggleStatus(transaction: Transaction) {
+    const status: TransactionStatus = transaction.status === 'CLEARED' ? 'PENDING' : 'CLEARED';
+    try {
+      await update.mutateAsync({ id: transaction.id, input: { status } });
+    } catch (err) {
+      report(err);
+    }
+  }
+
   const summary = list.data?.summary;
   const meta = list.data?.meta;
 
   return (
-    <div className="space-y-5">
+    <div className="mx-auto max-w-[58rem] space-y-6">
       <PageHeader
         title="Extrato"
         description={
-          <>
-            Tudo o que entrou e saiu.{' '}
-            <span className="hidden md:inline">
-              Aperte{' '}
-              <kbd className="border-border bg-muted rounded border px-1 py-0.5 font-mono text-[0.6875rem]">
-                N
-              </kbd>{' '}
-              para lançar.
-            </span>
-          </>
+          summary && summary.count > 0 ? (
+            // Os totais do RECORTE inteiro, e não da página visível.
+            <>
+              {summary.count === 1 ? 'Um lançamento' : `${summary.count} lançamentos`}. Entraram{' '}
+              <Money cents={summary.incomeCents} currency={ws.currency} signed="INCOME" /> e saíram{' '}
+              <Money
+                cents={summary.expenseCents}
+                currency={ws.currency}
+                signed="EXPENSE"
+                className="text-foreground"
+              />
+              : {summary.netCents < 0 ? 'faltaram' : 'sobraram'}{' '}
+              <Money
+                cents={Math.abs(summary.netCents)}
+                currency={ws.currency}
+                className="text-foreground"
+              />
+              .
+              {summary.transferCents > 0 && (
+                <>
+                  {' '}
+                  Fora disso, <Money cents={summary.transferCents} currency={ws.currency} /> mudaram
+                  de conta.
+                </>
+              )}
+            </>
+          ) : (
+            'Tudo o que entrou e saiu.'
+          )
         }
         actions={
           <>
-            <Button
-              variant="outline"
-              onClick={() => setPasteOpen(true)}
-              disabled={!ws.canEdit}
-              className="hidden sm:inline-flex"
-            >
-              <ClipboardPaste aria-hidden />
-              Colar notificação
-            </Button>
             <Button onClick={() => openNew()} disabled={!ws.canEdit}>
-              <Plus aria-hidden />
               Novo lançamento
+            </Button>
+            <Button variant="outline" onClick={() => setPasteOpen(true)} disabled={!ws.canEdit}>
+              Colar notificação
             </Button>
           </>
         }
@@ -195,48 +213,6 @@ export default function TransactionsPage() {
         tags={tags.data ?? []}
       />
 
-      {summary && (
-        <Card flush>
-          <div className="divide-border grid grid-cols-2 divide-y sm:grid-cols-4 sm:divide-x sm:divide-y-0">
-            <div className="p-4">
-              <Stat
-                label="Entradas"
-                value={<Money cents={summary.incomeCents} currency={ws.currency} />}
-                tone="income"
-              />
-            </div>
-            <div className="p-4">
-              <Stat
-                label="Saídas"
-                value={<Money cents={summary.expenseCents} currency={ws.currency} />}
-                tone="expense"
-              />
-            </div>
-            <div className="p-4">
-              <Stat
-                label="Saldo do período"
-                value={<Money cents={summary.netCents} currency={ws.currency} />}
-                tone={summary.netCents < 0 ? 'expense' : 'income'}
-              />
-            </div>
-            <div className="p-4">
-              <Stat
-                label="Lançamentos"
-                value={String(summary.count)}
-                hint={
-                  summary.transferCents > 0 ? (
-                    <>
-                      + <Money cents={summary.transferCents} currency={ws.currency} /> em
-                      transferências
-                    </>
-                  ) : undefined
-                }
-              />
-            </div>
-          </div>
-        </Card>
-      )}
-
       {selected.size > 0 && (
         <BulkBar
           wsId={ws.workspaceId}
@@ -247,46 +223,37 @@ export default function TransactionsPage() {
       )}
 
       {list.isPending && (
-        <Card>
+        <div>
           <p className="sr-only" role="status">
             Carregando lançamentos…
           </p>
           <SkeletonRows rows={8} />
-        </Card>
+        </div>
       )}
 
       {list.data && transactions.length === 0 && (
-        <Card>
-          <EmptyState
-            icon={Receipt}
-            title={filters.activeCount > 0 ? 'Nada com esses filtros' : 'Nenhum lançamento ainda'}
-            description={
-              filters.activeCount > 0
-                ? 'Tente afrouxar o período ou limpar os filtros.'
-                : 'Registre a primeira receita ou despesa. É a partir daqui que o saldo passa a contar a sua história.'
-            }
-            action={
-              filters.activeCount > 0 ? (
-                <Button variant="outline" onClick={filters.clear}>
-                  Limpar filtros
-                </Button>
-              ) : (
-                ws.canEdit && (
-                  <Button onClick={() => openNew()}>
-                    <Plus className="size-4" />
-                    Lançar
-                  </Button>
-                )
-              )
-            }
-          />
-        </Card>
+        <EmptyState
+          title={filters.activeCount > 0 ? 'Nada com esses filtros' : 'Nenhum lançamento ainda'}
+          description={
+            filters.activeCount > 0
+              ? 'Tente afrouxar o período ou limpar os filtros.'
+              : 'Registre a primeira receita ou despesa. É a partir daqui que o saldo passa a contar a sua história.'
+          }
+          action={
+            filters.activeCount > 0 ? (
+              <Button variant="outline" onClick={filters.clear}>
+                Limpar filtros
+              </Button>
+            ) : (
+              ws.canEdit && <Button onClick={() => openNew()}>Lançar</Button>
+            )
+          }
+        />
       )}
 
       {transactions.length > 0 && (
         <TransactionTable
           transactions={transactions}
-          currency={ws.currency}
           canEdit={ws.canEdit}
           grouped={filters.state.sort.startsWith('date')}
           selected={selected}
@@ -305,15 +272,8 @@ export default function TransactionsPage() {
                 : new Set(transactions.map((t) => t.id)),
             )
           }
-          onToggleStatus={async (transaction) => {
-            const status: TransactionStatus =
-              transaction.status === 'CLEARED' ? 'PENDING' : 'CLEARED';
-            try {
-              await update.mutateAsync({ id: transaction.id, input: { status } });
-            } catch (err) {
-              report(err);
-            }
-          }}
+          onClearSelection={() => setSelected(new Set())}
+          onToggleStatus={toggleStatus}
           onOpen={(transaction) => {
             if (!ws.canEdit) return;
             setEditing(transaction);
@@ -324,21 +284,18 @@ export default function TransactionsPage() {
       )}
 
       {filters.endsToday && list.data && (
-        <p className="text-muted-foreground text-center text-sm">
-          O extrato vai até hoje.{' '}
-          <button
-            type="button"
-            onClick={() => filters.setFilter({ futuros: '1' })}
-            className="text-primary-ink font-semibold hover:underline"
-          >
-            Mostrar também os lançamentos futuros
+        <div>
+          <p className="text-muted-foreground">
+            O extrato vai até hoje, sem as próximas parcelas do cartão.
+          </p>
+          <button type="button" onClick={() => filters.setFilter({ futuros: '1' })} className="lk">
+            Mostrar também o que é futuro
           </button>
-          , como as próximas parcelas do cartão.
-        </p>
+        </div>
       )}
 
       {meta && meta.totalPages > 1 && (
-        <div className="flex items-center justify-between text-sm">
+        <div className="flex items-center gap-6">
           <Button
             variant="outline"
             size="sm"
@@ -387,24 +344,36 @@ export default function TransactionsPage() {
 
       {menuFor && (
         <Dialog open onClose={() => setMenuFor(null)} title={menuFor.description}>
-          <div className="flex flex-col gap-1">
-            <Button
-              variant="ghost"
-              className="justify-start"
+          <div className="text-foreground flex flex-col items-start">
+            <button
+              type="button"
+              className="lk"
               onClick={() => {
                 setHistoryFor(menuFor);
                 setMenuFor(null);
               }}
             >
-              <History className="size-4" />
               Ver histórico
-            </Button>
+            </button>
 
             {ws.canEdit && (
               <>
-                <Button
-                  variant="ghost"
-                  className="justify-start"
+                <button
+                  type="button"
+                  className="lk"
+                  onClick={() => {
+                    void toggleStatus(menuFor);
+                    setMenuFor(null);
+                  }}
+                >
+                  {menuFor.status === 'CLEARED'
+                    ? 'Marcar como pendente'
+                    : 'Já caiu, marcar como efetivado'}
+                </button>
+
+                <button
+                  type="button"
+                  className="lk"
                   onClick={async () => {
                     try {
                       const copia = await duplicate.mutateAsync(menuFor.id);
@@ -417,21 +386,19 @@ export default function TransactionsPage() {
                     }
                   }}
                 >
-                  <Copy className="size-4" />
                   Repetir com a data de hoje
-                </Button>
+                </button>
 
-                <Button
-                  variant="ghost"
-                  className="text-expense justify-start"
+                <button
+                  type="button"
+                  className="lk text-danger"
                   onClick={() => {
                     setDeleting(menuFor);
                     setMenuFor(null);
                   }}
                 >
-                  <Trash2 className="size-4" />
                   Apagar
-                </Button>
+                </button>
               </>
             )}
           </div>
@@ -499,8 +466,8 @@ function BulkBar({
   }
 
   return (
-    <div className="border-border bg-accent/40 flex flex-wrap items-end gap-2 rounded-lg border p-3">
-      <span className="text-sm font-medium">
+    <div className="border-foreground bg-background sticky top-0 z-10 flex flex-wrap items-end gap-x-5 gap-y-2 border-y-2 py-3">
+      <span className="min-h-[44px] content-center font-bold">
         {ids.length} selecionado{ids.length > 1 ? 's' : ''}
       </span>
 
@@ -548,10 +515,9 @@ function BulkBar({
       <Button
         variant="ghost"
         size="sm"
-        className="text-expense"
+        className="text-danger"
         onClick={() => setConfirmDelete(true)}
       >
-        <Trash2 className="size-4" />
         Apagar
       </Button>
 

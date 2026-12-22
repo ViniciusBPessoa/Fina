@@ -31,8 +31,8 @@
  */
 
 import { useState } from 'react';
-import { FlaskConical, RotateCcw } from 'lucide-react';
 import type { SimulationInput, SimulationResponse } from '@fina/contracts';
+import { today } from '@fina/utils';
 import { ApiError } from '@/lib/api-client';
 import { useSimulateForecast } from '@/features/forecast/api';
 import { Alert } from '@/components/ui/alert';
@@ -43,12 +43,9 @@ import { MoneyInput } from '@/components/ui/money-input';
 import { Segmented } from '@/components/ui/segmented';
 import { Select } from '@/components/ui/select';
 import { formatMonthShort, plural } from '@/lib/format';
-import { cn } from '@/lib/utils';
-
 import { Money } from '@/components/ui/money';
-type Kind = 'purchase' | 'expense' | 'income';
 
-const HOJE = new Date().toISOString().slice(0, 10);
+type Kind = 'purchase' | 'expense' | 'income';
 
 export function Simulator({
   wsId,
@@ -68,7 +65,7 @@ export function Simulator({
   const [label, setLabel] = useState('');
   const [amountCents, setAmountCents] = useState<number | null>(null);
   const [installments, setInstallments] = useState(12);
-  const [startDate, setStartDate] = useState(HOJE);
+  const [startDate, setStartDate] = useState(today);
   const [incomeDelta, setIncomeDelta] = useState(-20);
 
   const [result, setResult] = useState<SimulationResponse | null>(null);
@@ -135,35 +132,30 @@ export function Simulator({
   const faltaValor = kind !== 'income' && (amountCents === null || amountCents <= 0);
 
   return (
-    <Card className="space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <CardTitle className="flex items-center gap-2">
-            <FlaskConical className="text-muted-foreground size-4" aria-hidden />E se…?
-          </CardTitle>
-          <CardDescription className="mt-1">
-            Testa uma decisão contra os próximos {months} meses. Nada é salvo — a sua previsão
-            continua como está.
-          </CardDescription>
-        </div>
-
-        <Segmented
-          label="O que simular"
-          size="sm"
-          value={kind}
-          onChange={(value) => {
-            setKind(value);
-            limpar();
-          }}
-          options={[
-            { value: 'purchase', label: 'Compra parcelada' },
-            { value: 'expense', label: 'Gasto novo' },
-            { value: 'income', label: 'Renda muda' },
-          ]}
-        />
+    <Card id="e-se" className="scroll-mt-6 space-y-6">
+      <div>
+        <CardTitle>E se…?</CardTitle>
+        <CardDescription className="mt-1">
+          Testa uma decisão contra os próximos {months} meses. Nada é salvo, e a sua previsão
+          continua como está.
+        </CardDescription>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <Segmented
+        label="O que simular"
+        value={kind}
+        onChange={(value) => {
+          setKind(value);
+          limpar();
+        }}
+        options={[
+          { value: 'purchase', label: 'Compra parcelada' },
+          { value: 'expense', label: 'Gasto novo' },
+          { value: 'income', label: 'Renda muda' },
+        ]}
+      />
+
+      <div className="grid gap-x-7 gap-y-5 sm:grid-cols-2 lg:grid-cols-4">
         {kind !== 'income' && (
           <>
             <Input
@@ -192,7 +184,7 @@ export function Simulator({
           >
             {[2, 3, 4, 6, 10, 12, 18, 24, 36, 48].map((n) => (
               <option key={n} value={n}>
-                {n}×
+                {n} vezes
               </option>
             ))}
           </Select>
@@ -231,12 +223,11 @@ export function Simulator({
           {simulate.isPending ? 'Simulando…' : 'Simular'}
         </Button>
         {result && (
-          <Button variant="ghost" onClick={limpar}>
-            <RotateCcw className="size-4" aria-hidden />
+          <Button variant="outline" onClick={limpar}>
             Limpar
           </Button>
         )}
-        {faltaValor && <span className="text-muted-foreground text-xs">Informe o valor.</span>}
+        {faltaValor && <span className="text-muted-foreground text-sm">Informe o valor.</span>}
       </div>
 
       {error && <Alert tone="error">{error}</Alert>}
@@ -275,66 +266,60 @@ function SimulationResult({
   const escala = Math.max(1, ...result.months.map((month) => Math.abs(month.deltaCents)));
 
   return (
-    <div className="space-y-3">
-      <Alert
-        tone={virouNegativo || metasPerdidas.length > 0 ? 'warning' : piora ? 'info' : 'success'}
-      >
-        <span className="space-y-1">
-          <span className="block">
-            {piora ? 'Custa' : 'Sobra'} <Money cents={Math.abs(custo)} currency={currency} /> no fim
-            dos {result.months.length} meses.
-          </span>
+    <div className="space-y-5">
+      <div role="status" className="space-y-1">
+        <p className="font-title text-[1.4rem] leading-tight tracking-tight">
+          {piora ? 'Custa' : 'Sobra'}{' '}
+          <Money plain cents={Math.abs(custo)} currency={currency} className="proportional" />{' '}
+          {piora ? '' : 'a mais '}no fim de {plural(result.months.length, 'mês', 'meses')}.
+        </p>
+        {virouNegativo ? (
+          <p className="text-warning">
+            O seu saldo passa a fechar negativo em{' '}
+            {formatMonthShort(result.firstNegativeSimulated!)}.
+          </p>
+        ) : (
+          result.firstNegativeSimulated === null && <p>Nenhum mês fica negativo.</p>
+        )}
+        {metasPerdidas.map((goal) => (
+          <p key={goal.goalId} className="text-warning">
+            A meta “{goalNames.get(goal.goalId) ?? goal.goalName}” deixa de fechar dentro da janela.
+          </p>
+        ))}
+        {metasAtrasadas.map((goal) => (
+          <p key={goal.goalId}>
+            Atrasa a meta “{goalNames.get(goal.goalId) ?? goal.goalName}” em{' '}
+            {plural(goal.delayMonths!, 'mês', 'meses')}.
+          </p>
+        ))}
+      </div>
 
-          {virouNegativo && (
-            <span className="block font-medium">
-              O seu saldo passa a fechar negativo em{' '}
-              {formatMonthShort(result.firstNegativeSimulated!)}.
-            </span>
-          )}
-
-          {metasPerdidas.map((goal) => (
-            <span key={goal.goalId} className="block font-medium">
-              A meta &ldquo;{goalNames.get(goal.goalId) ?? goal.goalName}&rdquo; deixa de fechar
-              dentro da janela.
-            </span>
-          ))}
-
-          {metasAtrasadas.map((goal) => (
-            <span key={goal.goalId} className="block">
-              Atrasa a meta &ldquo;{goalNames.get(goal.goalId) ?? goal.goalName}&rdquo; em{' '}
-              {plural(goal.delayMonths!, 'mês', 'meses')}.
-            </span>
-          ))}
-        </span>
-      </Alert>
-
-      {/* O mês a mês vem depois da frase, e como barra: o que interessa aqui é
-          a FORMA do impacto — se ele é um degrau que acaba ou uma queda que
+      {/* O mês a mês vem depois da frase, e como barra: o que interessa aqui é a
+          FORMA do impacto — se ele é um degrau que acaba ou uma queda que
           continua —, e isso se vê, não se lê. */}
-      <ul className="space-y-1">
+      <ul className="max-w-2xl space-y-1.5">
         {result.months.map((month) => (
-          <li key={month.month} className="flex items-center gap-2 text-xs">
-            <span className="text-muted-foreground w-14 shrink-0 tabular-nums">
+          <li key={month.month} className="flex items-center gap-4">
+            <span className="text-muted-foreground w-16 shrink-0 text-sm">
               {formatMonthShort(month.month)}
             </span>
-            <span className="relative h-2 flex-1" aria-hidden>
-              <span className="bg-muted absolute inset-0 rounded-full" />
+            <span className="h-2.5 flex-1" aria-hidden>
               <span
-                className={cn(
-                  'absolute top-0 bottom-0 left-0 rounded-full',
-                  month.deltaCents < 0 ? 'bg-expense-vivid' : 'bg-income-vivid',
-                )}
+                className="bg-foreground block h-full"
                 style={{ width: `${(Math.abs(month.deltaCents) / escala) * 100}%` }}
               />
             </span>
-            <span className="w-28 shrink-0 text-right font-mono tabular-nums">
-              <Money cents={month.simulatedClosingCents} currency={currency} />
+            <span className="shrink-0 text-right text-sm">
+              <Money plain cents={month.deltaCents} />{' '}
+              <span className="text-muted-foreground">
+                fica <Money plain cents={month.simulatedClosingCents} />
+              </span>
             </span>
           </li>
         ))}
       </ul>
 
-      <p className="text-muted-foreground text-xs">
+      <p className="text-muted-foreground text-sm">
         Comparado com o cenário esperado da sua previsão atual. Nada foi gravado.
       </p>
     </div>

@@ -1,12 +1,10 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { ClipboardPaste } from 'lucide-react';
 import type { Account, Transaction } from '@fina/contracts';
 import { parseNotification } from '@fina/parsers';
 import { today } from '@fina/utils';
 import { Button } from '@/components/ui/button';
-import { CategoryAvatar } from '@/components/ui/category-avatar';
 import { Money } from '@/components/ui/money';
 import { Sheet } from '@/components/ui/sheet';
 import { Textarea } from '@/components/ui/textarea';
@@ -65,8 +63,8 @@ export function PasteNotificationSheet({
       title="Colar notificação do banco"
       description="Copie o texto da notificação de compra ou de Pix e cole aqui."
       footer={
-        <div className="flex justify-end gap-2">
-          <Button type="button" variant="ghost" onClick={close}>
+        <div className="flex items-center justify-end gap-3">
+          <Button type="button" variant="outline" onClick={close}>
             Cancelar
           </Button>
           <Button
@@ -100,39 +98,26 @@ export function PasteNotificationSheet({
         />
 
         {text.trim() === '' ? (
-          <div className="bg-muted text-muted-foreground flex items-start gap-3 rounded-2xl p-4 text-sm">
-            <ClipboardPaste className="mt-0.5 size-4 shrink-0" aria-hidden />
-            <p>
-              No celular, segure a notificação e escolha <strong>Copiar</strong>. Funciona com as
-              notificações de compra e de Pix do Nubank, Itaú, Bradesco, Inter, C6, Santander e
-              outros bancos que escrevem o valor em reais.
-            </p>
-          </div>
+          <p className="text-muted-foreground">
+            No celular, segure a notificação e escolha <strong>Copiar</strong>. Funciona com as
+            notificações de compra e de Pix do Nubank, Itaú, Bradesco, Inter, C6, Santander e outros
+            bancos que escrevem o valor em reais.
+          </p>
         ) : parsed ? (
           <div>
-            <p className="eyebrow mb-2">O que eu entendi</p>
-            <div className="border-border flex items-center gap-3 rounded-2xl border p-4">
-              <CategoryAvatar name={parsed.description} type={parsed.type} />
-              <div className="min-w-0 flex-1">
-                <p className="truncate font-semibold">{parsed.description}</p>
-                <p className="text-muted-foreground text-xs">
-                  {formatShortDate(parsed.date)} · {parsed.type === 'INCOME' ? 'entrada' : 'saída'}
-                  {account && ` · ${account.name}`}
-                </p>
-              </div>
-              <Money
-                cents={parsed.amountCents}
-                signed={parsed.type}
-                className={parsed.type === 'INCOME' ? 'text-income font-bold' : 'font-bold'}
-              />
-            </div>
-            <p className="text-muted-foreground mt-2 text-xs">
+            <p className="text-[1.2rem]">
+              Entendi: {parsed.type === 'INCOME' ? 'recebi' : 'gastei'}{' '}
+              <Money plain cents={parsed.amountCents} className="proportional font-[650]" />,{' '}
+              <strong className="font-[650]">{parsed.description}</strong>
+              {account && `, ${account.name}`}, em {formatShortDate(parsed.date)}.
+            </p>
+            <p className="text-muted-foreground mt-2">
               No próximo passo você escolhe a categoria e confere tudo antes de salvar.
             </p>
           </div>
         ) : (
-          <p className="bg-warning-soft rounded-2xl p-4 text-sm">
-            Não achei um valor em reais nesse texto. Confira se copiou a notificação inteira — ela
+          <p>
+            Não achei um valor em reais nesse texto. Confira se copiou a notificação inteira: ela
             precisa ter algo como <strong>R$ 54,90</strong>.
           </p>
         )}

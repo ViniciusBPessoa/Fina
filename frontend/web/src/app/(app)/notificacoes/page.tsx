@@ -9,16 +9,16 @@
  */
 
 import { parseAsBoolean, useQueryStates } from 'nuqs';
-import { Bell, CheckCheck } from 'lucide-react';
 import { notificationSpec } from '@fina/contracts';
 import { useMarkAllRead, useMarkRead, useNotifications } from '@/features/notifications/api';
 import { useWorkspaces } from '@/features/workspaces/api';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { LoadError } from '@/components/ui/load-error';
 import { MoneyText } from '@/components/ui/money';
+import { PageHeader } from '@/components/ui/page-header';
+import { Segmented } from '@/components/ui/segmented';
+import { SkeletonRows } from '@/components/ui/skeleton';
 import { formatDateTime, plural } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
@@ -43,90 +43,83 @@ export default function NotificationsPage() {
       : null;
 
   return (
-    <div className="space-y-6">
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-[1.375rem] leading-8 font-semibold tracking-tight">Notificações</h1>
-          <p className="text-muted-foreground mt-1 text-sm">
-            {unread > 0
-              ? `${plural(unread, 'não lida', 'não lidas')}.`
-              : notifications.data
-                ? 'Tudo lido.'
-                : 'O que o Fina quis avisar.'}
-          </p>
-        </div>
-        {unread > 0 && (
-          <Button
-            variant="outline"
-            onClick={() => void markAllRead.mutateAsync()}
-            disabled={markAllRead.isPending}
-          >
-            <CheckCheck className="mr-2 size-4" aria-hidden />
-            Marcar todas como lidas
-          </Button>
-        )}
-      </header>
+    <div className="mx-auto max-w-[46rem] space-y-10">
+      <PageHeader
+        title="Avisos"
+        description={
+          unread > 0
+            ? `${plural(unread, 'aviso não lido', 'avisos não lidos')}.`
+            : notifications.data
+              ? 'Tudo lido.'
+              : 'O que o Fina quis avisar.'
+        }
+        actions={
+          unread > 0 && (
+            <Button
+              variant="outline"
+              onClick={() => void markAllRead.mutateAsync()}
+              disabled={markAllRead.isPending}
+            >
+              Marcar tudo como lido
+            </Button>
+          )
+        }
+      />
 
-      <label className="flex items-center gap-2 text-sm">
-        <input
-          type="checkbox"
-          checked={naoLidas}
-          onChange={(e) => void setState({ naoLidas: e.target.checked })}
-          className="accent-primary size-4"
-        />
-        Mostrar só as não lidas
-      </label>
+      <Segmented
+        label="Quais avisos mostrar"
+        value={naoLidas ? 'novos' : 'todos'}
+        onChange={(value) => void setState({ naoLidas: value === 'novos' })}
+        options={[
+          { value: 'todos', label: 'Todos' },
+          { value: 'novos', label: 'Não lidos' },
+        ]}
+      />
 
       <LoadError queries={[notifications]} what="as notificações" />
 
-      {notifications.isPending && <p className="text-muted-foreground text-sm">Carregando…</p>}
+      {notifications.isPending && <SkeletonRows rows={4} />}
 
       {notifications.data && items.length === 0 && (
         <EmptyState
-          icon={Bell}
-          title={naoLidas ? 'Nenhuma não lida' : 'Nenhuma notificação ainda'}
+          title={naoLidas ? 'Nenhum aviso por ler' : 'Nenhum aviso ainda'}
           description="Avisos de previstos vencendo, previsão no vermelho e metas atingidas aparecem aqui."
         />
       )}
 
-      <ul className="space-y-2">
+      <ul className="space-y-8">
         {items.map((n) => {
           const spec = notificationSpec(n.type);
           const naoLida = n.readAt === null;
 
           return (
             <li key={n.id}>
-              <Card
-                className={cn(
-                  'flex flex-wrap items-start justify-between gap-3',
-                  naoLida && 'border-primary/40',
-                )}
-              >
-                <div className="min-w-0 flex-1">
-                  <p className="flex flex-wrap items-center gap-2 font-medium">
-                    {n.title}
-                    {naoLida && <Badge tone="neutral">nova</Badge>}
-                  </p>
-                  <p className="text-muted-foreground mt-1 text-sm">
-                    <MoneyText>{n.body}</MoneyText>
-                  </p>
-                  <p className="text-muted-foreground mt-2 text-xs">
-                    {formatDateTime(n.createdAt)}
-                    {spec && ` · ${spec.label}`}
-                    {workspaceNames && n.workspaceId && ` · ${workspaceNames.get(n.workspaceId)}`}
-                  </p>
-                </div>
-                {naoLida && (
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => void markRead.mutateAsync(n.id)}
-                    disabled={markRead.isPending}
-                  >
-                    Marcar como lida
-                  </Button>
-                )}
-              </Card>
+              <p className="text-muted-foreground text-sm">
+                {formatDateTime(n.createdAt)}
+                {spec && `, ${spec.label.toLowerCase()}`}
+                {workspaceNames &&
+                  n.workspaceId &&
+                  `, em ${workspaceNames.get(n.workspaceId) ?? 'outro espaço'}`}
+              </p>
+              {/* O negrito é o "não lido", e o texto ao lado diz o mesmo para
+                  quem não vê o peso da letra. */}
+              <h2 className={cn('text-[1.2rem]', naoLida && 'font-bold')}>
+                {n.title}
+                {naoLida && <span className="sr-only"> (não lido)</span>}
+              </h2>
+              <p className="max-w-prose">
+                <MoneyText>{n.body}</MoneyText>
+              </p>
+              {naoLida && (
+                <button
+                  type="button"
+                  className="lk text-sm"
+                  onClick={() => void markRead.mutateAsync(n.id)}
+                  disabled={markRead.isPending}
+                >
+                  Marcar como lido
+                </button>
+              )}
             </li>
           );
         })}

@@ -23,7 +23,6 @@
  */
 
 import { parseAsString, parseAsStringLiteral, useQueryStates } from 'nuqs';
-import { ArrowLeft, Download, Equal } from 'lucide-react';
 import { useWorkspace } from '@/providers/workspace-provider';
 import {
   exportUrl,
@@ -35,18 +34,25 @@ import {
 } from '@/features/reports/api';
 import { CategoryBars } from '@/features/reports/category-bars';
 import { VariationList } from '@/features/reports/variation-list';
-import { Button, buttonClass } from '@/components/ui/button';
+import { buttonClass } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Segmented } from '@/components/ui/segmented';
 import { SkeletonRows } from '@/components/ui/skeleton';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
+import { Line } from '@/components/ui/margin-row';
 import { MonthNav } from '@/components/ui/month-nav';
 import { LoadError, failedToLoad } from '@/components/ui/load-error';
 import { PageHeader } from '@/components/ui/page-header';
-import { NATURE_LABEL, currentMonth, formatDate, formatMonthShort } from '@/lib/format';
-import { cn } from '@/lib/utils';
-
+import {
+  NATURE_LABEL,
+  currentMonth,
+  formatDate,
+  signedPercent,
+  formatMonthLong,
+  formatMonthShort,
+} from '@/lib/format';
 import { Money } from '@/components/ui/money';
+
 const ABAS = ['mudou', 'categoria', 'natureza', 'patrimonio', 'poupanca'] as const;
 const BASES = ['previous', 'average3'] as const;
 const MESES_SERIE = 12;
@@ -92,7 +98,7 @@ export default function ReportsPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="mx-auto max-w-[46rem] space-y-8">
       <PageHeader
         title="Relatórios"
         description="Para onde o dinheiro foi, e como isso mudou ao longo do tempo."
@@ -107,45 +113,24 @@ export default function ReportsPage() {
              arquivo diferente do que está na tela — e ninguém conferiria. */
           aba !== 'mudou' && (
             <a href={exportHref()} download className={buttonClass({ variant: 'outline' })}>
-              <Download aria-hidden />
               Exportar CSV
             </a>
           )
         }
       />
 
-      {/* As cinco abas não cabem num celular: elas rolam de lado, em vez de
-          alargar a página inteira. */}
-      <nav
-        className="scrollbar-none -mx-4 overflow-x-auto px-4 md:mx-0 md:px-0"
-        aria-label="Relatórios"
-      >
-        <div className="border-border flex min-w-max gap-1 border-b">
-          {(
-            [
-              ['mudou', 'O que mudou'],
-              ['categoria', 'Por categoria'],
-              ['natureza', 'Fixo e escolha'],
-              ['patrimonio', 'Patrimônio'],
-              ['poupanca', 'Quanto guardei'],
-            ] as const
-          ).map(([id, label]) => (
-            <button
-              key={id}
-              type="button"
-              onClick={() => void setState({ aba: id, dentro: null })}
-              className={cn(
-                '-mb-px rounded-t-md border-b-2 px-3 py-2.5 text-sm whitespace-nowrap transition-colors',
-                aba === id
-                  ? 'border-primary text-primary font-medium'
-                  : 'text-muted-foreground hover:text-foreground border-transparent',
-              )}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-      </nav>
+      <Segmented
+        label="Relatório"
+        value={aba}
+        onChange={(id) => void setState({ aba: id, dentro: null })}
+        options={[
+          { value: 'mudou', label: 'O que mudou' },
+          { value: 'categoria', label: 'Por categoria' },
+          { value: 'natureza', label: 'Fixo e escolha' },
+          { value: 'patrimonio', label: 'Patrimônio' },
+          { value: 'poupanca', label: 'Quanto guardei' },
+        ]}
+      />
 
       {(aba === 'mudou' || aba === 'categoria' || aba === 'natureza') && (
         <MonthNav month={mes} onChange={(m) => void setState({ mes: m })} />
@@ -154,8 +139,8 @@ export default function ReportsPage() {
       <LoadError queries={[aberta]} what="este relatório" />
 
       {aba === 'mudou' && !failedToLoad(variation) && (
-        <Card className="space-y-4">
-          <div className="flex flex-wrap items-start justify-between gap-3">
+        <Card className="space-y-7">
+          <div className="space-y-3">
             <div>
               <CardTitle>O que mudou</CardTitle>
               <CardDescription className="mt-1">
@@ -169,7 +154,6 @@ export default function ReportsPage() {
 
             <Segmented
               label="Comparar com"
-              size="sm"
               value={base}
               onChange={(value) => void setState({ base: value })}
               options={[
@@ -189,7 +173,6 @@ export default function ReportsPage() {
             /* Lista vazia aqui é boa notícia, e precisa ser dita como tal:
                "nada mudou" é diferente de "não há dados". */
             <EmptyState
-              icon={Equal}
               title="Nada mudou de forma relevante"
               description={
                 <>
@@ -200,26 +183,20 @@ export default function ReportsPage() {
             />
           ) : (
             <>
-              <div className="border-border flex flex-wrap items-baseline justify-between gap-2 border-b pb-3">
-                <span className="text-sm">
-                  No total:{' '}
-                  <strong
-                    className={cn(
-                      'font-mono tabular-nums',
-                      variation.data.deltaCents > 0 ? 'text-expense' : 'text-income',
-                    )}
-                  >
-                    {variation.data.deltaCents > 0 ? '+' : '−'}
-                    <Money cents={Math.abs(variation.data.deltaCents)} currency={ws.currency} />
-                  </strong>
-                  {variation.data.percent !== null &&
-                    ` (${variation.data.percent > 0 ? '+' : ''}${variation.data.percent}%)`}
-                </span>
-                <span className="text-muted-foreground text-xs">
-                  <Money cents={variation.data.baselineTotalCents} currency={ws.currency} /> →{' '}
-                  <Money cents={variation.data.currentTotalCents} currency={ws.currency} />
-                </span>
-              </div>
+              <p className="text-[1.2rem]">
+                No total,{' '}
+                <Money
+                  plain
+                  cents={Math.abs(variation.data.deltaCents)}
+                  className="proportional font-[650]"
+                />{' '}
+                a {variation.data.deltaCents > 0 ? 'mais' : 'menos'}
+                {variation.data.percent !== null && ` (${signedPercent(variation.data.percent)})`}:
+                era{' '}
+                <Money plain cents={variation.data.baselineTotalCents} className="proportional" />,
+                foi{' '}
+                <Money plain cents={variation.data.currentTotalCents} className="proportional" />.
+              </p>
 
               <VariationList categories={variation.data.categories} currency={ws.currency} />
             </>
@@ -237,14 +214,13 @@ export default function ReportsPage() {
               </CardDescription>
             </div>
             {dentro && (
-              <Button size="sm" variant="ghost" onClick={() => void setState({ dentro: null })}>
-                <ArrowLeft className="mr-2 size-4" aria-hidden />
-                Voltar
-              </Button>
+              <button type="button" className="lk" onClick={() => void setState({ dentro: null })}>
+                Voltar para todas
+              </button>
             )}
           </div>
 
-          <div className="mt-4">
+          <div className="mt-6">
             <CategoryBars
               slices={byCategory.data.slices}
               totalCents={byCategory.data.totalCents}
@@ -254,24 +230,16 @@ export default function ReportsPage() {
           </div>
 
           {byCategory.data.topTransactions.length > 0 && (
-            <div className="border-border mt-6 border-t pt-4">
-              <h3 className="text-sm font-medium">Maiores despesas do período</h3>
-              <ul className="mt-2 space-y-1 text-sm">
+            <div className="mt-12">
+              <CardTitle>As maiores despesas do período</CardTitle>
+              <ul className="mt-3">
                 {byCategory.data.topTransactions.map((t) => (
-                  <li key={t.id} className="flex items-baseline justify-between gap-3">
-                    <span className="truncate">
-                      {/* `formatDate`, e não `t.date`: a API entrega a data de
-                          negócio como `YYYY-MM-DD`, e ela estava indo crua
-                          para a tela — "2026-09-10" no meio de uma lista em
-                          português. */}
-                      <span className="text-muted-foreground mr-2.5 tabular-nums">
-                        {formatDate(t.date)}
-                      </span>
-                      {t.description}
-                    </span>
-                    <span className="shrink-0 tabular-nums">
-                      <Money cents={t.amountCents} />
-                    </span>
+                  <li key={t.id}>
+                    <Line
+                      name={<span className="font-bold">{t.description}</span>}
+                      note={formatDate(t.date)}
+                      value={<Money cents={t.amountCents} className="font-bold" />}
+                    />
                   </li>
                 ))}
               </ul>
@@ -287,44 +255,35 @@ export default function ReportsPage() {
             <Money cents={byNature.data.totalCents} /> no período.
           </CardDescription>
 
-          <dl className="mt-4 space-y-2 text-sm">
+          <div className="mt-4">
             {byNature.data.byNature.map((n) => (
-              <div key={n.nature ?? 'sem'} className="flex items-baseline justify-between">
-                <dt>{n.nature ? NATURE_LABEL[n.nature] : 'Sem classificação'}</dt>
-                <dd className="tabular-nums">
-                  <Money cents={n.amountCents} />
-                  <span className="text-muted-foreground ml-2">{n.percent}%</span>
-                </dd>
-              </div>
+              <Line
+                key={n.nature ?? 'sem'}
+                name={n.nature ? NATURE_LABEL[n.nature] : 'Sem classificação'}
+                note={`${n.percent}%`}
+                value={<Money cents={n.amountCents} />}
+              />
             ))}
-          </dl>
+          </div>
 
-          <div className="border-border mt-4 border-t pt-4 text-sm">
-            <div className="flex items-baseline justify-between">
-              <span>Essencial</span>
-              <span className="tabular-nums">
-                <Money cents={byNature.data.essential.amountCents} />
-                <span className="text-muted-foreground ml-2">
-                  {byNature.data.essential.percent}%
-                </span>
-              </span>
-            </div>
-            <div className="mt-2 flex items-baseline justify-between">
-              <span className="text-muted-foreground">Não essencial</span>
-              <span className="tabular-nums">
-                <Money cents={byNature.data.nonEssential.amountCents} />
-                <span className="text-muted-foreground ml-2">
-                  {byNature.data.nonEssential.percent}%
-                </span>
-              </span>
-            </div>
+          <div className="border-foreground mt-4 border-t-2 pt-3">
+            <Line
+              name="Essencial"
+              note={`${byNature.data.essential.percent}%`}
+              value={<Money cents={byNature.data.essential.amountCents} />}
+            />
+            <Line
+              name="Não essencial"
+              note={`${byNature.data.nonEssential.percent}%`}
+              value={<Money cents={byNature.data.nonEssential.amountCents} />}
+            />
           </div>
         </Card>
       )}
 
       {aba === 'patrimonio' && netWorth.data && (
-        <Card flush>
-          <div className="p-6 pb-0">
+        <Card>
+          <div>
             <CardTitle>Patrimônio mês a mês</CardTitle>
             <CardDescription className="mt-1">
               {netWorth.data.changeCents >= 0 ? 'Cresceu ' : 'Caiu '}
@@ -332,37 +291,19 @@ export default function ReportsPage() {
             </CardDescription>
           </div>
 
-          <div className="mt-4 overflow-x-auto">
-            <table className="w-full min-w-[24rem] text-sm">
-              <thead className="border-border text-muted-foreground border-b text-left">
-                <tr>
-                  <th className="px-6 py-3 font-medium">Mês</th>
-                  <th className="px-6 py-3 text-right font-medium">Patrimônio</th>
-                </tr>
-              </thead>
-              <tbody>
-                {netWorth.data.points.map((p) => (
-                  <tr key={p.month} className="border-border border-b last:border-0">
-                    <td className="px-6 py-2.5">{formatMonthShort(p.month)}</td>
-                    <td
-                      className={cn(
-                        'px-6 py-2.5 text-right tabular-nums',
-                        p.netWorthCents < 0 && 'text-expense',
-                      )}
-                    >
-                      <Money cents={p.netWorthCents} />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <ul className="mt-4">
+            {netWorth.data.points.map((p) => (
+              <li key={p.month}>
+                <Line name={formatMonthLong(p.month)} value={<Money cents={p.netWorthCents} />} />
+              </li>
+            ))}
+          </ul>
         </Card>
       )}
 
       {aba === 'poupanca' && savings.data && (
-        <Card flush>
-          <div className="p-6 pb-0">
+        <Card>
+          <div>
             <CardTitle>Quanto você guardou</CardTitle>
             <CardDescription className="mt-1">
               {savings.data.averagePercent === null
@@ -371,51 +312,32 @@ export default function ReportsPage() {
             </CardDescription>
           </div>
 
-          <div className="mt-4 overflow-x-auto">
-            <table className="w-full min-w-[34rem] text-sm">
-              <thead className="border-border text-muted-foreground border-b text-left">
-                <tr>
-                  <th className="px-6 py-3 font-medium">Mês</th>
-                  <th className="px-6 py-3 text-right font-medium">Entrou</th>
-                  <th className="px-6 py-3 text-right font-medium">Saiu</th>
-                  <th className="px-6 py-3 text-right font-medium">Guardou</th>
-                  <th className="px-6 py-3 text-right font-medium">Taxa</th>
-                </tr>
-              </thead>
-              <tbody>
-                {savings.data.points.map((p) => (
-                  <tr key={p.month} className="border-border border-b last:border-0">
-                    <td className="px-6 py-2.5">{formatMonthShort(p.month)}</td>
-                    <td className="text-income px-6 py-2.5 text-right tabular-nums">
-                      <Money cents={p.incomeCents} />
-                    </td>
-                    <td className="text-expense px-6 py-2.5 text-right tabular-nums">
-                      <Money cents={p.expenseCents} />
-                    </td>
-                    <td
-                      className={cn(
-                        'px-6 py-2.5 text-right tabular-nums',
-                        p.savedCents < 0 && 'text-expense',
-                      )}
-                    >
-                      <Money cents={p.savedCents} />
-                    </td>
-                    <td
-                      className={cn(
-                        'px-6 py-2.5 text-right font-medium tabular-nums',
-                        p.percent !== null && p.percent < 0 && 'text-expense',
-                      )}
-                    >
-                      {/* Mês sem renda mostra travessão, não 0%: são coisas
-                          diferentes, e 0% acusaria a pessoa de não ter
+          <ul className="mt-4">
+            {savings.data.points.map((p) => (
+              <li key={p.month}>
+                <Line
+                  className="py-2.5"
+                  name={formatMonthLong(p.month)}
+                  note={
+                    <>
+                      <Money plain cents={p.incomeCents} signed="INCOME" /> e{' '}
+                      <Money plain cents={p.expenseCents} signed="EXPENSE" />
+                    </>
+                  }
+                  value={
+                    <span className="block text-right">
+                      <Money cents={p.savedCents} className="font-bold" />
+                      {/* Mês sem renda não é 0%: isso acusaria a pessoa de não ter
                           guardado num mês em que não havia o que guardar. */}
-                      {p.percent === null ? '—' : `${p.percent}%`}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                      <span className="text-muted-foreground block text-sm">
+                        {p.percent === null ? 'sem renda no mês' : `${p.percent}% do que entrou`}
+                      </span>
+                    </span>
+                  }
+                />
+              </li>
+            ))}
+          </ul>
         </Card>
       )}
     </div>

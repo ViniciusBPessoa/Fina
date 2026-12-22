@@ -10,7 +10,6 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { FileUp, Trash2 } from 'lucide-react';
 import { useWorkspace } from '@/providers/workspace-provider';
 import { useAccounts } from '@/features/accounts/api';
 import { useCategories } from '@/features/categories/api';
@@ -27,7 +26,7 @@ import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
-import { EmptyState } from '@/components/ui/empty-state';
+import { PageHeader } from '@/components/ui/page-header';
 import { Input } from '@/components/ui/input';
 import { LoadError } from '@/components/ui/load-error';
 import { Select } from '@/components/ui/select';
@@ -41,13 +40,11 @@ export default function ImportPage() {
   const discard = useDiscardImport(ws.workspaceId);
 
   return (
-    <div className="space-y-6">
-      <header>
-        <h1 className="text-[1.375rem] leading-8 font-semibold tracking-tight">Importar extrato</h1>
-        <p className="text-muted-foreground mt-1 text-sm">
-          Pare de digitar. Envie o arquivo do banco, confira o que ele trouxe e confirme.
-        </p>
-      </header>
+    <div className="mx-auto max-w-[46rem] space-y-12">
+      <PageHeader
+        title="Importar extrato"
+        description="Envie o arquivo do banco, confira o que ele trouxe e confirme."
+      />
 
       <LoadError queries={[accounts, imports]} what="as importações" />
 
@@ -55,62 +52,52 @@ export default function ImportPage() {
         <UploadForm wsId={ws.workspaceId} accounts={accounts.data.accounts} />
       )}
 
-      <Card flush>
-        <div className="p-6 pb-3">
-          <CardTitle>Importações recentes</CardTitle>
-          <CardDescription className="mt-1">
-            Enquanto estiver em revisão, nada foi gravado no extrato.
-          </CardDescription>
-        </div>
+      <Card>
+        <CardTitle>Importações recentes</CardTitle>
+        <CardDescription className="mt-1 mb-3">
+          Enquanto estiver em revisão, nada foi gravado no extrato.
+        </CardDescription>
 
-        {imports.data && imports.data.imports.length === 0 ? (
-          <div className="px-6 pb-6">
-            <EmptyState
-              icon={FileUp}
-              title="Nenhuma importação ainda"
-              description="Exporte o extrato do seu banco em OFX ou CSV e envie aqui."
-            />
-          </div>
-        ) : (
-          <ul className="text-sm">
-            {imports.data?.imports.map((batch) => (
-              <li
-                key={batch.id}
-                className="border-border flex flex-wrap items-center justify-between gap-3 border-t px-6 py-3"
-              >
-                <div className="min-w-0">
-                  <Link
-                    href={`/w/${ws.workspaceId}/importar/${batch.id}`}
-                    className="hover:text-primary font-medium"
-                  >
-                    {batch.fileName}
-                  </Link>
-                  <p className="text-muted-foreground text-xs">
-                    {batch.accountName} · {formatDateTime(batch.createdAt)}
-                    {batch.rowsTotal > 0 &&
-                      ` · ${plural(batch.rowsTotal, 'lançamento', 'lançamentos')}`}
-                  </p>
-                </div>
-
-                <div className="flex items-center gap-3">
-                  <Badge tone={IMPORT_STATUS_TONE[batch.status]}>
-                    {IMPORT_STATUS_LABEL[batch.status]}
-                  </Badge>
-                  {ws.canEdit && batch.status !== 'COMMITTED' && (
-                    <button
-                      type="button"
-                      aria-label={`Descartar a importação de ${batch.fileName}`}
-                      onClick={() => discard.mutate(batch.id)}
-                      className="text-muted-foreground hover:text-expense"
-                    >
-                      <Trash2 className="size-4" aria-hidden />
-                    </button>
-                  )}
-                </div>
-              </li>
-            ))}
-          </ul>
+        {imports.data?.imports.length === 0 && (
+          <p className="text-muted-foreground">
+            Nenhuma ainda. Exporte o extrato do seu banco em OFX ou CSV e envie aqui.
+          </p>
         )}
+        <ul>
+          {imports.data?.imports.map((batch) => (
+            <li key={batch.id} className="flex items-baseline justify-between gap-x-6 py-1.5">
+              <div className="min-w-0">
+                <Link
+                  href={`/w/${ws.workspaceId}/importar/${batch.id}`}
+                  className="lk max-w-full break-all"
+                >
+                  {batch.fileName}
+                </Link>
+                <p className="text-muted-foreground text-sm">
+                  {batch.accountName}, {formatDateTime(batch.createdAt)}
+                  {batch.rowsTotal > 0 &&
+                    `, ${plural(batch.rowsTotal, 'lançamento', 'lançamentos')}`}
+                </p>
+              </div>
+
+              <div className="flex shrink-0 flex-col items-end">
+                <Badge tone={IMPORT_STATUS_TONE[batch.status]} className="text-sm">
+                  {IMPORT_STATUS_LABEL[batch.status]}
+                </Badge>
+                {ws.canEdit && batch.status !== 'COMMITTED' && (
+                  <button
+                    type="button"
+                    aria-label={`Descartar a importação de ${batch.fileName}`}
+                    onClick={() => discard.mutate(batch.id)}
+                    className="lk text-danger text-sm"
+                  >
+                    Descartar
+                  </button>
+                )}
+              </div>
+            </li>
+          ))}
+        </ul>
       </Card>
 
       <RulesCard />
@@ -141,7 +128,7 @@ function RulesCard() {
 
       {ws.canEdit && (
         <div className="mt-4 space-y-3">
-          <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto]">
+          <div className="grid gap-x-7 gap-y-5 sm:grid-cols-[1fr_1fr_auto]">
             <Input
               label="Quando a descrição contiver"
               value={pattern}
@@ -161,7 +148,7 @@ function RulesCard() {
                 </option>
               ))}
             </Select>
-            <div className="flex items-end gap-2">
+            <div className="flex items-end gap-4">
               <Button
                 variant="outline"
                 onClick={() => test.mutate(pattern)}
@@ -189,7 +176,7 @@ function RulesCard() {
             <Alert tone={test.data.matched.length > 0 ? 'info' : 'error'}>
               {test.data.matched.length === 0
                 ? `Nenhuma das ${test.data.total} descrições do seu histórico casa com este padrão.`
-                : `${plural(test.data.matched.length, 'descrição casa', 'descrições casam')} com este padrão: ${test.data.matched.slice(0, 5).join(' · ')}${
+                : `${plural(test.data.matched.length, 'descrição casa', 'descrições casam')} com este padrão: ${test.data.matched.slice(0, 5).join('; ')}${
                     test.data.matched.length > 5 ? ' …' : ''
                   }`}
             </Alert>
@@ -200,32 +187,25 @@ function RulesCard() {
       <LoadError queries={[rules]} what="as regras" className="mt-4" />
 
       {rules.data && rules.data.rules.length > 0 && (
-        <ul className="mt-5 space-y-1 text-sm">
+        <ul className="mt-6">
           {rules.data.rules.map((rule) => (
-            <li
-              key={rule.id}
-              className="border-border flex items-center justify-between gap-3 border-t py-2 first:border-t-0"
-            >
-              <span className="min-w-0 truncate">
-                <span className="font-medium">{rule.pattern}</span>
-                <span className="text-muted-foreground mx-2">→</span>
-                {rule.categoryName}
-              </span>
-              <span className="flex shrink-0 items-center gap-3">
-                <span className="text-muted-foreground text-xs">
+            <li key={rule.id} className="flex items-baseline justify-between gap-x-6">
+              <span className="min-w-0 break-words">
+                “{rule.pattern}” é {rule.categoryName}{' '}
+                <span className="text-muted-foreground text-sm">
                   {plural(rule.hits, 'sugestão', 'sugestões')}
                 </span>
-                {ws.canEdit && (
-                  <button
-                    type="button"
-                    aria-label={`Apagar a regra ${rule.pattern}`}
-                    onClick={() => remove.mutate(rule.id)}
-                    className="text-muted-foreground hover:text-expense"
-                  >
-                    <Trash2 className="size-4" aria-hidden />
-                  </button>
-                )}
               </span>
+              {ws.canEdit && (
+                <button
+                  type="button"
+                  aria-label={`Apagar a regra ${rule.pattern}`}
+                  onClick={() => remove.mutate(rule.id)}
+                  className="lk text-danger shrink-0 text-sm"
+                >
+                  Apagar
+                </button>
+              )}
             </li>
           ))}
         </ul>

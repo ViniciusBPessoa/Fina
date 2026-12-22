@@ -28,7 +28,13 @@ export interface WorkspaceContextValue {
 
 const WorkspaceContext = createContext<WorkspaceContextValue | null>(null);
 
-export const LAST_WORKSPACE_COOKIE = 'fina_last_ws';
+const LAST_WORKSPACE_COOKIE = 'fina_last_ws';
+
+/** O último espaço aberto neste navegador. Só existe no cliente. */
+export function lastWorkspaceId(): string | null {
+  const match = document.cookie.match(new RegExp(`${LAST_WORKSPACE_COOKIE}=([^;]+)`));
+  return match?.[1] ?? null;
+}
 
 export function WorkspaceProvider({
   value,

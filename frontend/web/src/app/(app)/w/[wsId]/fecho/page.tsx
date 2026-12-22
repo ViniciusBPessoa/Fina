@@ -27,18 +27,8 @@
  *      incompletos. A ordem da tela é a ordem da confiança no número.
  */
 
-import { BackLink } from '@/components/ui/back-link';
 import Link from 'next/link';
 import { parseAsString, useQueryStates } from 'nuqs';
-import {
-  ArrowRight,
-  CalendarCheck,
-  CalendarClock,
-  Check,
-  CreditCard,
-  Receipt,
-  Tags,
-} from 'lucide-react';
 import type { CloseStepDto, MonthCloseResponse } from '@fina/contracts';
 import { useWorkspace } from '@/providers/workspace-provider';
 import { useMonthClose } from '@/features/reports/api';
@@ -49,9 +39,10 @@ import { LoadError } from '@/components/ui/load-error';
 import { PageHeader } from '@/components/ui/page-header';
 import { SkeletonRows } from '@/components/ui/skeleton';
 import { Stat } from '@/components/ui/stat';
-import { currentMonth, formatMonthLong, plural } from '@/lib/format';
-
+import { currentMonth, capitalize, formatMonthLong, plural } from '@/lib/format';
 import { Money, PlannedMoney } from '@/components/ui/money';
+import { cn } from '@/lib/utils';
+
 /**
  * O texto de cada passo e para onde ele leva.
  *
@@ -64,7 +55,6 @@ import { Money, PlannedMoney } from '@/components/ui/money';
 const STEPS: Record<
   CloseStepDto['key'],
   {
-    icon: React.ComponentType<{ className?: string }>;
     title: string;
     pending: (count: number) => string;
     done: string;
@@ -73,7 +63,6 @@ const STEPS: Record<
   }
 > = {
   occurrences: {
-    icon: CalendarClock,
     title: 'Previstos do mês',
     pending: (count) =>
       plural(count, 'previsto ainda não confirmado', 'previstos ainda não confirmados'),
@@ -82,7 +71,6 @@ const STEPS: Record<
     action: 'Confirmar',
   },
   uncategorized: {
-    icon: Tags,
     title: 'Lançamentos sem categoria',
     pending: (count) =>
       `${plural(count, 'lançamento fica', 'lançamentos ficam')} de fora dos relatórios`,
@@ -92,7 +80,6 @@ const STEPS: Record<
     action: 'Categorizar',
   },
   pending: {
-    icon: Receipt,
     title: 'Lançamentos pendentes',
     pending: (count) =>
       `${plural(count, 'lançamento venceu', 'lançamentos venceram')} e não caiu na conta`,
@@ -102,7 +89,6 @@ const STEPS: Record<
     action: 'Conferir',
   },
   invoices: {
-    icon: CreditCard,
     title: 'Faturas do mês',
     pending: (count) => `${plural(count, 'fatura vence', 'faturas vencem')} neste mês`,
     done: 'Nenhuma fatura em aberto neste mês',
@@ -122,23 +108,19 @@ export default function MonthClosePage() {
   const data = close.data;
 
   return (
-    <div className="space-y-6">
-      <BackLink href={`/w/${ws.workspaceId}/planejamento`} label="Planejamento" />
-      <PageHeader
-        title="Fecho do mês"
-        description="Quatro conferências e o veredito, em ordem."
-        actions={<MonthNav month={mes} onChange={(month) => setState({ mes: month })} />}
-      />
+    <div className="mx-auto max-w-[46rem] space-y-8">
+      <PageHeader title="Fecho do mês" description="Quatro conferências e o veredito, em ordem." />
+      <MonthNav month={mes} onChange={(month) => setState({ mes: month })} />
 
       <LoadError queries={[close]} what="o fecho do mês" />
 
       {close.isPending && !data ? (
-        <Card>
-          <p className="text-muted-foreground text-sm" role="status">
+        <div>
+          <p className="text-muted-foreground" role="status">
             Conferindo {formatMonthLong(mes)}…
           </p>
           <SkeletonRows rows={4} className="mt-4" />
-        </Card>
+        </div>
       ) : (
         data && (
           <>
@@ -147,7 +129,7 @@ export default function MonthClosePage() {
                 20 é legítimo —, mas diz o que está olhando. */}
             {!data.closed && (
               <Alert tone="info">
-                {formatMonthLong(mes)} ainda não terminou — o período vai até{' '}
+                {capitalize(formatMonthLong(mes))} ainda não terminou: vai até{' '}
                 {data.period.to.split('-').reverse().join('/')}. Os números abaixo são do que já
                 aconteceu.
               </Alert>
@@ -158,13 +140,13 @@ export default function MonthClosePage() {
                 Nada pendente em {formatMonthLong(mes)}. Os relatórios deste mês estão completos.
               </Alert>
             ) : (
-              <p className="text-muted-foreground text-sm">
+              <p className="text-muted-foreground">
                 {plural(data.pendingSteps, 'passo pendente', 'passos pendentes')} de{' '}
                 {data.steps.length}.
               </p>
             )}
 
-            <ol className="space-y-3">
+            <ol className="space-y-7">
               {data.steps.map((step, index) => (
                 <StepRow
                   key={step.key}
@@ -202,59 +184,40 @@ function StepRow({
   currency: string;
 }) {
   const spec = STEPS[step.key];
-  const Icon = spec.icon;
   const done = step.count === 0;
 
   return (
-    <li>
-      <Card className={done ? 'opacity-60' : undefined}>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex min-w-0 items-start gap-3">
-            <span
-              aria-hidden
-              className={
-                done
-                  ? 'bg-income-soft text-income grid size-8 shrink-0 place-items-center rounded-full'
-                  : 'bg-primary-soft text-primary grid size-8 shrink-0 place-items-center rounded-full text-sm font-semibold'
-              }
-            >
-              {done ? <Check className="size-4" /> : index + 1}
-            </span>
-
-            <div className="min-w-0">
-              <CardTitle
-                className={
-                  done ? 'flex items-center gap-2 line-through' : 'flex items-center gap-2'
-                }
-              >
-                <Icon className="text-muted-foreground size-4 shrink-0" aria-hidden />
-                {spec.title}
-              </CardTitle>
-              {/* O valor entra formatado AQUI, onde a moeda do espaço é
-                  conhecida. A API manda centavos — ver `closeStepSchema`. */}
-              <CardDescription className="mt-0.5">
-                {done ? spec.done : spec.pending(step.count)}
-                {!done && step.amountCents !== null && (
-                  <>
-                    {' — '}
-                    <PlannedMoney cents={step.amountCents} currency={currency} />
-                  </>
-                )}
-              </CardDescription>
-            </div>
-          </div>
-
-          {!done && (
-            <Link
-              href={spec.href(wsId, month, period)}
-              className="text-primary inline-flex shrink-0 items-center gap-1.5 text-sm font-medium hover:underline"
-            >
-              {spec.action}
-              <ArrowRight className="size-3.5" aria-hidden />
-            </Link>
-          )}
+    // O número é informação: os passos têm ordem, e a ordem é a da confiança no
+    // veredito que vem depois.
+    <li className="grid grid-cols-[1.6rem_minmax(0,1fr)] gap-x-3">
+      <span aria-hidden className={cn('text-[1.2rem]', done && 'text-muted-foreground')}>
+        {index + 1}
+      </span>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-6">
+        <div className="min-w-0">
+          <h2 className={cn('text-[1.2rem]', done ? 'text-muted-foreground' : 'font-bold')}>
+            {spec.title}
+            {done && ': feito'}
+          </h2>
+          {/* O valor entra formatado AQUI, onde a moeda do espaço é conhecida. A
+              API manda centavos — ver `closeStepSchema`. */}
+          <p className="text-muted-foreground">
+            {done ? spec.done : spec.pending(step.count)}
+            {!done && step.amountCents !== null && (
+              <>
+                {', '}
+                <PlannedMoney cents={step.amountCents} currency={currency} />
+              </>
+            )}
+            .
+          </p>
         </div>
-      </Card>
+        {!done && (
+          <Link href={spec.href(wsId, month, period)} className="lk">
+            {spec.action}
+          </Link>
+        )}
+      </div>
     </li>
   );
 }
@@ -273,12 +236,9 @@ function Verdict({ data, currency }: { data: MonthCloseResponse; currency: strin
   const compared = previousLeftoverCents === null ? null : leftoverCents - previousLeftoverCents;
 
   return (
-    <Card className="space-y-4">
+    <Card className="border-foreground space-y-5 border-t-2 pt-6">
       <div>
-        <CardTitle className="flex items-center gap-2">
-          <CalendarCheck className="text-muted-foreground size-4" aria-hidden />
-          Como {formatMonthLong(data.month)} foi
-        </CardTitle>
+        <CardTitle>Como {formatMonthLong(data.month)} foi</CardTitle>
         <CardDescription className="mt-0.5">
           {savingsTargetCents === null ? (
             'Sem plano de poupança definido, então não há meta para comparar.'
@@ -294,18 +254,15 @@ function Verdict({ data, currency }: { data: MonthCloseResponse; currency: strin
       <div className="grid gap-4 sm:grid-cols-3">
         <Stat
           label="Entrou"
-          value={<Money cents={data.incomeCents} currency={currency} />}
-          tone="income"
+          value={<Money cents={data.incomeCents} currency={currency} signed="INCOME" />}
         />
         <Stat
           label="Saiu"
-          value={<Money cents={data.expenseCents} currency={currency} />}
-          tone="expense"
+          value={<Money cents={data.expenseCents} currency={currency} signed="EXPENSE" />}
         />
         <Stat
           label="Sobrou"
           value={<Money cents={leftoverCents} currency={currency} />}
-          negative={leftoverCents < 0}
           hint={
             compared === null ? undefined : compared === 0 ? (
               'igual ao mês anterior'
@@ -330,7 +287,7 @@ function Verdict({ data, currency }: { data: MonthCloseResponse; currency: strin
           Você guardou {savingsPercent}% do que entrou
           {savingsTargetCents !== null && leftoverCents < savingsTargetCents && (
             <>
-              {' — '}
+              {', '}
               <Money cents={savingsTargetCents - leftoverCents} currency={currency} /> abaixo do
               plano
             </>

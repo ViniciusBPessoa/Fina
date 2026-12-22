@@ -1,17 +1,11 @@
 'use client';
 
-import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { addMonthsToKey, currentMonth, formatMonthLong } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
 /**
- * Passar de um mês para o outro.
- *
- * Quatro telas faziam isto, e as quatro de um jeito: no painel eram dois
- * botões com seta e sem o nome do mês; nos orçamentos, seta + nome + seta; nos
- * relatórios, dois botões escritos "Mês anterior" e "Mês seguinte"; nas
- * faturas, outro arranjo ainda. Trocar de tela mudava o gesto, e em duas delas
- * nem dava para saber que mês estava aberto sem procurar o título.
+ * Passar de um mês para o outro: o mês de antes, o aberto e o de depois, pelo
+ * nome.
  *
  * O botão "Hoje" aparece só quando se está fora do mês corrente: sem ele, quem
  * navegou seis meses para a frente precisava de seis cliques para voltar.
@@ -26,42 +20,36 @@ export function MonthNav({
   className?: string;
 }) {
   const atual = currentMonth();
+  /** "novembro", sem o ano: quem diz o ano é o mês aberto. */
+  const name = (key: string) => formatMonthLong(key).split(' ')[0];
+
+  const step = (delta: number, label: string) => {
+    const target = addMonthsToKey(month, delta);
+    return (
+      <button
+        type="button"
+        onClick={() => onChange(target)}
+        aria-label={`${label}: ${formatMonthLong(target)}`}
+        className="lk text-muted-foreground hover:text-foreground min-w-[44px]"
+      >
+        {/* Três nomes por extenso não cabem em 390px: "dezembro de 2026" no meio
+            já ocupa metade da linha. */}
+        <span className="sm:hidden">{name(target)!.slice(0, 3)}</span>
+        <span className="hidden sm:inline">{name(target)}</span>
+      </button>
+    );
+  };
 
   return (
-    <div className={cn('flex items-center gap-2', className)}>
-      <div className="bg-card border-border flex items-center rounded-full border">
-        <button
-          type="button"
-          onClick={() => onChange(addMonthsToKey(month, -1))}
-          aria-label="Mês anterior"
-          className="hover:bg-accent text-muted-foreground hover:text-foreground grid size-9 place-items-center rounded-l-full transition-colors"
-        >
-          <ChevronLeft className="size-4" aria-hidden />
-        </button>
-
-        <span
-          className="min-w-40 px-2 text-center text-sm font-semibold first-letter:uppercase"
-          aria-live="polite"
-        >
-          {formatMonthLong(month)}
-        </span>
-
-        <button
-          type="button"
-          onClick={() => onChange(addMonthsToKey(month, 1))}
-          aria-label="Mês seguinte"
-          className="hover:bg-accent text-muted-foreground hover:text-foreground grid size-9 place-items-center rounded-r-full transition-colors"
-        >
-          <ChevronRight className="size-4" aria-hidden />
-        </button>
-      </div>
+    <div className={cn('flex flex-wrap items-center gap-x-4 sm:gap-x-6', className)}>
+      {step(-1, 'Mês anterior')}
+      <span className="font-bold" aria-live="polite">
+        {formatMonthLong(month)}
+      </span>
+      {step(1, 'Mês seguinte')}
 
       {month !== atual && (
-        <button
-          type="button"
-          onClick={() => onChange(atual)}
-          className="text-primary-ink rounded-full px-2 py-1 text-sm font-semibold transition-colors hover:underline hover:underline-offset-4"
-        >
+        <button type="button" onClick={() => onChange(atual)} className="lk">
           Hoje
         </button>
       )}

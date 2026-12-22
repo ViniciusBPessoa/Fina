@@ -27,15 +27,15 @@ export default function ForgotPasswordPage() {
 
   if (sent) {
     return (
-      <Card className="space-y-4 p-6 sm:p-8">
+      <Card className="space-y-4">
         <Alert tone="success">
           Se houver uma conta com esse e-mail, o link de recuperação foi enviado. Ele vale por 1
           hora.
         </Alert>
-        <p className="text-muted-foreground text-sm">
+        <p className="text-muted-foreground">
           Sem servidor de e-mail configurado, peça o link ao administrador da instalação.
         </p>
-        <Link href="/login" className="text-sm underline underline-offset-4">
+        <Link href="/login" className="lk">
           Voltar para o login
         </Link>
       </Card>
@@ -43,15 +43,15 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <Card className="space-y-6 p-6 sm:p-8">
+    <Card className="space-y-7">
       <div>
-        <h2 className="font-semibold">Recuperar senha</h2>
-        <p className="text-muted-foreground mt-1 text-sm">
+        <h1 className="font-title text-[2rem] leading-[1.18] tracking-tight">Recuperar senha</h1>
+        <p className="text-muted-foreground mt-1">
           Enviaremos um link para você definir uma senha nova.
         </p>
       </div>
 
-      <form onSubmit={onSubmit} className="space-y-4" noValidate>
+      <form onSubmit={onSubmit} className="space-y-6" noValidate>
         <Input
           label="E-mail"
           type="email"
@@ -66,10 +66,7 @@ export default function ForgotPasswordPage() {
         </Button>
       </form>
 
-      <Link
-        href="/login"
-        className="text-muted-foreground block text-center text-sm underline underline-offset-4"
-      >
+      <Link href="/login" className="lk">
         Voltar para o login
       </Link>
     </Card>

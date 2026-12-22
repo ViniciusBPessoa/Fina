@@ -21,7 +21,6 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { CheckCircle2, FileText, Upload } from 'lucide-react';
 import type { Account } from '@fina/contracts';
 import {
   ParseError,
@@ -178,30 +177,21 @@ export function UploadForm({ wsId, accounts }: Props) {
             void onFile(event.dataTransfer.files[0] ?? null);
           }}
           className={cn(
-            'flex cursor-pointer flex-col items-center gap-2 rounded-2xl border-2 border-dashed px-6 py-8 text-center transition-colors',
-            dragging
-              ? 'border-primary bg-primary-soft'
-              : 'border-input hover:border-primary/60 hover:bg-accent/50',
+            'focus-within:outline-ring block cursor-pointer border-2 border-dashed px-6 py-7 focus-within:outline-2 focus-within:outline-offset-2',
+            dragging ? 'border-foreground bg-accent' : 'border-input hover:border-foreground',
           )}
         >
-          <span className="bg-primary-soft text-primary-ink grid size-12 place-items-center rounded-full">
-            {file ? (
-              <FileText className="size-5" aria-hidden />
-            ) : (
-              <Upload className="size-5" aria-hidden />
-            )}
-          </span>
           {file ? (
             <>
-              <span className="font-semibold">{file.name}</span>
-              <span className="text-muted-foreground text-xs">
-                Lido como {source}. Clique ou solte outro arquivo para trocar.
+              <span className="block font-bold break-all">{file.name}</span>
+              <span className="text-muted-foreground text-sm">
+                Lido como {source}. Toque ou solte outro arquivo para trocar.
               </span>
             </>
           ) : (
             <>
-              <span className="font-semibold">Solte o arquivo aqui ou clique para escolher</span>
-              <span className="text-muted-foreground text-xs">
+              <span className="block font-[650]">Solte o arquivo aqui ou toque para escolher</span>
+              <span className="text-muted-foreground text-sm">
                 .ofx ou .csv exportado pelo app ou site do banco
               </span>
             </>
@@ -216,21 +206,16 @@ export function UploadForm({ wsId, accounts }: Props) {
         </label>
 
         {source === 'OFX' && (
-          <p className="text-muted-foreground text-sm">
-            O OFX já diz o que é cada campo — não há o que mapear.
+          <p className="text-muted-foreground">
+            O OFX já diz o que é cada campo, então não há o que mapear.
           </p>
         )}
 
         {preset && (
-          <div className="bg-income-soft flex items-start gap-3 rounded-2xl p-4 text-sm">
-            <CheckCircle2 className="text-income mt-0.5 size-5 shrink-0" aria-hidden />
-            <div>
-              <p className="font-semibold">Reconheci o formato: {preset.label}</p>
-              <p className="text-muted-foreground mt-0.5">
-                {preset.note ?? 'As colunas já estão preenchidas. Confira na prévia abaixo.'}
-              </p>
-            </div>
-          </div>
+          <Alert tone="success">
+            <strong>Reconheci o formato: {preset.label}.</strong>{' '}
+            {preset.note ?? 'As colunas já estão preenchidas. Confira na prévia abaixo.'}
+          </Alert>
         )}
 
         <Select
@@ -250,15 +235,15 @@ export function UploadForm({ wsId, accounts }: Props) {
           <div className="space-y-4">
             {!preset && (
               <div>
-                <p className="text-sm font-semibold">O que é cada coluna</p>
-                <p className="text-muted-foreground text-xs">
+                <h3 className="font-title text-[1.2rem]">O que é cada coluna</h3>
+                <p className="text-muted-foreground text-sm">
                   Preenchi o que reconheci. Confira com as primeiras linhas abaixo.
                 </p>
               </div>
             )}
 
             {!preset && (
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid gap-x-7 gap-y-5 sm:grid-cols-2">
                 {fields.map(([key, label]) => (
                   <Select
                     key={key}
@@ -278,28 +263,36 @@ export function UploadForm({ wsId, accounts }: Props) {
             )}
 
             {!preset && (
-              <label className="flex items-start gap-2.5 text-sm">
+              <label className="flex cursor-pointer items-start gap-3">
                 <input
                   type="checkbox"
                   checked={mapping.invertSign ?? false}
                   onChange={(e) => setMapping((m) => ({ ...m, invertSign: e.target.checked }))}
-                  className="accent-primary mt-0.5 size-4"
+                  className="mt-1 shrink-0"
                 />
                 <span>
                   Valores positivos são gastos
-                  <span className="text-muted-foreground block text-xs">
+                  <span className="text-muted-foreground block text-sm">
                     Marque para extratos de cartão, em que a compra vem sem sinal de menos.
                   </span>
                 </span>
               </label>
             )}
 
-            <div className="border-border overflow-x-auto rounded-xl border">
-              <table className="w-full text-xs">
-                <thead className="bg-muted text-muted-foreground text-left">
+            <div
+              className="overflow-x-auto"
+              tabIndex={0}
+              role="region"
+              aria-label="Prévia do arquivo"
+            >
+              <table className="w-full text-sm">
+                <thead className="text-muted-foreground text-left">
                   <tr>
                     {preview.headers.map((header) => (
-                      <th key={header} className="px-3 py-2 font-semibold whitespace-nowrap">
+                      <th
+                        key={header}
+                        className="border-foreground border-b py-2 pr-7 font-normal whitespace-nowrap"
+                      >
                         {header}
                       </th>
                     ))}
@@ -309,9 +302,9 @@ export function UploadForm({ wsId, accounts }: Props) {
                   {preview.rows.map((row, i) => (
                     // A chave é o índice de propósito: são as primeiras linhas
                     // de um arquivo, imutáveis, sem id e sem reordenação.
-                    <tr key={`linha-${i}`} className="border-border border-t">
+                    <tr key={`linha-${i}`}>
                       {preview.headers.map((header, column) => (
-                        <td key={header} className="px-3 py-2 whitespace-nowrap">
+                        <td key={header} className="py-2 pr-7 whitespace-nowrap">
                           {row[column] ?? ''}
                         </td>
                       ))}
@@ -327,7 +320,6 @@ export function UploadForm({ wsId, accounts }: Props) {
           onClick={() => void submit()}
           disabled={!file || !accountId || !mappingReady || upload.isPending}
         >
-          <Upload aria-hidden />
           {upload.isPending ? 'Enviando…' : 'Enviar para revisão'}
         </Button>
       </div>

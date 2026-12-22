@@ -9,8 +9,8 @@
  */
 
 import { useState } from 'react';
-import { Monitor } from 'lucide-react';
 import { ApiError } from '@/lib/api-client';
+import { cn } from '@/lib/utils';
 import {
   useChangePassword,
   useMe,
@@ -35,7 +35,7 @@ export default function SettingsPage() {
     setError(err instanceof ApiError ? err.message : 'Algo deu errado.');
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
+    <div className="mx-auto max-w-[40rem] space-y-16">
       <PageHeader
         title="Configurações"
         description="Sua conta, a aparência, seus avisos e seus dispositivos."
@@ -86,14 +86,14 @@ function ProfileCard({ onError }: { onError: (e: unknown) => void }) {
     <Card className="space-y-4">
       <CardTitle>Perfil</CardTitle>
 
-      <form onSubmit={onSubmit} className="space-y-4" noValidate>
+      <form onSubmit={onSubmit} className="space-y-6" noValidate>
         <Input label="Nome" value={name} onChange={(e) => setName(e.target.value)} />
 
         <Input
           label="E-mail"
           value={me.data?.user.email ?? ''}
           readOnly
-          hint="Para trocar o e-mail é preciso informar a senha atual — em breve."
+          hint="Para trocar o e-mail é preciso informar a senha atual. Ainda não dá para fazer isso aqui."
         />
 
         <Select
@@ -107,7 +107,7 @@ function ProfileCard({ onError }: { onError: (e: unknown) => void }) {
             </option>
           ))}
         </Select>
-        <p className="text-muted-foreground -mt-2 text-xs">
+        <p className="text-muted-foreground -mt-4 text-sm">
           Quem recebe no dia 5 costuma preferir que o mês comece no 5. Isso muda o recorte de todos
           os relatórios.
         </p>
@@ -116,7 +116,7 @@ function ProfileCard({ onError }: { onError: (e: unknown) => void }) {
           <Button type="submit" disabled={update.isPending}>
             Salvar
           </Button>
-          {saved && <span className="text-income text-sm">Salvo.</span>}
+          {saved && <span role="status">Salvo.</span>}
         </div>
       </form>
     </Card>
@@ -151,7 +151,7 @@ function PasswordCard({ onError }: { onError: (e: unknown) => void }) {
         </CardDescription>
       </div>
 
-      <form onSubmit={onSubmit} className="space-y-4" noValidate>
+      <form onSubmit={onSubmit} className="space-y-6" noValidate>
         <Input
           label="Senha atual"
           type="password"
@@ -171,7 +171,7 @@ function PasswordCard({ onError }: { onError: (e: unknown) => void }) {
           <Button type="submit" disabled={change.isPending || !current || !next}>
             Trocar senha
           </Button>
-          {done && <span className="text-income text-sm">Senha alterada.</span>}
+          {done && <span role="status">Senha alterada.</span>}
         </div>
       </form>
     </Card>
@@ -211,26 +211,23 @@ function SessionsCard({ onError }: { onError: (e: unknown) => void }) {
 
       <LoadError queries={[sessions]} what="os dispositivos" />
 
-      <ul className="divide-border divide-y">
+      <ul className="space-y-3">
         {visiveis.map((session) => (
-          <li key={session.id} className="flex items-center justify-between gap-3 py-3">
-            <div className="flex min-w-0 items-center gap-3">
-              <Monitor className="text-muted-foreground size-4 shrink-0" />
-              <div className="min-w-0">
-                <p className="truncate text-sm">
-                  {shortUserAgent(session.userAgent)}
-                  {session.current && <span className="text-income"> · este dispositivo</span>}
-                </p>
-                <p className="text-muted-foreground text-xs">
-                  {session.ip ?? 'IP desconhecido'} · último uso{' '}
-                  {new Date(session.lastUsedAt).toLocaleString('pt-BR')}
-                </p>
-              </div>
+          <li key={session.id} className="flex items-baseline justify-between gap-x-6">
+            <div className="min-w-0">
+              <p className={cn(session.current && 'font-bold')}>
+                {shortUserAgent(session.userAgent)}
+                {session.current && ', este aparelho'}
+              </p>
+              <p className="text-muted-foreground text-sm">
+                {session.ip ?? 'IP desconhecido'}, último uso em{' '}
+                {new Date(session.lastUsedAt).toLocaleString('pt-BR')}
+              </p>
             </div>
 
             {!session.current && (
               <Button
-                variant="ghost"
+                variant="outline"
                 size="sm"
                 onClick={async () => {
                   try {
@@ -249,7 +246,7 @@ function SessionsCard({ onError }: { onError: (e: unknown) => void }) {
 
       <div className="flex flex-wrap items-center gap-3">
         {escondidas > 0 && (
-          <Button variant="ghost" size="sm" onClick={() => setVerTodas(true)}>
+          <Button variant="outline" size="sm" onClick={() => setVerTodas(true)}>
             Ver as outras {escondidas}
           </Button>
         )}

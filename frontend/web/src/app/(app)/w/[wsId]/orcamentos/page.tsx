@@ -25,24 +25,21 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { parseAsString, useQueryStates } from 'nuqs';
-import { Copy, Plus, Wallet } from 'lucide-react';
 import { useWorkspace } from '@/providers/workspace-provider';
 import { useCategoryTree } from '@/features/categories/api';
 import { useBudgets, useCopyBudgets, useSaveBudgets } from '@/features/budgets/api';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { LoadError } from '@/components/ui/load-error';
 import { MoneyInput } from '@/components/ui/money-input';
 import { MonthNav } from '@/components/ui/month-nav';
 import { PageHeader } from '@/components/ui/page-header';
 import { Progress } from '@/components/ui/progress';
-import { Stat } from '@/components/ui/stat';
 import { addMonthsToKey, currentMonth, plural } from '@/lib/format';
-
 import { Money } from '@/components/ui/money';
+
 export default function BudgetsPage() {
   const ws = useWorkspace();
   const [{ mes }, setState] = useQueryStates(
@@ -117,7 +114,7 @@ export default function BudgetsPage() {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="mx-auto max-w-[46rem] space-y-8">
       <PageHeader
         title="Orçamentos"
         description="Quanto você quer gastar em cada categoria neste mês."
@@ -135,7 +132,6 @@ export default function BudgetsPage() {
                 );
               }}
             >
-              <Copy aria-hidden />
               Repetir o mês passado
             </Button>
           )
@@ -147,135 +143,114 @@ export default function BudgetsPage() {
       {message && <Alert tone="success">{message}</Alert>}
       <LoadError queries={[budgets, tree]} what="os orçamentos" />
 
-      {budgets.data && (
-        <Card>
-          <div className="flex flex-wrap items-start justify-between gap-6">
-            <Stat
-              label="Gasto nas categorias com limite"
-              value={<Money cents={totalGasto} />}
-              tone="auto"
-              negative={totalLimite > 0 && totalGasto > totalLimite}
-              hint={
-                totalLimite > 0 ? (
-                  <>
-                    de <Money cents={totalLimite} /> planejados
-                  </>
-                ) : (
-                  'Nenhum limite definido ainda'
-                )
-              }
+      {budgets.data && totalLimite > 0 && (
+        <div>
+          <p className="text-[1.2rem] md:text-[1.35rem]">
+            Gastou <Money plain cents={totalGasto} className="proportional" /> dos{' '}
+            <Money plain cents={totalLimite} className="proportional" /> que planejou.{' '}
+            {totalGasto > totalLimite ? 'Passou' : 'Ainda cabem'}{' '}
+            <Money
+              plain
+              cents={Math.abs(totalLimite - totalGasto)}
+              className="proportional font-[650]"
             />
-            {totalLimite > 0 && (
-              <Stat
-                label="Do planejado"
-                value={`${totalPercent}%`}
-                tone="auto"
-                negative={totalPercent > 100}
-              />
-            )}
-          </div>
-          {totalLimite > 0 && (
-            <Progress percent={totalPercent} tone="budget" className="mt-4" label="Total do mês" />
-          )}
-        </Card>
+            .
+          </p>
+          <Progress percent={totalPercent} className="mt-3" label="Total do mês" />
+        </div>
+      )}
+      {budgets.data && totalLimite === 0 && raizes.length > 0 && (
+        <p className="text-muted-foreground max-w-prose">
+          Nenhum limite neste mês. Escolha uma categoria e diga até quanto quer gastar nela: o Fina
+          avisa antes de passar.
+        </p>
       )}
 
       {tree.data && raizes.length === 0 && (
-        <Card>
-          <EmptyState
-            icon={Wallet}
-            title="Nenhuma categoria de despesa"
-            description="Cadastre categorias para poder definir limites de gasto."
-          />
-        </Card>
+        <EmptyState
+          title="Nenhuma categoria de despesa"
+          description="Cadastre categorias para poder definir limites de gasto."
+        />
       )}
 
       {/* Editar só com os limites deste mês na mão. O salvar manda TODAS as
           categorias, e as sem valor perdem o limite: com a busca falhada ou a
           caminho, ele apagaria o que ainda não foi lido. */}
       {budgets.data && visiveis.length > 0 && (
-        <Card flush>
-          <ul className="divide-border divide-y">
-            {visiveis.map((categoria) => {
-              const atual = porCategoria.get(categoria.id);
-              const gasto = atual?.spentCents ?? 0;
-              const limite = draft[categoria.id] ?? 0;
-              const percent = limite > 0 ? Math.round((gasto * 100) / limite) : 0;
-              const estourou = limite > 0 && gasto > limite;
+        <ul className="space-y-7">
+          {visiveis.map((categoria) => {
+            const atual = porCategoria.get(categoria.id);
+            const gasto = atual?.spentCents ?? 0;
+            const limite = draft[categoria.id] ?? 0;
+            const percent = limite > 0 ? Math.round((gasto * 100) / limite) : 0;
+            const estourou = limite > 0 && gasto > limite;
 
-              return (
-                <li key={categoria.id} className="flex flex-wrap items-center gap-4 px-5 py-4">
-                  <div className="min-w-0 flex-1 basis-56">
-                    <p className="flex flex-wrap items-center gap-2 font-semibold">
-                      {'parentName' in categoria && (
-                        <span className="text-muted-foreground font-medium">
-                          {categoria.parentName} ›
-                        </span>
-                      )}
-                      {categoria.name}
-                      {limite > 0 && (
-                        <Badge
-                          tone={percent >= 100 ? 'expense' : percent >= 80 ? 'warning' : 'income'}
-                        >
-                          {percent}%
-                        </Badge>
-                      )}
-                    </p>
-                    {/* Sem limite, a tela NÃO diz "R$ 0,00 gastos".
-                        Ela dizia, e era mentira: Lazer aparecia zerado num mês
-                        com R$ 99,90 gastos nele, porque a API só reporta o
-                        gasto de quem tem orçamento. Afirmar zero é pior do que
-                        não afirmar nada — a pessoa conclui que não gastou. */}
-                    <p className="text-muted-foreground mt-0.5 text-sm tabular-nums">
-                      {limite > 0 ? (
-                        <>
-                          <Money cents={gasto} /> gastos · {estourou ? 'passou' : 'faltam'}{' '}
-                          <Money cents={Math.abs(limite - gasto)} />
-                        </>
-                      ) : (
-                        'Sem limite neste mês'
-                      )}
-                    </p>
-                    {limite > 0 && (
-                      <Progress
-                        percent={percent}
-                        tone="budget"
-                        className="mt-2"
-                        label={`Orçamento de ${categoria.name}`}
-                      />
+            return (
+              <li key={categoria.id} className="flex items-end gap-x-8">
+                <div className="min-w-0 flex-1">
+                  <p className="text-[1.1rem]">
+                    {'parentName' in categoria && (
+                      <span className="text-muted-foreground">{categoria.parentName}, </span>
                     )}
-                  </div>
-
-                  <div className="w-40 shrink-0">
-                    <MoneyInput
-                      label="Limite"
-                      valueCents={draft[categoria.id] ?? null}
-                      onValueChange={(cents) =>
-                        setDraft((current) => ({ ...current, [categoria.id]: cents }))
-                      }
-                      disabled={!ws.canEdit}
+                    {categoria.name}{' '}
+                    {percent >= 80 && (
+                      <Badge tone="warning" className="text-sm">
+                        {estourou ? 'passou' : 'no fim'}
+                      </Badge>
+                    )}
+                  </p>
+                  {/* Sem limite, a tela NÃO diz "R$ 0,00 gastos".
+                      Ela dizia, e era mentira: Lazer aparecia zerado num mês com
+                      R$ 99,90 gastos nele, porque a API só reporta o gasto de
+                      quem tem orçamento. */}
+                  <p className="text-muted-foreground text-sm">
+                    {limite > 0 ? (
+                      <>
+                        Gastou <Money plain cents={gasto} />, {percent}%.{' '}
+                        {estourou ? 'Passou' : 'Faltam'}{' '}
+                        <Money plain cents={Math.abs(limite - gasto)} />.
+                      </>
+                    ) : (
+                      'Sem limite neste mês'
+                    )}
+                  </p>
+                  {limite > 0 && (
+                    <Progress
+                      percent={percent}
+                      className="mt-2.5 mb-1"
+                      label={`Orçamento de ${categoria.name}`}
                     />
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        </Card>
+                  )}
+                </div>
+
+                <MoneyInput
+                  label="Limite"
+                  aria-label={`Limite de ${categoria.name}`}
+                  className="w-32 shrink-0 sm:w-40"
+                  valueCents={draft[categoria.id] ?? null}
+                  onValueChange={(cents) =>
+                    setDraft((current) => ({ ...current, [categoria.id]: cents }))
+                  }
+                  disabled={!ws.canEdit}
+                />
+              </li>
+            );
+          })}
+        </ul>
       )}
 
       {budgets.data && !showAll && restantes.length > 0 && (
         <Button variant="outline" onClick={() => setShowAll(true)}>
-          <Plus aria-hidden />
           Definir limite em outra categoria ({restantes.length})
         </Button>
       )}
 
       {ws.canEdit && budgets.data && raizes.length > 0 && (
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
           <Button onClick={salvar} disabled={save.isPending}>
             {save.isPending ? 'Salvando…' : 'Salvar limites'}
           </Button>
-          <p className="text-muted-foreground text-sm">
+          <p className="text-muted-foreground">
             Deixar em branco ou zerar remove o limite daquela categoria.
           </p>
         </div>

@@ -5,19 +5,17 @@ import { cn } from '@/lib/utils';
 export interface SegmentedOption<T extends string> {
   value: T;
   label: React.ReactNode;
-  /** Rótulo para leitor de tela, quando o visível é só um ícone ou um número. */
+  /** Rótulo para leitor de tela, quando o visível é só um número. */
   title?: string;
 }
 
 /**
- * Escolha única entre poucas opções — a janela da previsão, o modo de ver o
- * planejamento, o período do relatório.
+ * Escolha única entre poucas opções — a janela da previsão, o tipo do
+ * lançamento, o mês no celular.
  *
- * Antes eram botões soltos lado a lado, um deles azul. Quatro botões iguais
- * não dizem que são um grupo, e o azul lia como "ação", não como "selecionado":
- * na captura da previsão, "6 meses" parecia um botão que faz alguma coisa. Um
- * trilho com a pastilha deslizando por dentro diz as duas coisas — que são
- * alternativas e qual está valendo.
+ * São palavras numa linha, e a escolhida é a negritada com o traço embaixo. O
+ * traço claro sob o grupo inteiro é o que diz que são alternativas da mesma
+ * coisa, e não botões soltos.
  *
  * `role="tablist"` não serve aqui: isto escolhe um valor, não troca de painel.
  * São botões com `aria-pressed`, que é o que descreve um grupo de alternativas.
@@ -27,7 +25,6 @@ export function Segmented<T extends string>({
   value,
   onChange,
   label,
-  size = 'md',
   className,
 }: {
   options: ReadonlyArray<SegmentedOption<T>>;
@@ -35,7 +32,6 @@ export function Segmented<T extends string>({
   onChange: (value: T) => void;
   /** O que este grupo escolhe, para quem não vê a tela. */
   label: string;
-  size?: 'sm' | 'md';
   className?: string;
 }) {
   return (
@@ -43,8 +39,8 @@ export function Segmented<T extends string>({
       role="group"
       aria-label={label}
       className={cn(
-        // Três opções compridas não cabem em 360px: o trilho rola por dentro.
-        'bg-muted scrollbar-none inline-flex max-w-full items-center gap-0.5 overflow-x-auto rounded-full p-1',
+        // Opções compridas não cabem em 360px: a linha rola por dentro.
+        'scrollbar-none border-border inline-flex max-w-full gap-x-3 sm:gap-x-5 overflow-x-auto border-b',
         className,
       )}
     >
@@ -58,12 +54,15 @@ export function Segmented<T extends string>({
             title={option.title}
             onClick={() => onChange(option.value)}
             className={cn(
-              'shrink-0 rounded-full font-semibold whitespace-nowrap transition-colors',
-              size === 'sm' ? 'h-7 px-2 text-[0.8125rem] sm:px-3' : 'h-8 px-2.5 text-sm sm:px-3.5',
+              'min-h-[44px] min-w-[44px] shrink-0 border-b-[3px] whitespace-nowrap',
+              // O negrito é mais largo: a cópia invisível reserva o lugar, e a
+              // linha não anda quando a escolha muda.
+              'after:invisible after:block after:h-0 after:overflow-hidden after:font-bold after:content-[attr(data-label)]',
               active
-                ? 'bg-card text-foreground shadow-card'
-                : 'text-muted-foreground hover:text-foreground',
+                ? 'border-foreground font-bold'
+                : 'text-muted-foreground hover:text-foreground border-transparent',
             )}
+            data-label={typeof option.label === 'string' ? option.label : undefined}
           >
             {option.label}
           </button>

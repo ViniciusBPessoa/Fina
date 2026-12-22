@@ -30,8 +30,13 @@ function toQueryString(filter: Partial<TransactionFilter>): string {
   return text ? `?${text}` : '';
 }
 
-export function useTransactions(wsId: string, filter: Partial<TransactionFilter>) {
+export function useTransactions(
+  wsId: string,
+  filter: Partial<TransactionFilter>,
+  options: { enabled?: boolean } = {},
+) {
   return useQuery({
+    enabled: options.enabled ?? true,
     queryKey: queryKeys.transactionList(wsId, filter),
     queryFn: () =>
       api.get<TransactionListResponse>(`/workspaces/${wsId}/transactions${toQueryString(filter)}`),
@@ -60,6 +65,11 @@ function useTransactionInvalidation(wsId: string) {
   return () => {
     void queryClient.invalidateQueries({ queryKey: queryKeys.transactions(wsId) });
     void queryClient.invalidateQueries({ queryKey: queryKeys.accounts(wsId) });
+    // O livre até o fim do mês e o cartão mudam na hora. O SSE também os
+    // invalida, mas depende do worker, e a tela que acabou de salvar não espera.
+    void queryClient.invalidateQueries({ queryKey: queryKeys.reports(wsId) });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.cards(wsId) });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.planned(wsId) });
   };
 }
 

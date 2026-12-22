@@ -9,8 +9,6 @@
  * saía com os dois rótulos em alturas diferentes.
  */
 
-import { cn } from '@/lib/utils';
-
 export interface FieldProps {
   label?: string;
   error?: string;
@@ -18,12 +16,14 @@ export interface FieldProps {
   className?: string;
 }
 
-/** As classes do controle em si, compartilhadas por input, select e textarea. */
+/**
+ * As classes do controle em si, compartilhadas por input, select e textarea: uma
+ * linha onde se escreve, e não uma caixa. A letra é a do corpo do texto, e nunca
+ * menor que 16px, porque abaixo disso o iPhone aproxima a tela ao tocar.
+ */
 export const controlClass =
-  'border-input bg-card w-full rounded-md border px-3.5 text-sm transition-colors ' +
-  'placeholder:text-muted-foreground/70 ' +
-  'hover:border-muted-foreground/40 focus-visible:border-ring ' +
-  'disabled:cursor-not-allowed disabled:bg-muted disabled:opacity-60';
+  'border-input bg-transparent w-full min-h-[44px] rounded-none border-0 border-b-2 px-0 text-base ' +
+  'placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50';
 
 export function Field({
   id,
@@ -34,20 +34,20 @@ export function Field({
   children,
 }: FieldProps & { id: string; children: React.ReactNode }) {
   return (
-    <div className={cn('space-y-1.5', className)}>
+    <div className={className}>
       {label && (
-        <label htmlFor={id} className="text-foreground block text-[0.8125rem] font-medium">
+        <label htmlFor={id} className="text-muted-foreground block text-sm">
           {label}
         </label>
       )}
       {children}
       {error && (
-        <p id={`${id}-error`} className="text-expense text-xs" role="alert">
+        <p id={`${id}-error`} className="text-danger mt-1 text-sm" role="alert">
           {error}
         </p>
       )}
       {!error && hint && (
-        <p id={`${id}-hint`} className="text-muted-foreground text-xs leading-4">
+        <p id={`${id}-hint`} className="text-muted-foreground mt-1 text-sm">
           {hint}
         </p>
       )}

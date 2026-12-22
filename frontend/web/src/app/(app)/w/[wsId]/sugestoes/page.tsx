@@ -29,10 +29,8 @@
  *      fato que vai ficar guardado.
  */
 
-import { BackLink } from '@/components/ui/back-link';
 import { useState } from 'react';
 import Link from 'next/link';
-import { ArrowRight, CalendarClock, Lightbulb, Tags, TriangleAlert, X } from 'lucide-react';
 import type {
   CreatePlannedItemInput,
   RecurringSuggestionDto,
@@ -45,16 +43,15 @@ import { useDismissSuggestion, useSuggestions } from '@/features/suggestions/api
 import { useCreatePlannedItem } from '@/features/planned/api';
 import { useCreateRule } from '@/features/imports/api';
 import { Alert } from '@/components/ui/alert';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { LoadError } from '@/components/ui/load-error';
+import { Line } from '@/components/ui/margin-row';
 import { PageHeader } from '@/components/ui/page-header';
 import { SkeletonRows } from '@/components/ui/skeleton';
 import { WEEKDAY_LABEL, formatDate, plural } from '@/lib/format';
-
 import { Money, PlannedMoney } from '@/components/ui/money';
+
 export default function SuggestionsPage() {
   const ws = useWorkspace();
   const suggestions = useSuggestions(ws.workspaceId);
@@ -129,8 +126,7 @@ export default function SuggestionsPage() {
   };
 
   return (
-    <div className="space-y-6">
-      <BackLink href={`/w/${ws.workspaceId}/planejamento`} label="Planejamento" />
+    <div className="mx-auto max-w-[46rem] space-y-8">
       <PageHeader
         title="Sugestões"
         description="O que os seus lançamentos já mostram e o seu planejamento ainda não sabe."
@@ -141,7 +137,7 @@ export default function SuggestionsPage() {
 
       {suggestions.isPending ? (
         <Card>
-          <p className="text-muted-foreground text-sm" role="status">
+          <p className="text-muted-foreground" role="status">
             Olhando o seu histórico…
           </p>
           <SkeletonRows rows={4} className="mt-4" />
@@ -150,7 +146,6 @@ export default function SuggestionsPage() {
         <LoadError queries={[suggestions]} what="as sugestões" />
       ) : total === 0 ? (
         <EmptyState
-          icon={Lightbulb}
           title="Nada a sugerir por enquanto"
           description={
             data && data.analyzedCount === 0
@@ -159,11 +154,10 @@ export default function SuggestionsPage() {
           }
         />
       ) : (
-        <div className="space-y-6">
+        <div className="space-y-14">
           {data!.recurring.length > 0 && (
-            <section className="space-y-3">
+            <section className="space-y-8">
               <SectionTitle
-                icon={CalendarClock}
                 title="Parece cobrança recorrente"
                 description="Se repete no histórico e não tem lançamento previsto. Criar o previsto faz a previsão passar a contar com ela."
               />
@@ -185,11 +179,10 @@ export default function SuggestionsPage() {
           )}
 
           {data!.rules.length > 0 && (
-            <section className="space-y-3">
+            <section className="space-y-8">
               <SectionTitle
-                icon={Tags}
                 title="Regras que o seu histórico já ensinou"
-                description="Você categorizou estas descrições à mão. A regra passa a sugerir a categoria nas próximas importações — sugerir, nunca decidir."
+                description="Você categorizou estas descrições à mão. A regra passa a sugerir a categoria nas próximas importações: sugerir, nunca decidir."
               />
               {data!.rules.map((suggestion) => (
                 <RuleCard
@@ -209,9 +202,8 @@ export default function SuggestionsPage() {
           )}
 
           {data!.stalePlanned.length > 0 && (
-            <section className="space-y-3">
+            <section className="space-y-8">
               <SectionTitle
-                icon={TriangleAlert}
                 title="Previstos que pararam de acontecer"
                 description="Continuam reservando dinheiro na previsão todo mês. Se já acabaram, apagar ou pausar faz a sobra prevista voltar a bater."
               />
@@ -233,7 +225,7 @@ export default function SuggestionsPage() {
             </section>
           )}
 
-          <p className="text-muted-foreground text-xs">
+          <p className="text-muted-foreground text-sm">
             Baseado em {plural(data!.analyzedCount, 'lançamento', 'lançamentos')} dos últimos{' '}
             {data!.lookbackMonths} meses.
           </p>
@@ -243,22 +235,11 @@ export default function SuggestionsPage() {
   );
 }
 
-function SectionTitle({
-  icon: Icon,
-  title,
-  description,
-}: {
-  icon: React.ComponentType<{ className?: string }>;
-  title: string;
-  description: string;
-}) {
+function SectionTitle({ title, description }: { title: string; description: string }) {
   return (
     <div>
-      <h2 className="flex items-center gap-2 text-[0.9375rem] font-semibold">
-        <Icon className="text-muted-foreground size-4" aria-hidden />
-        {title}
-      </h2>
-      <p className="text-muted-foreground mt-0.5 text-sm">{description}</p>
+      <CardTitle>{title}</CardTitle>
+      <CardDescription className="mt-1 text-base">{description}</CardDescription>
     </div>
   );
 }
@@ -295,64 +276,61 @@ function RecurringCard({
   const ws = useWorkspace();
 
   return (
-    <Card className="space-y-3">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <CardTitle className="truncate">{suggestion.label}</CardTitle>
-          {/* Sem repetir a cadência duas vezes: saía "13 cobranças em mensal
-              — todo mês, por volta do dia 12", que além de redundante não é
-              português. `cadenceLabel` já diz o ritmo. */}
-          <CardDescription className="mt-1">
-            {plural(suggestion.occurrences, 'cobrança', 'cobranças')} — {cadenceLabel(suggestion)}.
-          </CardDescription>
-        </div>
-        <div className="text-right">
-          <p className="font-mono text-[0.9375rem] font-semibold tabular-nums">
-            <Money cents={suggestion.amountCents} currency={ws.currency} />
-          </p>
-          {suggestion.variable && (
-            <p className="text-muted-foreground text-xs">
-              varia de <Money cents={suggestion.minCents} currency={ws.currency} /> a{' '}
-              <Money cents={suggestion.maxCents} currency={ws.currency} />
-            </p>
-          )}
-        </div>
-      </div>
+    <article>
+      <Line
+        className="py-0"
+        name={<span className="text-[1.2rem]">{suggestion.label}</span>}
+        value={
+          <span className="block text-right">
+            <Money
+              cents={suggestion.amountCents}
+              currency={ws.currency}
+              signed={suggestion.type === 'INCOME' ? 'INCOME' : undefined}
+              className="text-[1.2rem]"
+            />
+            {suggestion.variable && (
+              <span className="text-muted-foreground block text-sm">
+                de <Money plain cents={suggestion.minCents} /> a{' '}
+                <Money plain cents={suggestion.maxCents} />
+              </span>
+            )}
+          </span>
+        }
+      />
+
+      <p className="text-muted-foreground text-sm">
+        {plural(suggestion.occurrences, 'cobrança', 'cobranças')}, {cadenceLabel(suggestion)}. A
+        última foi em {formatDate(suggestion.lastDate)}, e a próxima deve vir em{' '}
+        {formatDate(suggestion.nextExpectedDate)}. {suggestion.accountName}
+        {suggestion.categoryName && `, ${suggestion.categoryName}`}.
+      </p>
 
       {/* O aumento de preço é o achado que ninguém encontra olhando extrato: o
-          nome da cobrança não muda, então ela continua parecendo "a de
-          sempre". Fica em destaque porque é a informação mais acionável da
-          tela — e porque a pessoa pode não saber que foi cobrada a mais. */}
+          nome da cobrança não muda, então ela continua parecendo "a de sempre". */}
       {suggestion.priceChange && (
-        <Alert tone="warning">
+        <p className="text-warning mt-1">
           Subiu de <Money cents={suggestion.priceChange.fromCents} currency={ws.currency} /> para{' '}
           <Money cents={suggestion.priceChange.toCents} currency={ws.currency} /> em{' '}
           {formatDate(suggestion.priceChange.sinceDate)}.
-        </Alert>
+        </p>
       )}
-
-      <div className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-        <Badge tone={suggestion.type === 'INCOME' ? 'income' : 'expense'}>
-          {suggestion.type === 'INCOME' ? 'Entrada' : 'Saída'}
-        </Badge>
-        <span>{suggestion.accountName}</span>
-        {suggestion.categoryName && <span>· {suggestion.categoryName}</span>}
-        <span>· última em {formatDate(suggestion.lastDate)}</span>
-        <span>· próxima esperada em {formatDate(suggestion.nextExpectedDate)}</span>
-      </div>
 
       {ws.canEdit && (
-        <div className="flex flex-wrap gap-2">
-          <Button size="sm" onClick={onAccept} disabled={busy}>
-            Criar lançamento previsto
-          </Button>
-          <Button size="sm" variant="ghost" onClick={onDismiss} disabled={busy}>
-            <X className="size-4" aria-hidden />
-            Não é recorrente
-          </Button>
+        <div className="flex flex-wrap gap-x-6">
+          <button
+            type="button"
+            className="lk font-[650] decoration-2"
+            onClick={onAccept}
+            disabled={busy}
+          >
+            Pôr no planejamento
+          </button>
+          <button type="button" className="lk" onClick={onDismiss} disabled={busy}>
+            Não se repete
+          </button>
         </div>
       )}
-    </Card>
+    </article>
   );
 }
 
@@ -370,45 +348,34 @@ function RuleCard({
   const ws = useWorkspace();
 
   return (
-    <Card className="space-y-3">
-      <div>
-        <CardTitle>
-          <span className="font-mono">{suggestion.pattern}</span> → {suggestion.categoryName}
-        </CardTitle>
-        {/* "Casa N lançamentos" saiu na tela lido como substantivo: "Casa 52
-            lançamentos do seu histórico". O verbo no começo da frase precisa
-            ser inequívoco. */}
-        <CardDescription className="mt-1">
-          Este padrão aparece em {plural(suggestion.hits, 'lançamento', 'lançamentos')} do seu
-          histórico, e em {suggestion.agreeing} deles você escolheu {suggestion.categoryName}.
-        </CardDescription>
-      </div>
-
-      {/* Os exemplos não são enfeite: o padrão sozinho ("uber") não deixa
-          ninguém conferir se ele pega o que deveria. Três descrições reais
-          deixam. */}
-      {suggestion.examples.length > 0 && (
-        <ul className="text-muted-foreground space-y-0.5 text-xs">
-          {suggestion.examples.map((example) => (
-            <li key={example} className="truncate font-mono">
-              {example}
-            </li>
-          ))}
-        </ul>
-      )}
+    <article>
+      <h3 className="text-[1.2rem]">
+        “{suggestion.pattern}” é <strong>{suggestion.categoryName}</strong>
+      </h3>
+      <p className="text-muted-foreground text-sm">
+        Este padrão aparece em {plural(suggestion.hits, 'lançamento', 'lançamentos')} do seu
+        histórico, e em {suggestion.agreeing} deles você escolheu {suggestion.categoryName}.
+        {/* Os exemplos não são enfeite: o padrão sozinho ("uber") não deixa
+            ninguém conferir se ele pega o que deveria. */}
+        {suggestion.examples.length > 0 && <> Por exemplo: {suggestion.examples.join('; ')}.</>}
+      </p>
 
       {ws.canEdit && (
-        <div className="flex flex-wrap gap-2">
-          <Button size="sm" onClick={onAccept} disabled={busy}>
+        <div className="flex flex-wrap gap-x-6">
+          <button
+            type="button"
+            className="lk font-[650] decoration-2"
+            onClick={onAccept}
+            disabled={busy}
+          >
             Criar regra
-          </Button>
-          <Button size="sm" variant="ghost" onClick={onDismiss} disabled={busy}>
-            <X className="size-4" aria-hidden />
+          </button>
+          <button type="button" className="lk" onClick={onDismiss} disabled={busy}>
             Não criar
-          </Button>
+          </button>
         </div>
       )}
-    </Card>
+    </article>
   );
 }
 
@@ -426,33 +393,26 @@ function StaleCard({
   onDismiss: () => void;
 }) {
   return (
-    <Card className="space-y-3">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <CardTitle className="truncate">{stale.name}</CardTitle>
-          <CardDescription className="mt-1">
+    <article>
+      <Line
+        className="py-0"
+        name={<span className="text-[1.2rem]">{stale.name}</span>}
+        note={
+          <>
             {plural(stale.missed, 'ocorrência venceu', 'ocorrências venceram')} sem virar
             lançamento. A última vez que aconteceu foi em {formatDate(stale.lastRealizedDate)}.
-          </CardDescription>
-        </div>
-        <p className="text-muted-foreground font-mono text-sm tabular-nums">
-          <PlannedMoney cents={stale.amountCents} currency={currency} />
-        </p>
-      </div>
-
-      <div className="flex flex-wrap gap-2">
-        <Link
-          href={`/w/${wsId}/planejamento`}
-          className="text-primary inline-flex items-center gap-1.5 text-sm font-medium hover:underline"
-        >
+          </>
+        }
+        value={<PlannedMoney cents={stale.amountCents} currency={currency} />}
+      />
+      <div className="flex flex-wrap gap-x-6">
+        <Link href={`/w/${wsId}/planejamento`} className="lk">
           Abrir no planejamento
-          <ArrowRight className="size-3.5" aria-hidden />
         </Link>
-        <Button size="sm" variant="ghost" onClick={onDismiss} disabled={busy}>
-          <X className="size-4" aria-hidden />
+        <button type="button" className="lk" onClick={onDismiss} disabled={busy}>
           Está certo assim
-        </Button>
+        </button>
       </div>
-    </Card>
+    </article>
   );
 }

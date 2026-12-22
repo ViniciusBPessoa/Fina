@@ -51,13 +51,13 @@ function LoginForm() {
   }
 
   return (
-    <Card className="space-y-6 p-6 sm:p-8">
+    <Card className="space-y-7">
       <div>
-        <h1 className="text-2xl font-extrabold tracking-tight">Entrar</h1>
-        <p className="text-muted-foreground mt-1 text-sm">Que bom te ver de novo.</p>
+        <h1 className="font-title text-[2rem] leading-[1.18] tracking-tight">Entrar</h1>
+        <p className="text-muted-foreground mt-1">Que bom te ver de novo.</p>
       </div>
 
-      <form onSubmit={onSubmit} className="space-y-4" noValidate>
+      <form onSubmit={onSubmit} className="space-y-6" noValidate>
         {formError && <Alert tone="error">{formError}</Alert>}
 
         <Input
@@ -84,19 +84,13 @@ function LoginForm() {
         </Button>
       </form>
 
-      <div className="space-y-5 text-center text-sm">
-        <Link
-          href="/forgot-password"
-          className="text-primary-ink font-semibold underline-offset-4 hover:underline"
-        >
+      <div className="space-y-1">
+        <Link href="/forgot-password" className="lk">
           Esqueci a senha
         </Link>
-        <p className="text-muted-foreground border-border border-t pt-5">
+        <p className="text-muted-foreground">
           Ainda não tem conta?{' '}
-          <Link
-            href="/register"
-            className="text-primary-ink font-semibold underline-offset-4 hover:underline"
-          >
+          <Link href="/register" className="lk">
             Criar conta
           </Link>
         </p>
@@ -108,7 +102,7 @@ function LoginForm() {
 export default function LoginPage() {
   // `useSearchParams` exige Suspense no App Router
   return (
-    <Suspense fallback={<Card className="h-64 animate-pulse" />}>
+    <Suspense fallback={null}>
       <LoginForm />
     </Suspense>
   );

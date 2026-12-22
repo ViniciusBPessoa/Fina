@@ -40,6 +40,7 @@ function useFinanceInvalidation(wsId: string) {
   return () => {
     void queryClient.invalidateQueries({ queryKey: queryKeys.accounts(wsId) });
     void queryClient.invalidateQueries({ queryKey: queryKeys.transactions(wsId) });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.reports(wsId) });
   };
 }
 

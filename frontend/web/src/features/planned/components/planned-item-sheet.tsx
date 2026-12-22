@@ -147,7 +147,7 @@ export function PlannedItemSheet({
         </>
       }
     >
-      <form id="planned-form" onSubmit={onSubmit} className="space-y-4">
+      <form id="planned-form" onSubmit={onSubmit} className="space-y-6">
         {error && <Alert tone="error">{error}</Alert>}
 
         <Input
@@ -170,8 +170,8 @@ export function PlannedItemSheet({
             }}
             hint="Não dá para mudar depois: trocar o sinal mexeria nas ocorrências já confirmadas."
           >
-            <option value="EXPENSE">Sai — despesa</option>
-            <option value="INCOME">Entra — receita</option>
+            <option value="EXPENSE">Sai (despesa)</option>
+            <option value="INCOME">Entra (receita)</option>
           </Select>
         )}
 
@@ -209,8 +209,6 @@ export function PlannedItemSheet({
           ))}
         </Select>
 
-        <hr className="border-border" />
-
         <Select
           label="Com que frequência"
           value={frequency}
@@ -233,10 +231,10 @@ export function PlannedItemSheet({
             onChange={(e) => setInterval(e.target.value)}
             hint={
               frequency === 'WEEKLY'
-                ? '1 = toda semana · 2 = a cada duas semanas'
+                ? '1 é toda semana; 2, a cada duas semanas'
                 : frequency === 'MONTHLY'
-                  ? '1 = todo mês · 3 = a cada trimestre'
-                  : '1 = todo ano'
+                  ? '1 é todo mês; 3, a cada trimestre'
+                  : '1 é todo ano'
             }
           />
         )}
@@ -249,7 +247,7 @@ export function PlannedItemSheet({
             max={31}
             value={dayOfMonth}
             onChange={(e) => setDayOfMonth(e.target.value)}
-            hint="Dia 31 cai no último dia dos meses que não têm 31 — e não pula o mês."
+            hint="Dia 31 cai no último dia dos meses que não têm 31, sem pular o mês."
           />
         )}
 
@@ -284,8 +282,6 @@ export function PlannedItemSheet({
             hint="Deixe vazio para não terminar."
           />
         )}
-
-        <hr className="border-border" />
 
         <Select
           label="O valor"
@@ -362,8 +358,6 @@ export function PlannedItemSheet({
           </>
         )}
 
-        <hr className="border-border" />
-
         <Select
           label="Quanta certeza você tem"
           value={certainty}
@@ -377,17 +371,17 @@ export function PlannedItemSheet({
           ))}
         </Select>
 
-        <label className="flex items-start gap-2 text-sm">
+        <label className="flex cursor-pointer items-start gap-3">
           <input
             type="checkbox"
             checked={autoConfirm}
             onChange={(e) => setAutoConfirm(e.target.checked)}
-            className="mt-0.5"
+            className="mt-1 shrink-0"
           />
           <span>
             Confirmar sozinho na data
-            <span className="text-muted-foreground block text-xs">
-              Para débito automático e salário: a Fina cria o lançamento sem você precisar
+            <span className="text-muted-foreground block text-sm">
+              Para débito automático e salário: o Fina cria o lançamento sem você precisar
               confirmar.
             </span>
           </span>

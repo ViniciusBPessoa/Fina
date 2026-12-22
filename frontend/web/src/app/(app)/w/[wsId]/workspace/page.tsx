@@ -16,7 +16,6 @@
 
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { Copy, Trash2, UserMinus } from 'lucide-react';
 import type { WorkspaceRole } from '@fina/contracts';
 import { ApiError } from '@/lib/api-client';
 import { plural } from '@/lib/format';
@@ -61,7 +60,7 @@ export default function WorkspaceSettingsPage() {
     setError(err instanceof ApiError ? err.message : 'Algo deu errado.');
 
   return (
-    <div className="space-y-6">
+    <div className="mx-auto max-w-[46rem] space-y-14">
       <PageHeader
         title={ws.name}
         description="Renomear o espaço, quem tem acesso a ele e o que cada um pode fazer."
@@ -98,7 +97,7 @@ export default function WorkspaceSettingsPage() {
         {members.isPending ? (
           <SkeletonRows rows={2} />
         ) : (
-          <ul className="divide-border divide-y">
+          <ul className="space-y-3">
             {members.data?.map((member) => (
               <MemberRow
                 key={member.userId}
@@ -138,7 +137,7 @@ function RenameCard({ onError }: { onError: (e: unknown) => void }) {
   return (
     <Card className="space-y-4">
       <CardTitle>Nome</CardTitle>
-      <form onSubmit={onSubmit} className="flex items-end gap-3">
+      <form onSubmit={onSubmit} className="flex items-end gap-5">
         <div className="flex-1">
           <Input
             label="Nome do espaço"
@@ -189,17 +188,18 @@ function MemberRow({
   }
 
   return (
-    <li className="flex items-center justify-between gap-3 py-3">
+    <li className="flex flex-wrap items-baseline justify-between gap-x-6">
       <div className="min-w-0">
-        <p className="truncate text-sm font-medium">
+        <p className="break-words">
           {member.name}
-          {isSelf && <span className="text-muted-foreground font-normal"> (você)</span>}
+          {isSelf && <span className="text-muted-foreground"> (você)</span>}
         </p>
-        <p className="text-muted-foreground truncate text-xs">{member.email}</p>
+        <p className="text-muted-foreground text-sm break-all">{member.email}</p>
       </div>
 
-      <div className="flex shrink-0 items-center gap-2">
+      <div className="flex shrink-0 items-baseline gap-5">
         <Select
+          aria-label={`Papel de ${member.name}`}
           value={member.role}
           disabled={!ws.canManage}
           title={ws.canManage ? undefined : 'Só o responsável pode mudar papéis'}
@@ -213,7 +213,7 @@ function MemberRow({
               onError(err);
             }
           }}
-          className="h-8 w-40 text-xs"
+          className="w-44"
         >
           {(Object.keys(ROLE_LABEL) as WorkspaceRole[]).map((role) => (
             <option key={role} value={role}>
@@ -222,16 +222,16 @@ function MemberRow({
           ))}
         </Select>
 
-        <Button
-          variant="ghost"
-          size="sm"
-          aria-label={`Remover ${member.name}`}
-          disabled={!ws.canManage || isSelf}
-          title={isSelf ? 'Para sair do espaço, use "Sair" abaixo' : undefined}
-          onClick={onRemove}
-        >
-          <UserMinus className="size-4" />
-        </Button>
+        {!isSelf && ws.canManage && (
+          <button
+            type="button"
+            className="lk text-danger text-sm"
+            aria-label={`Remover ${member.name}`}
+            onClick={onRemove}
+          >
+            Remover
+          </button>
+        )}
       </div>
     </li>
   );
@@ -274,7 +274,7 @@ function InviteCard({
         </CardDescription>
       </div>
 
-      <form onSubmit={onSubmit} className="flex flex-col gap-3 sm:flex-row sm:items-end">
+      <form onSubmit={onSubmit} className="flex flex-col gap-5 sm:flex-row sm:items-end">
         <div className="flex-1">
           <Input
             label="E-mail"
@@ -301,34 +301,33 @@ function InviteCard({
       {lastLink && (
         <Alert tone="success" className="space-y-2">
           <p>Convite criado. Envie este link para a pessoa:</p>
-          <div className="flex items-center gap-2">
-            <code className="bg-card flex-1 truncate rounded px-2 py-1 text-xs">{lastLink}</code>
+          <div>
+            <code className="block font-[inherit] text-sm break-all">{lastLink}</code>
             <Button
               size="sm"
               variant="outline"
               onClick={() => void navigator.clipboard.writeText(lastLink)}
             >
-              <Copy className="size-3.5" />
-              Copiar
+              Copiar o link
             </Button>
           </div>
         </Alert>
       )}
 
       {invitations.length > 0 && (
-        <ul className="divide-border divide-y">
+        <ul className="space-y-3">
           {invitations.map((inv) => (
-            <li key={inv.id} className="flex items-center justify-between gap-3 py-2">
+            <li key={inv.id} className="flex items-baseline justify-between gap-x-6">
               <div className="min-w-0">
-                <p className="truncate text-sm">{inv.email}</p>
-                <p className="text-muted-foreground text-xs">
-                  {ROLE_LABEL[inv.role]} · expira em{' '}
+                <p className="break-all">{inv.email}</p>
+                <p className="text-muted-foreground text-sm">
+                  {ROLE_LABEL[inv.role]}, o convite expira em{' '}
                   {new Date(inv.expiresAt).toLocaleDateString('pt-BR')}
                 </p>
               </div>
-              <Button
-                variant="ghost"
-                size="sm"
+              <button
+                type="button"
+                className="lk text-danger shrink-0 text-sm"
                 aria-label={`Cancelar convite de ${inv.email}`}
                 onClick={async () => {
                   try {
@@ -338,8 +337,8 @@ function InviteCard({
                   }
                 }}
               >
-                <Trash2 className="size-4" />
-              </Button>
+                Cancelar
+              </button>
             </li>
           ))}
         </ul>
@@ -355,13 +354,13 @@ function DangerZone({ onError, onLeft }: { onError: (e: unknown) => void; onLeft
   const [confirmName, setConfirmName] = useState('');
 
   return (
-    <Card className="border-expense/30 space-y-5">
-      <CardTitle className="text-expense">Zona de risco</CardTitle>
+    <Card className="space-y-6">
+      <CardTitle>Sair ou apagar</CardTitle>
 
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-6">
         <div>
-          <p className="text-sm font-medium">Sair deste espaço</p>
-          <p className="text-muted-foreground text-xs">
+          <p>Sair deste espaço</p>
+          <p className="text-muted-foreground text-sm">
             Você perde o acesso; seus lançamentos permanecem.
           </p>
         </div>
@@ -382,15 +381,15 @@ function DangerZone({ onError, onLeft }: { onError: (e: unknown) => void; onLeft
       </div>
 
       {ws.canManage && (
-        <div className="border-border space-y-3 border-t pt-5">
+        <div className="space-y-3">
           <div>
-            <p className="text-sm font-medium">Apagar o espaço</p>
-            <p className="text-muted-foreground text-xs">
+            <p>Apagar o espaço</p>
+            <p className="text-muted-foreground text-sm">
               Some na hora e é apagado em definitivo depois de 30 dias. Digite{' '}
               <strong>{ws.name}</strong> para confirmar.
             </p>
           </div>
-          <div className="flex items-end gap-3">
+          <div className="flex items-end gap-5">
             <div className="flex-1">
               <Input
                 value={confirmName}
@@ -400,8 +399,7 @@ function DangerZone({ onError, onLeft }: { onError: (e: unknown) => void; onLeft
               />
             </div>
             <Button
-              variant="outline"
-              className="border-expense text-expense"
+              variant="danger"
               disabled={confirmName !== ws.name || remove.isPending}
               onClick={async () => {
                 try {

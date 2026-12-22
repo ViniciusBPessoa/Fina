@@ -1,3 +1,4 @@
+import { formatCentsPlain } from '@fina/utils';
 import { formatCents } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
@@ -28,7 +29,7 @@ export function MoneyText({ children }: { children: string }) {
  */
 export function PlannedMoney({ cents, className, ...props }: React.ComponentProps<typeof Money>) {
   if (cents === 0) {
-    return <span className="text-muted-foreground text-xs font-medium">a estimar</span>;
+    return <span className="text-muted-foreground italic">a estimar</span>;
   }
   return <Money cents={cents} className={className} {...props} />;
 }
@@ -43,30 +44,35 @@ export function PlannedMoney({ cents, className, ...props }: React.ComponentProp
  *
  * `signed` escreve o sinal pelo tipo do lançamento — `+` para entrada, `−`
  * (o sinal de menos tipográfico, não o hífen) para saída —, que é como a
- * pessoa lê um extrato.
+ * pessoa lê um extrato. Entrada ganha a cor dela aqui, e em mais nenhum lugar.
+ *
+ * `plain` tira o "R$". É para o número dentro de uma frase ou de uma grade,
+ * onde o cifrão repetido vira ruído e ninguém duvida de que é dinheiro.
  */
 export function Money({
   cents,
   currency = 'BRL',
   signed,
+  plain,
   className,
 }: {
   cents: number;
   currency?: string;
   /** Escreve o sinal pela direção: `+` para entrada, `−` para saída. */
   signed?: 'INCOME' | 'EXPENSE' | 'TRANSFER';
+  plain?: boolean;
   className?: string;
 }) {
-  const text =
-    signed === 'INCOME'
-      ? `+${formatCents(cents, currency)}`
-      : signed === 'EXPENSE'
-        ? `−${formatCents(cents, currency)}`
-        : formatCents(cents, currency);
+  const amount = (plain ? formatCentsPlain(cents) : formatCents(cents, currency)).replace('-', '−');
+  const sign = signed === 'INCOME' ? '+' : signed === 'EXPENSE' ? '−' : '';
 
   return (
-    <span data-money className={cn('tabular-nums', className)}>
-      {text}
+    <span
+      data-money
+      className={cn('whitespace-nowrap', signed === 'INCOME' && 'text-income', className)}
+    >
+      {sign}
+      {amount}
     </span>
   );
 }
