@@ -244,7 +244,15 @@ function Cell({
   }
 
   return (
-    <td className="px-1 py-1 text-right">
+    // O duplo clique mora na célula: o primeiro clique troca o botão pelo campo,
+    // e um `onDoubleClick` no botão nunca chegava a disparar.
+    <td
+      className="px-1 py-1 text-right"
+      onDoubleClick={() => {
+        setDraft(null);
+        onOpen(occurrences);
+      }}
+    >
       {draft !== null ? (
         <input
           autoFocus
@@ -270,7 +278,6 @@ function Cell({
               setDraft(cents === 0 ? '' : (cents / 100).toFixed(2).replace('.', ','));
             } else onOpen(occurrences);
           }}
-          onDoubleClick={() => onOpen(occurrences)}
           title={
             editable
               ? 'Clique para digitar o valor deste mês; duplo clique para as outras ações'
