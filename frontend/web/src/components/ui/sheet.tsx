@@ -93,7 +93,10 @@ export function Sheet({
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex" role="dialog" aria-modal="true" aria-label={title}>
+    // `z-60`, e não `z-50`: a barra de baixo do celular (`app-shell.tsx`) já usa
+    // 50 e vem depois na página. Empatados, ela ficava por cima e cobria
+    // Cancelar e Salvar.
+    <div className="fixed inset-0 z-60 flex" role="dialog" aria-modal="true" aria-label={title}>
       <button
         type="button"
         aria-label="Fechar"

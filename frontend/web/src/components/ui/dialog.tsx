@@ -35,7 +35,9 @@ export function Dialog({ open, onClose, title, children, footer, className }: Di
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4"
+      // Acima da barra de baixo do celular, como o `Sheet`, e acima do próprio
+      // `Sheet`, para a confirmação que nasce de dentro de um painel.
+      className="fixed inset-0 z-70 flex items-center justify-center p-4"
       role="dialog"
       aria-modal="true"
       aria-label={title}
