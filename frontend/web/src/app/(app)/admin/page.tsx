@@ -214,7 +214,7 @@ function UsersCard({ currentUserId }: { currentUserId: string }) {
   const [link, setLink] = useState<{ email: string; url: string } | null>(null);
 
   return (
-    <Card className="p-0">
+    <Card flush>
       <div className="p-6 pb-3">
         <CardTitle>Usuários</CardTitle>
         <CardDescription className="mt-1">

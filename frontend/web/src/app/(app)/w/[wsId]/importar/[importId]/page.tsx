@@ -214,7 +214,7 @@ export default function ImportReviewPage() {
             )}
           </Card>
 
-          <Card className="p-0">
+          <Card flush>
             <div className="overflow-x-auto">
               <table className="w-full min-w-[52rem] text-sm">
                 <thead className="border-border text-muted-foreground border-b text-left">

@@ -11,7 +11,8 @@ import { cn } from '@/lib/utils';
  * qualquer palavra.
  *
  * `flush` desliga o espaçamento interno, para quem coloca uma tabela que
- * precisa encostar nas bordas.
+ * precisa encostar nas bordas. `className="p-0"` não faz o mesmo: o `sm:p-6`
+ * continua valendo a partir de 640px e a tabela fica com margem dupla.
  */
 export function Card({
   className,
@@ -22,7 +23,8 @@ export function Card({
     <div
       className={cn(
         'bg-card text-card-foreground border-border/70 shadow-card rounded-xl border',
-        !flush && 'p-5 sm:p-6',
+        // Sem respiro, a linha pintada de uma tabela encosta no canto arredondado.
+        flush ? 'overflow-hidden' : 'p-5 sm:p-6',
         className,
       )}
       {...props}

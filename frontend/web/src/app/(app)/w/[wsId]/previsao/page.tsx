@@ -117,7 +117,7 @@ export default function ForecastPage() {
             </div>
           </Card>
 
-          <Card className="p-0">
+          <Card flush>
             <div className="overflow-x-auto">
               <table className="w-full min-w-[46rem] text-sm">
                 <caption className="sr-only">
@@ -238,7 +238,7 @@ export default function ForecastPage() {
               {!plan.data.active && <Badge tone="muted">pausado</Badge>}
             </Card>
 
-            <Card className="p-0">
+            <Card flush>
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[34rem] text-sm">
                   <caption className="sr-only">

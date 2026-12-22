@@ -316,7 +316,7 @@ export default function ReportsPage() {
       )}
 
       {aba === 'patrimonio' && netWorth.data && (
-        <Card className="p-0">
+        <Card flush>
           <div className="p-6 pb-0">
             <CardTitle>Patrimônio mês a mês</CardTitle>
             <CardDescription className="mt-1">
@@ -354,7 +354,7 @@ export default function ReportsPage() {
       )}
 
       {aba === 'poupanca' && savings.data && (
-        <Card className="p-0">
+        <Card flush>
           <div className="p-6 pb-0">
             <CardTitle>Quanto você guardou</CardTitle>
             <CardDescription className="mt-1">

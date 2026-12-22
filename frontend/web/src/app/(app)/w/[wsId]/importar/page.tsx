@@ -55,7 +55,7 @@ export default function ImportPage() {
         <UploadForm wsId={ws.workspaceId} accounts={accounts.data.accounts} />
       )}
 
-      <Card className="p-0">
+      <Card flush>
         <div className="p-6 pb-3">
           <CardTitle>Importações recentes</CardTitle>
           <CardDescription className="mt-1">

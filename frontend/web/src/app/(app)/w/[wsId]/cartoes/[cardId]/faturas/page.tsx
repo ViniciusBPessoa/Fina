@@ -232,7 +232,7 @@ function InvoiceDetailView({
         )}
       </Card>
 
-      <Card className="p-0">
+      <Card flush>
         <div className="p-6 pb-3">
           <CardTitle>Lançamentos</CardTitle>
           <CardDescription className="mt-1">
@@ -269,7 +269,7 @@ function InvoiceDetailView({
       </Card>
 
       {invoice.payments.length > 0 && (
-        <Card className="p-0">
+        <Card flush>
           <div className="p-6 pb-3">
             <CardTitle>Pagamentos</CardTitle>
             <CardDescription className="mt-1">
