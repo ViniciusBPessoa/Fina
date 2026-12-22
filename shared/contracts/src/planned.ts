@@ -18,6 +18,7 @@ import {
   PlannedOverrideStatus,
 } from './enums';
 import { centsSchema, isoDateSchema, monthSchema, positiveCentsSchema, uuidSchema } from './common';
+import { transactionSchema } from './transactions';
 
 // ----------------------------------------------------------------- item
 
@@ -288,6 +289,28 @@ export const linkOccurrenceSchema = z.object({
   transactionId: uuidSchema,
 });
 export type LinkOccurrenceInput = z.infer<typeof linkOccurrenceSchema>;
+
+/**
+ * UC-143. As saídas previstas que passaram da data, com os lançamentos que
+ * parecem ser cada uma. É o que a pergunta "já pagou?" precisa.
+ *
+ * `likelyTransactions` é SUGESTÃO: vem da mais parecida para a menos, pode vir
+ * vazia, e o mesmo lançamento pode aparecer em duas ocorrências. Quem vincula é
+ * a pessoa, por `linkOccurrenceSchema`.
+ */
+export const overdueOccurrenceSchema = occurrenceSchema.extend({
+  accountName: z.string(),
+  /** Dias desde a data em que ela aparece no calendário. */
+  daysLate: z.number().int().positive(),
+  likelyTransactions: z.array(transactionSchema),
+});
+export type OverdueOccurrence = z.infer<typeof overdueOccurrenceSchema>;
+
+export const overdueOccurrencesResponseSchema = z.object({
+  /** Da mais antiga para a mais recente. */
+  occurrences: z.array(overdueOccurrenceSchema),
+});
+export type OverdueOccurrencesResponse = z.infer<typeof overdueOccurrencesResponseSchema>;
 
 // -------------------------------------------------------------- overrides
 

@@ -73,7 +73,8 @@ export const MATCH_WINDOW_DAYS = 5;
 const TOLERANCE_PERCENT = 5;
 const TOLERANCE_FLOOR_CENTS = 100;
 
-function daysBetween(a: ISODate, b: ISODate): number {
+/** Dias entre duas datas, sem sinal. */
+export function daysBetween(a: ISODate, b: ISODate): number {
   const at = Date.UTC(Number(a.slice(0, 4)), Number(a.slice(5, 7)) - 1, Number(a.slice(8, 10)));
   const bt = Date.UTC(Number(b.slice(0, 4)), Number(b.slice(5, 7)) - 1, Number(b.slice(8, 10)));
   return Math.round(Math.abs(at - bt) / 86_400_000);
@@ -81,6 +82,65 @@ function daysBetween(a: ISODate, b: ISODate): number {
 
 export function amountTolerance(expectedCents: number): number {
   return Math.max(TOLERANCE_FLOOR_CENTS, Math.round((expectedCents * TOLERANCE_PERCENT) / 100));
+}
+
+interface MatchDistance {
+  amountDelta: number;
+  dateDelta: number;
+}
+
+/**
+ * A regra, num lugar só: mesma conta, mesmo tipo, data na janela e valor
+ * próximo. `null` = não é.
+ *
+ * É lida nos dois sentidos. A importação tem a linha e procura a ocorrência
+ * (UC-112); o previsto atrasado tem a ocorrência e procura o lançamento
+ * (UC-143). Com duas cópias, um pagamento que a importação reconheceria poderia
+ * não ser reconhecido depois de lançado à mão.
+ */
+function matchDistance(target: MatchTarget, candidate: MatchCandidate): MatchDistance | null {
+  if (candidate.accountId !== target.accountId) return null;
+  if (candidate.type !== target.type) return null;
+
+  const dateDelta = daysBetween(candidate.date, target.date);
+  if (dateDelta > MATCH_WINDOW_DAYS) return null;
+
+  const amountDelta = Math.abs(candidate.amountCents - target.amountCents);
+  if (amountDelta > amountTolerance(candidate.amountCents)) return null;
+
+  return { amountDelta, dateDelta };
+}
+
+/**
+ * UC-143: os lançamentos que parecem ser esta ocorrência, do mais parecido ao
+ * menos.
+ *
+ * Devolve TODOS os que casam, e não só o melhor: quem pagou duas contas de
+ * R$ 120 na mesma semana precisa ver as duas para dizer qual era. A ordem é a
+ * de `matchPlannedOccurrence`: valor primeiro, data depois.
+ *
+ * Ocorrência sem estimativa (valor zero) não casa com nada. Sem valor esperado
+ * não existe "valor próximo", e o piso de R$ 1,00 da tolerância sugeriria
+ * qualquer lançamento de centavos.
+ */
+export function likelyTransactions<T extends MatchTarget & { id: string }>(
+  occurrence: MatchCandidate,
+  transactions: readonly T[],
+): T[] {
+  if (occurrence.amountCents <= 0) return [];
+
+  return transactions
+    .flatMap((transaction) => {
+      const distance = matchDistance(transaction, occurrence);
+      return distance ? [{ transaction, ...distance }] : [];
+    })
+    .sort(
+      (a, b) =>
+        a.amountDelta - b.amountDelta ||
+        a.dateDelta - b.dateDelta ||
+        a.transaction.id.localeCompare(b.transaction.id),
+    )
+    .map(({ transaction }) => transaction);
 }
 
 /**
@@ -109,14 +169,9 @@ export function matchPlannedOccurrence(
   let bestDateDelta = Number.POSITIVE_INFINITY;
 
   for (const candidate of candidates) {
-    if (candidate.accountId !== target.accountId) continue;
-    if (candidate.type !== target.type) continue;
-
-    const dateDelta = daysBetween(candidate.date, target.date);
-    if (dateDelta > MATCH_WINDOW_DAYS) continue;
-
-    const amountDelta = Math.abs(candidate.amountCents - target.amountCents);
-    if (amountDelta > amountTolerance(candidate.amountCents)) continue;
+    const distance = matchDistance(target, candidate);
+    if (!distance) continue;
+    const { amountDelta, dateDelta } = distance;
 
     const better =
       amountDelta < bestAmountDelta ||

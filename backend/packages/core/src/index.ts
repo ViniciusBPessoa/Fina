@@ -35,6 +35,7 @@ export * from './finance/planned-events';
 export * from './finance/planned-items';
 export * from './finance/planned-occurrences';
 export * from './finance/planned-links';
+export * from './finance/planned-overdue';
 
 // previsão, poupança e metas (UC-089 a UC-095, UC-100 a UC-105)
 export * from './finance/goals';

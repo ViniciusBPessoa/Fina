@@ -1,5 +1,5 @@
 /**
- * UC-081, UC-082, UC-088 e UC-142 (§10).
+ * UC-081, UC-082, UC-088, UC-142 e UC-143 (§10).
  *
  * As ocorrências não têm rota de CRUD porque não existem como registro: são
  * calculadas na leitura a partir do item e das exceções. As escritas aqui são a
@@ -17,6 +17,7 @@ import {
   type LinkOccurrenceInput,
   type OccurrencesQuery,
   type OccurrencesResponse,
+  type OverdueOccurrencesResponse,
   type PlannedVsActual,
   type PlannedVsActualQuery,
   type Transaction,
@@ -25,6 +26,7 @@ import {
   confirmOccurrence,
   linkOccurrence,
   listOccurrences,
+  listOverdueOutflows,
   plannedVsActual,
   unlinkOccurrence,
   type Ctx,
@@ -47,6 +49,13 @@ export class PlannedOccurrencesController {
     @Query(zodBody(occurrencesQuerySchema)) query: OccurrencesQuery,
   ): Promise<OccurrencesResponse> {
     return listOccurrences(this.prisma.client, wsId, query);
+  }
+
+  /** UC-143 — o que venceu sem confirmação, e o que pode já ter sido pago. */
+  @Get('planned-occurrences/overdue')
+  @ApiOperation({ summary: 'As saídas previstas atrasadas, com lançamentos parecidos' })
+  async overdue(@Param('wsId') wsId: string): Promise<OverdueOccurrencesResponse> {
+    return listOverdueOutflows(this.prisma.client, wsId);
   }
 
   /**

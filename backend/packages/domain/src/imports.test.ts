@@ -11,6 +11,7 @@ import { describe, expect, it } from 'vitest';
 import {
   amountTolerance,
   importHash,
+  likelyTransactions,
   matchPlannedOccurrence,
   ruleFor,
   suggestRules,
@@ -53,6 +54,84 @@ describe('importHash', () => {
   it('é estável entre execuções — o hash vai para o banco e é comparado depois', () => {
     expect(importHash(base)).toBe(importHash(base));
     expect(importHash(base)).toHaveLength(32);
+  });
+});
+
+describe('likelyTransactions', () => {
+  const condominio = {
+    plannedItemId: 'item-condominio',
+    occurrenceDate: '2026-03-10' as const,
+    date: '2026-03-10' as const,
+    amountCents: 48_000,
+    type: 'EXPENSE' as const,
+    accountId: 'conta-1',
+  };
+  const pago = (id: string, over: Record<string, unknown> = {}) => ({
+    id,
+    date: '2026-03-10',
+    amountCents: 48_000,
+    type: 'EXPENSE' as const,
+    accountId: 'conta-1',
+    ...over,
+  });
+  const ids = (transactions: ReturnType<typeof pago>[]) =>
+    likelyTransactions(condominio, transactions).map((t) => t.id);
+
+  it('devolve todos os parecidos, valor mais próximo primeiro e data no empate', () => {
+    expect(
+      ids([
+        pago('perto-no-valor', { amountCents: 48_500 }),
+        pago('igual-longe', { date: '2026-03-14' }),
+        pago('igual-perto', { date: '2026-03-11' }),
+      ]),
+    ).toEqual(['igual-perto', 'igual-longe', 'perto-no-valor']);
+  });
+
+  it('empate total sai em ordem estável, não na ordem em que chegou', () => {
+    expect(ids([pago('b'), pago('a')])).toEqual(['a', 'b']);
+  });
+
+  it('a janela e a tolerância são as da importação, com as bordas incluídas', () => {
+    expect(
+      ids([
+        pago('5-dias-antes', { date: '2026-03-05' }),
+        pago('5-dias-depois', { date: '2026-03-15' }),
+        pago('6-dias', { date: '2026-03-16' }),
+        pago('5-por-cento', { amountCents: 50_400 }),
+        pago('mais-que-5', { amountCents: 50_401 }),
+      ]),
+    ).toEqual(['5-dias-antes', '5-dias-depois', '5-por-cento']);
+  });
+
+  it('outra conta e outro tipo nunca são sugeridos', () => {
+    expect(
+      ids([pago('outra', { accountId: 'conta-2' }), pago('entrou', { type: 'INCOME' })]),
+    ).toEqual([]);
+  });
+
+  it('adiada procura em volta da data NOVA', () => {
+    const adiada = { ...condominio, date: '2026-03-25' as const };
+    expect(
+      likelyTransactions(adiada, [
+        pago('na-original'),
+        pago('na-nova', { date: '2026-03-26' }),
+      ]).map((t) => t.id),
+    ).toEqual(['na-nova']);
+  });
+
+  it('sem estimativa não sugere nada, nem o de centavos', () => {
+    expect(
+      likelyTransactions({ ...condominio, amountCents: 0 }, [pago('bala', { amountCents: 50 })]),
+    ).toEqual([]);
+  });
+
+  it('concorda com a importação sobre o que casa', () => {
+    for (const amountCents of [45_599, 45_600, 48_000, 50_400, 50_401]) {
+      const linha = pago('linha', { amountCents });
+      expect(likelyTransactions(condominio, [linha]).length === 1).toBe(
+        matchPlannedOccurrence(linha, [condominio]) !== null,
+      );
+    }
   });
 });
 

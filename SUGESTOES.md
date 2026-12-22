@@ -253,10 +253,10 @@ Cálculo na leitura, como o resto das Sugestões; nada de tabela nova.
   Android** com o Fina instalado; no iPhone não existe.
 - **Conciliação do lançamento DIGITADO com o previsto** (do `PLANO-UX.md`): um
   aluguel lançado à mão, sem "confirmar" no Planejamento, não realiza o
-  previsto e a previsão conta os dois. O formulário deveria oferecer o vínculo
-  quando conta, categoria, valor e data batem. É parente do item 1 — vale fazer
-  junto ou logo depois. Pesa também no "Livre até o fim do mês" (UC-141): o
-  previsto não confirmado segue descontando, sem prazo para expirar.
+  previsto e a previsão conta os dois. A API já resolve: lista os atrasados com
+  os lançamentos parecidos (UC-143) e vincula ou desfaz (UC-142). **Falta a
+  tela**: a pergunta "já pagou?" no Início e a oferta do vínculo na hora de
+  lançar.
 - **Estimativa variável com fallback** na mediana da categoria quando o
   previsto ainda não tem realização (do `PLANO-UX.md`).
 - **Atalho ⌘K / Ctrl+K** no computador: busca de lançamento, ir para tela e

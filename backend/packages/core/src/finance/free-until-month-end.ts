@@ -37,7 +37,7 @@ import { listAccounts } from './accounts';
 import { fromDbDate, toDbDate } from './db-dates';
 import { getSavingsPlan } from './forecast';
 import { cardCycleOf, chainForAccount } from './invoice-resolution';
-import { expand } from './planned-occurrences';
+import { expandSinceFirst } from './planned-occurrences';
 
 interface Period {
   from: ISODate;
@@ -56,12 +56,7 @@ async function periodContaining(
   return { from: range.start, to: range.end };
 }
 
-/**
- * As ocorrências não confirmadas até o fim do mês, inclusive as atrasadas.
- *
- * A janela começa no previsto mais antigo, e não num limite de dias: conta
- * vencida e não confirmada continua sendo conta a pagar, tenha 10 ou 100 dias.
- */
+/** As ocorrências não confirmadas até o fim do mês, inclusive as atrasadas. */
 async function plannedEntries(
   prisma: PrismaClient,
   workspaceId: string,
@@ -69,15 +64,7 @@ async function plannedEntries(
   spendableIds: ReadonlySet<string>,
   cardIds: ReadonlySet<string>,
 ): Promise<PlannedEntry[]> {
-  const oldest = await prisma.plannedItem.aggregate({
-    where: { workspaceId, deletedAt: null, active: true },
-    _min: { startDate: true },
-  });
-  if (!oldest._min.startDate) return [];
-
-  const start = fromDbDate(oldest._min.startDate);
-  const from = start < period.from ? start : period.from;
-  const { items, byItem } = await expand(prisma, workspaceId, from, period.to);
+  const { items, byItem } = await expandSinceFirst(prisma, workspaceId, period.from, period.to);
 
   return items.flatMap((item) => {
     // Despesa conta na conta corrente, na carteira e no cartão. Previsto que

@@ -307,7 +307,33 @@ export async function expand(
   return { items, byItem, realized, notes };
 }
 
-function toDto(item: ItemRow, occurrence: ComputedOccurrence, expansion: Expansion): Occurrence {
+/**
+ * A mesma expansão, começando no previsto mais antigo do espaço.
+ *
+ * Para quem precisa do atraso inteiro: conta vencida e não confirmada continua
+ * sendo conta a pagar, tenha 10 ou 100 dias. O "livre até o fim do mês" (UC-141)
+ * e a lista de atrasados (UC-143) usam esta porta para nunca discordarem sobre
+ * o que está atrasado.
+ */
+export async function expandSinceFirst(
+  prisma: PrismaClient | PrismaTx,
+  workspaceId: string,
+  latestStart: ISODate,
+  to: ISODate,
+): Promise<Expansion> {
+  const oldest = await prisma.plannedItem.aggregate({
+    where: { workspaceId, deletedAt: null, active: true },
+    _min: { startDate: true },
+  });
+  const first = oldest._min.startDate ? fromDbDate(oldest._min.startDate) : latestStart;
+  return expand(prisma, workspaceId, first < latestStart ? first : latestStart, to);
+}
+
+export function occurrenceDto(
+  item: ItemRow,
+  occurrence: ComputedOccurrence,
+  expansion: Expansion,
+): Occurrence {
   const key = keyOf(item.id, occurrence.occurrenceDate);
   const transaction = expansion.realized.get(key);
 
@@ -348,7 +374,7 @@ export async function listOccurrences(
   const occurrences: Occurrence[] = [];
   for (const item of expansion.items) {
     for (const occurrence of expansion.byItem.get(item.id) ?? []) {
-      occurrences.push(toDto(item, occurrence, expansion));
+      occurrences.push(occurrenceDto(item, occurrence, expansion));
     }
   }
 
