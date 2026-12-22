@@ -537,6 +537,68 @@ describe('UC-141 — o plano de poupança', () => {
     expect(passou.freeCents).toBe(SALDO - 130_000);
   });
 
+  /**
+   * A transferência AGENDADA é o caso que mais parece conta dupla: ela é saída
+   * pendente e é dinheiro indo para a poupança. O que se exige é que as duas
+   * parcelas nunca contem o mesmo real, então o livre só muda quando o que se
+   * agenda passa do que o plano pede.
+   */
+  it.each([
+    ['corrente → poupança', 'corrente', 'poupanca'],
+    ['corrente → investimento', 'corrente', 'investimento'],
+    ['carteira → poupança', 'carteira', 'poupanca'],
+  ] as const)('transferência pendente (%s) conta uma vez só', async (_nome, de, para) => {
+    const s = await scenario();
+    await plano(s);
+    const antes = await s.livre();
+
+    const tx = await s.transferir(s[de], s[para], '2026-03-28', 60_000, 'PENDING');
+    const pendente = await s.livre();
+    expect(pendente.components.pendingOutflowCents).toBe(60_000);
+    expect(pendente.components.savingsRemainingCents).toBe(40_000);
+    expect(pendente.freeCents).toBe(antes.freeCents);
+
+    await updateTransaction(s.ctx, tx.id, { status: 'CLEARED' });
+    const efetivada = await s.livre();
+    expect(efetivada.components.pendingOutflowCents).toBe(0);
+    expect(efetivada.components.savingsRemainingCents).toBe(40_000);
+    expect(efetivada.freeCents).toBe(antes.freeCents);
+  });
+
+  it('transferência pendente e já atrasada, deste mês, também conta uma vez', async () => {
+    const s = await scenario();
+    await plano(s);
+    await s.transferir(s.corrente, s.poupanca, '2026-03-06', 60_000, 'PENDING');
+
+    const r = await s.livre();
+    expect(r.overdueOutflowCents).toBe(60_000);
+    expect(r.components.savingsRemainingCents).toBe(40_000);
+    expect(r.freeCents).toBe(SALDO - 100_000);
+  });
+
+  it('a agendada de fevereiro desconta e não cumpre o plano de março', async () => {
+    // São dois dinheiros: o que faltou guardar em fevereiro e o deste mês.
+    const s = await scenario();
+    await plano(s);
+    await s.transferir(s.corrente, s.poupanca, '2026-02-20', 60_000, 'PENDING');
+
+    const r = await s.livre();
+    expect(r.components.pendingOutflowCents).toBe(60_000);
+    expect(r.components.savingsRemainingCents).toBe(100_000);
+    expect(r.freeCents).toBe(SALDO - 160_000);
+  });
+
+  it('a agendada para o mês que vem não desconta nem cumpre o plano deste', async () => {
+    const s = await scenario();
+    await plano(s);
+    await s.transferir(s.corrente, s.poupanca, '2026-04-02', 60_000, 'PENDING');
+
+    const r = await s.livre();
+    expect(r.components.pendingOutflowCents).toBe(0);
+    expect(r.components.savingsRemainingCents).toBe(100_000);
+    expect(r.freeCents).toBe(SALDO - 100_000);
+  });
+
   it('o que foi guardado no mês passado não vale para este', async () => {
     const s = await scenario();
     await plano(s);
