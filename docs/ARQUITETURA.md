@@ -373,7 +373,8 @@ Fina/
 │       ├── domain/                   # @fina/domain — DOMÍNIO. Funções puras, sem I/O.
 │       │   └── src/                  # resolveInvoice, splitInstallments, computeBalance,
 │       │                             # expandOccurrences, estimateVariable, computeForecast,
-│       │                             # savingsPlan, computeInvoice, projectGoal, importHash
+│       │                             # savingsPlan, computeInvoice, projectGoal, importHash,
+│       │                             # computeFreeUntilMonthEnd
 │       ├── db/                       # @fina/db — INFRA. schema.prisma, migrations, seed, client
 │       └── events/                   # @fina/events — INFRA. subjects, envelope, Zod por evento,
 │                                     # publish/subscribe tipados
@@ -650,14 +651,15 @@ Todo comportamento do sistema está aqui. Cada linha é um caso de uso testável
 
 ### 7.13 Dashboard e relatórios
 
-| ID     | Caso de uso                           | Ator    | Regra, fluxo e exceções                                                                                                                                                                                                                                                                                                                  | Endpoint · evento               |
-| ------ | ------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
-| UC-117 | Abrir o painel                        | Usuário | Saldo consolidado, saldo projetado do fim do mês, sobra prevista do mês e dos próximos, receitas × despesas (previsto × realizado), donut por categoria, fixas × variáveis, próximos vencimentos e recebimentos, orçamentos, metas e situação do plano de poupança. Tudo calculado na leitura, respeitando o `monthStartDay` do usuário. | `GET .../reports/summary?month` |
-| UC-118 | Ver para onde o dinheiro foi          | Usuário | Gasto por categoria e por período, com drill-down da mãe para as filhas e top despesas.                                                                                                                                                                                                                                                  | `GET .../reports/by-category`   |
-| UC-119 | Ver o patrimônio crescer              | Usuário | Evolução mês a mês do patrimônio consolidado.                                                                                                                                                                                                                                                                                            | `GET .../reports/net-worth`     |
-| UC-120 | Separar o que é fixo do que é escolha | Usuário | Fixas × variáveis × eventuais e essenciais × não essenciais, a partir da classificação atual das categorias.                                                                                                                                                                                                                             | `GET .../reports/by-nature`     |
-| UC-121 | Saber quanto consegui guardar         | Usuário | Taxa de poupança do período = (renda − despesas) ÷ renda, com a série mês a mês.                                                                                                                                                                                                                                                         | `GET .../reports/savings-rate`  |
-| UC-122 | Levar para a planilha                 | Usuário | Export CSV de qualquer relatório com os filtros aplicados.                                                                                                                                                                                                                                                                               | `GET .../reports/export.csv`    |
+| ID     | Caso de uso                           | Ator    | Regra, fluxo e exceções                                                                                                                                                                                                                                                                                                                  | Endpoint · evento                                |
+| ------ | ------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| UC-117 | Abrir o painel                        | Usuário | Saldo consolidado, saldo projetado do fim do mês, sobra prevista do mês e dos próximos, receitas × despesas (previsto × realizado), donut por categoria, fixas × variáveis, próximos vencimentos e recebimentos, orçamentos, metas e situação do plano de poupança. Tudo calculado na leitura, respeitando o `monthStartDay` do usuário. | `GET .../reports/summary?month`                  |
+| UC-118 | Ver para onde o dinheiro foi          | Usuário | Gasto por categoria e por período, com drill-down da mãe para as filhas e top despesas.                                                                                                                                                                                                                                                  | `GET .../reports/by-category`                    |
+| UC-119 | Ver o patrimônio crescer              | Usuário | Evolução mês a mês do patrimônio consolidado.                                                                                                                                                                                                                                                                                            | `GET .../reports/net-worth`                      |
+| UC-120 | Separar o que é fixo do que é escolha | Usuário | Fixas × variáveis × eventuais e essenciais × não essenciais, a partir da classificação atual das categorias.                                                                                                                                                                                                                             | `GET .../reports/by-nature`                      |
+| UC-121 | Saber quanto consegui guardar         | Usuário | Taxa de poupança do período = (renda − despesas) ÷ renda, com a série mês a mês.                                                                                                                                                                                                                                                         | `GET .../reports/savings-rate`                   |
+| UC-122 | Levar para a planilha                 | Usuário | Export CSV de qualquer relatório com os filtros aplicados.                                                                                                                                                                                                                                                                               | `GET .../reports/export.csv`                     |
+| UC-141 | Saber quanto posso gastar             | Usuário | "Livre até o fim do mês": saldo de conta corrente e carteira menos saídas pendentes e previstas (inclusive atrasadas), dívida atual do cartão e o que falta guardar pelo plano. Entrada esperada não soma e volta à parte. Pode ser negativo. Sempre sobre hoje, mesmo com outro `month` pedido. Regra completa na §24.                  | `freeUntilMonthEnd` em `GET .../reports/summary` |
 
 ### 7.14 Notificações e tempo real
 
@@ -1034,6 +1036,7 @@ Em todos os casos, o que muda é o destino no proxy e o dono do consumer; `@fina
 - `computeForecast(balances, occurrences, installments, openInvoices, budgets, scenario)`: fluxo mês a mês (entradas, saídas, sobra, saldo final) nos cenários conservador / esperado / otimista. Orçamento de categoria variável entra como despesa prevista pelo valor ainda não consumido no mês.
 - `savingsPlan(forecast, plan, goals)`: valor a guardar por mês, cobertura pela sobra prevista, falta, e aporte mensal necessário por meta = (alvo − acumulado) ÷ meses até o prazo, distribuindo por prioridade quando a sobra não cobre tudo.
 - `computeInvoice(...)`: fórmulas da §8.4.
+- `computeFreeUntilMonthEnd(...)` e `cardDebt(...)`: quanto está livre até o fim do mês (§24).
 - `importHash(accountId, date, amountCents, normalize(description), externalId)`: `normalize` = trim, lowercase, colapsa espaços, remove acentos. Serve para **detectar** duplicata, não para impedi-la (§7.12).
 - `computeBalance`, `projectGoal(contribs, target, deadline)`.
 
@@ -1695,3 +1698,72 @@ O plano, a auditoria e as decisões desta etapa estão em
   HTTPS (`COOKIE_SECURE=auto`), a API confia em um salto de proxy para o IP do
   limite de tentativas, as portas do Compose ficam em `127.0.0.1` e a subida
   recusa o `JWT_SECRET` de exemplo em produção.
+
+---
+
+## 24. Livre até o fim do mês (UC-141)
+
+Responde "quanto posso gastar até o fim do mês". O valor e cada parcela dele
+vêm prontos em `freeUntilMonthEnd`, dentro de `GET .../reports/summary`. A
+interface ainda não mostra esse número.
+
+```
+livre = saldo efetivado de CHECKING e CASH
+      − saídas PENDING até o fim do mês
+      − previstos não confirmados até o fim do mês
+      − dívida atual do cartão
+      − o que falta guardar no mês
+```
+
+### O que entra em cada parcela
+
+| Campo                   | Regra                                                                                                                                                                                                                              |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `balanceCents`          | Só `CLEARED`. Poupança e investimento ficam fora.                                                                                                                                                                                  |
+| `pendingOutflowCents`   | Despesas e transferências pendentes que saem dessas contas, inclusive atrasadas.                                                                                                                                                   |
+| `plannedOutflowCents`   | Ocorrências pendentes na conta corrente, na carteira ou no cartão. O atraso não tem limite de idade.                                                                                                                               |
+| `cardDebtCents`         | Tudo até a fatura em que uma compra de hoje cairia, menos os pagamentos, mesmo vencendo no mês que vem. Das faturas seguintes entram só compras com data até hoje e compras avulsas até o fim do mês. Parcelas futuras ficam fora. |
+| `savingsRemainingCents` | O valor do plano menos o que saiu no mês para poupança, investimento ou meta. O que voltou da poupança volta a faltar.                                                                                                             |
+
+Fora da soma, para a tela poder explicar o número:
+
+- `overdueOutflowCents`: quanto das saídas pendentes e previstas já venceu.
+- `expectedIncomeCents`: entradas pendentes e previstas até o fim do mês.
+- `unestimatedOutflowCount` e `unestimatedIncomeCount`: previstos variáveis sem
+  histórico nem valor padrão. Eles ficam fora da conta, porque valer zero seria
+  afirmar um valor que ninguém estimou.
+
+### Por que nada conta duas vezes
+
+| Situação                          | Onde conta                                                                                           |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Previsto confirmado               | No lançamento que ele gerou. A ocorrência vira `REALIZED` e sai dos previstos.                       |
+| Previsto no cartão                | Nos previstos até ser confirmado; depois, na fatura.                                                 |
+| Compra pendente no cartão         | Só na fatura, que não filtra status (§8.4).                                                          |
+| Pagamento de fatura               | Efetivado, saiu do saldo e abateu a dívida. Agendado, é ignorado, porque a dívida já foi descontada. |
+| Transferência comum para o cartão | É pagamento, mesmo sem `paysInvoiceId`.                                                              |
+| Corrente ↔ carteira               | Não conta.                                                                                           |
+| Aporte previsto em meta           | Nos previstos, e abate o que falta guardar. É o mesmo dinheiro.                                      |
+
+### Decisões
+
+- **O mês é o financeiro que contém hoje** (`monthStartDay`), e não o `month`
+  pedido ao painel. A pergunta é sobre agora.
+- **"Já guardado" é dinheiro que saiu da conta.** O plano não registra isso. Um
+  aporte anotado na meta sem lançamento não conta: o valor continua na conta e
+  apareceria como livre.
+- **Plano em porcentagem incide sobre o que já entrou.** Com a renda prevista,
+  cadastrar um salário futuro diminuiria o que está livre hoje.
+- **`includeInTotal` desmarcado fica fora dos dois lados:** nem o saldo nem as
+  contas a pagar daquela conta entram.
+- **Previsto em faixa usa o valor esperado**, o mesmo da grade, e a certeza não
+  filtra: despesa incerta também desconta.
+
+### Limitações conhecidas
+
+- **Conta paga com lançamento solto, sem confirmar o previsto, conta duas
+  vezes.** O previsto segue pendente e o sistema não sabe que são a mesma coisa.
+  É a limitação da §22 e da previsão. Aqui pesa mais, porque o atraso não
+  expira. A saída está em `SUGESTOES.md` §9 (conciliação).
+- **Saldo inicial negativo de um cartão não entra na dívida**, como na tela de
+  Cartões: ele não pertence a fatura nenhuma.

@@ -255,7 +255,8 @@ Cálculo na leitura, como o resto das Sugestões; nada de tabela nova.
   aluguel lançado à mão, sem "confirmar" no Planejamento, não realiza o
   previsto e a previsão conta os dois. O formulário deveria oferecer o vínculo
   quando conta, categoria, valor e data batem. É parente do item 1 — vale fazer
-  junto ou logo depois.
+  junto ou logo depois. Pesa também no "Livre até o fim do mês" (UC-141): o
+  previsto não confirmado segue descontando, sem prazo para expirar.
 - **Estimativa variável com fallback** na mediana da categoria quando o
   previsto ainda não tem realização (do `PLANO-UX.md`).
 - **Atalho ⌘K / Ctrl+K** no computador: busca de lançamento, ir para tela e
