@@ -89,7 +89,28 @@ async function scenario() {
   const despesa = tree.expense.find((c) => !c.isSystem)!.id;
   const receita = tree.income.find((c) => !c.isSystem)!.id;
 
-  const livre = (reference = HOJE) => freeUntilMonthEnd(prisma, workspaceId, userId, reference);
+  /**
+   * Toda leitura confere que o detalhe explica a parcela. Aqui, e não num teste
+   * à parte, porque a lista poderia divergir em qualquer um dos casos abaixo.
+   */
+  const livre = async (reference = HOJE) => {
+    const result = await freeUntilMonthEnd(prisma, workspaceId, userId, reference);
+    const { components, details } = result;
+    const soma = (entries: Array<{ amountCents: number | null }>) =>
+      entries.reduce((total, entry) => total + (entry.amountCents ?? 0), 0);
+
+    expect(details.accounts.reduce((t, a) => t + a.balanceCents, 0)).toBe(components.balanceCents);
+    expect(details.cards.reduce((t, c) => t + c.debtCents, 0)).toBe(components.cardDebtCents);
+    expect(soma(details.outflows)).toBe(
+      components.pendingOutflowCents + components.plannedOutflowCents,
+    );
+    expect(soma(details.incomes)).toBe(result.expectedIncomeCents);
+    expect(soma(details.outflows.filter((e) => e.overdue))).toBe(result.overdueOutflowCents);
+    expect(details.outflows.filter((e) => e.amountCents === null)).toHaveLength(
+      result.unestimatedOutflowCount,
+    );
+    return result;
+  };
 
   const lancar = (
     type: 'INCOME' | 'EXPENSE',

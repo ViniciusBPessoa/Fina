@@ -1741,6 +1741,11 @@ Fora da soma, para a tela poder explicar o número:
 - `unestimatedOutflowCount` e `unestimatedIncomeCount`: previstos variáveis sem
   histórico nem valor padrão. Eles ficam fora da conta, porque valer zero seria
   afirmar um valor que ninguém estimou.
+- `details`: de que é feita cada parcela. As contas com o saldo de cada uma, as
+  saídas e as entradas com nome, data e valor, a dívida por cartão e o que o
+  plano pede no mês. A soma de cada lista é a parcela correspondente, e os testes
+  conferem isso em toda leitura. Previsto sem estimativa aparece com `amountCents`
+  nulo, e nunca zero.
 
 ### Por que nada conta duas vezes
 

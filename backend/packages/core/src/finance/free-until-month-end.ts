@@ -20,7 +20,7 @@
  * março passado" não é uma pergunta.
  */
 
-import type { FreeUntilMonthEnd } from '@fina/contracts';
+import type { FreeEntry, FreeUntilMonthEnd } from '@fina/contracts';
 import {
   cardDebt,
   computeFreeUntilMonthEnd,
@@ -31,7 +31,7 @@ import {
   type PlannedEntry,
 } from '@fina/domain';
 import type { PrismaClient } from '@fina/db';
-import { financialMonthRange, today, type ISODate } from '@fina/utils';
+import { financialMonthRange, isAfter, isBefore, today, type ISODate } from '@fina/utils';
 import { readSettings } from '../auth/profile';
 import { listAccounts } from './accounts';
 import { fromDbDate, toDbDate } from './db-dates';
@@ -42,6 +42,14 @@ import { expandSinceFirst } from './planned-occurrences';
 interface Period {
   from: ISODate;
   to: ISODate;
+}
+
+/** O que a conta soma, mais o que a tela precisa para dizer de onde veio. */
+interface Origin {
+  name: string;
+  plannedItemId: string | null;
+  plannedDate: ISODate | null;
+  transactionId: string | null;
 }
 
 /** O mês financeiro que contém `reference` — não o mês do calendário. */
@@ -63,7 +71,7 @@ async function plannedEntries(
   period: Period,
   spendableIds: ReadonlySet<string>,
   cardIds: ReadonlySet<string>,
-): Promise<PlannedEntry[]> {
+): Promise<Array<PlannedEntry & Origin>> {
   const { items, byItem } = await expandSinceFirst(prisma, workspaceId, period.from, period.to);
 
   return items.flatMap((item) => {
@@ -81,6 +89,10 @@ async function plannedEntries(
         amountCents: occurrence.amountCents,
         estimated: occurrence.estimated,
         savesForGoal: item.goalId !== null,
+        name: item.name,
+        plannedItemId: item.id,
+        plannedDate: occurrence.occurrenceDate,
+        transactionId: null,
       }));
   });
 }
@@ -97,7 +109,7 @@ async function pendingEntries(
   period: Period,
   spendable: ReadonlyMap<string, ISODate>,
   cardIds: ReadonlySet<string>,
-): Promise<PendingEntry[]> {
+): Promise<Array<PendingEntry & Origin>> {
   const rows = await prisma.transaction.findMany({
     where: {
       workspaceId,
@@ -106,10 +118,18 @@ async function pendingEntries(
       accountId: { in: [...spendable.keys()] },
       date: { lte: toDbDate(period.to) },
     },
-    select: { type: true, date: true, amountCents: true, accountId: true, toAccountId: true },
+    select: {
+      id: true,
+      description: true,
+      type: true,
+      date: true,
+      amountCents: true,
+      accountId: true,
+      toAccountId: true,
+    },
   });
 
-  const entries: PendingEntry[] = [];
+  const entries: Array<PendingEntry & Origin> = [];
   for (const row of rows) {
     const date = fromDbDate(row.date);
     // O corte do §8.6: anterior ao saldo inicial, o saldo já o contém.
@@ -124,6 +144,10 @@ async function pendingEntries(
       date,
       direction: row.type === 'INCOME' ? 'IN' : 'OUT',
       amountCents: row.amountCents,
+      name: row.description,
+      plannedItemId: null,
+      plannedDate: null,
+      transactionId: row.id,
     });
   }
   return entries;
@@ -289,6 +313,32 @@ async function monthSavings(
   };
 }
 
+/**
+ * As linhas de uma direção, por data. O recorte e o "sem estimativa" são os
+ * mesmos do `domain`: a lista precisa somar exatamente a parcela que explica.
+ */
+function entriesOf(
+  direction: 'IN' | 'OUT',
+  pending: ReadonlyArray<PendingEntry & Origin>,
+  planned: ReadonlyArray<PlannedEntry & Origin>,
+  period: Period,
+  reference: ISODate,
+): FreeEntry[] {
+  return [...pending.map((entry) => ({ ...entry, estimated: false })), ...planned]
+    .filter((entry) => entry.direction === direction && !isAfter(entry.date, period.to))
+    .sort((a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name))
+    .map((entry) => ({
+      name: entry.name,
+      date: entry.date,
+      amountCents: entry.estimated && entry.amountCents === 0 ? null : entry.amountCents,
+      estimated: entry.estimated,
+      overdue: isBefore(entry.date, reference),
+      plannedItemId: entry.plannedItemId,
+      plannedDate: entry.plannedDate,
+      transactionId: entry.transactionId,
+    }));
+}
+
 /** UC-141. `reference` só muda nos testes. */
 export async function freeUntilMonthEnd(
   prisma: PrismaClient,
@@ -334,5 +384,20 @@ export async function freeUntilMonthEnd(
       cardDebtCents: debts.reduce((total, debt) => total + debt, 0),
       savings,
     }),
+    details: {
+      accounts: spendable.map((account) => ({
+        accountId: account.id,
+        name: account.name,
+        balanceCents: account.balanceCents,
+      })),
+      outflows: entriesOf('OUT', pending, planned, period, reference),
+      incomes: entriesOf('IN', pending, planned, period, reference),
+      cards: cards.map((card, index) => ({
+        accountId: card.id,
+        name: card.name,
+        debtCents: debts[index] ?? 0,
+      })),
+      savingsTargetCents: savings.targetCents,
+    },
   };
 }

@@ -58,6 +58,23 @@ export const upcomingItemSchema = z.object({
 });
 export type UpcomingItem = z.infer<typeof upcomingItemSchema>;
 
+/** Uma linha da conta do livre: um pendente ou um previsto não confirmado. */
+export const freeEntrySchema = z.object({
+  name: z.string(),
+  date: isoDateSchema,
+  /** `null` é previsto sem estimativa: fica fora da conta, e não vale zero. */
+  amountCents: centsSchema.nullable(),
+  estimated: z.boolean(),
+  overdue: z.boolean(),
+  /** Preenchidos quando é previsto. */
+  plannedItemId: uuidSchema.nullable(),
+  /** A data ORIGINAL da ocorrência, que é a identidade dela. */
+  plannedDate: isoDateSchema.nullable(),
+  /** Preenchido quando é lançamento pendente. */
+  transactionId: uuidSchema.nullable(),
+});
+export type FreeEntry = z.infer<typeof freeEntrySchema>;
+
 /**
  * "Livre até o fim do mês" (UC-141): quanto dá para gastar sem fazer conta.
  *
@@ -81,6 +98,21 @@ export const freeUntilMonthEndSchema = z.object({
     cardDebtCents: centsSchema,
     /** O que o plano de poupança ainda pede neste mês. */
     savingsRemainingCents: centsSchema,
+  }),
+  /**
+   * De que é feita cada parcela, para a tela abrir a conta. A soma de cada
+   * lista é a parcela correspondente de `components`.
+   */
+  details: z.object({
+    accounts: z.array(
+      z.object({ accountId: uuidSchema, name: z.string(), balanceCents: centsSchema }),
+    ),
+    /** Pendentes e previstos juntos, por data. */
+    outflows: z.array(freeEntrySchema),
+    incomes: z.array(freeEntrySchema),
+    cards: z.array(z.object({ accountId: uuidSchema, name: z.string(), debtCents: centsSchema })),
+    /** Quanto o plano pede no mês. O que falta está em `components`. */
+    savingsTargetCents: centsSchema,
   }),
   /** Quanto das saídas pendentes e previstas já venceu. Já está somado nelas. */
   overdueOutflowCents: centsSchema,
