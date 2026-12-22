@@ -20,6 +20,7 @@ import type {
   Transaction,
 } from '@fina/contracts';
 import {
+  estimateVariable,
   expandOccurrences,
   occurrenceAmount,
   plannedDates,
@@ -42,7 +43,7 @@ import { assertInvoiceUnlocked, resolveInvoiceFor } from './invoice-resolution';
 import { emitTransactionEvent } from './transaction-events';
 import { readTransactionInTx } from './transactions';
 
-/** Quantos meses de histórico a média de item `VARIABLE` considera (UC-075). */
+/** Quantos meses de histórico a estimativa de item `VARIABLE` considera (UC-075). */
 const ESTIMATE_LOOKBACK_MONTHS = 24;
 
 /**
@@ -142,7 +143,10 @@ function groupOverrides(
 }
 
 /**
- * A média das últimas N realizações de cada item `VARIABLE` (UC-075).
+ * A estimativa de cada item `VARIABLE` pelas últimas N realizações (UC-075).
+ *
+ * Média ou mediana é escolha do item, e quem sabe a diferença é o `domain`
+ * (`estimateVariable`). Aqui só se lê o histórico.
  *
  * Uma consulta para todos os itens, cortada por data: `take` do Prisma é global,
  * não por grupo, então o corte de N acontece em memória — com o limite de
@@ -181,14 +185,8 @@ async function estimatesFor(
 
   const estimates = new Map<string, number>();
   for (const item of variable) {
-    const history = byItem.get(item.id) ?? [];
-    const n = item.estimateFromLastN ?? 0;
-    const sample = history.slice(0, n);
-    if (sample.length === 0) continue;
-    estimates.set(
-      item.id,
-      Math.round(sample.reduce((total, value) => total + value, 0) / sample.length),
-    );
+    const history = byItem.get(item.id);
+    if (history) estimates.set(item.id, estimateVariable(toSpec(item), history));
   }
   return estimates;
 }

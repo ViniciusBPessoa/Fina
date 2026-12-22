@@ -631,6 +631,38 @@ describe('UC-075 — item que varia', () => {
     expect(occurrences[0]).toMatchObject({ amountCents: 24_000, estimated: true });
   });
 
+  /**
+   * O caso que separa os dois modos: três meses iguais e um fora do normal. Com
+   * valores simétricos a média e a mediana coincidem, e o teste não veria se a
+   * escolha da pessoa fosse ignorada.
+   */
+  it.each([
+    ['MEDIAN', 80_000],
+    ['MEAN', 135_000],
+  ] as const)('respeita o modo escolhido: %s', async (estimateMode, esperado) => {
+    const s = await scenario();
+    const item = await despesaMensal(s, {
+      amountMode: 'VARIABLE',
+      amountCents: 20_000,
+      estimateFromLastN: 4,
+      estimateMode,
+    });
+    for (const [date, amountCents] of [
+      ['2026-01-10', 80_000],
+      ['2026-02-10', 300_000],
+      ['2026-03-10', 80_000],
+      ['2026-04-10', 80_000],
+    ] as const) {
+      await confirmOccurrence(s.ctx, { plannedItemId: item.id, date, amountCents });
+    }
+
+    const { occurrences } = await listOccurrences(prisma, s.workspaceId, {
+      from: '2026-05-01',
+      to: '2026-05-31',
+    });
+    expect(occurrences[0]).toMatchObject({ amountCents: esperado, estimated: true });
+  });
+
   it('valor digitado no mês vence a estimativa', async () => {
     const s = await scenario();
     const item = await despesaMensal(s, {
