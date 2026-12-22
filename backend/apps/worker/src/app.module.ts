@@ -5,6 +5,7 @@ import { NatsService } from './common/nats.service';
 import { PingConsumer } from './consumers/ping.consumer';
 import { JobRunRecorder } from './jobs/job-run.recorder';
 import { OutboxFallbackJob } from './jobs/outbox-fallback.job';
+import { CatchUpJob } from './jobs/catch-up.job';
 import { CleanupJob } from './jobs/cleanup.job';
 import { PlannedAutoConfirmJob } from './jobs/planned-auto-confirm.job';
 import { PlannedRemindersJob } from './jobs/planned-reminders.job';
@@ -36,6 +37,7 @@ import { HealthController } from './health/health.controller';
     PlannedRemindersJob,
     ForecastAlertsJob,
     InvoicesJob,
+    CatchUpJob,
     MailerService,
     NotificationsConsumer,
     BudgetAlertsConsumer,

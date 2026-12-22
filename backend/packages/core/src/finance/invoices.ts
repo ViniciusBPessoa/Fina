@@ -382,7 +382,10 @@ export async function closeInvoices(ctx: Ctx, reference = today()): Promise<Clos
       // avisar seria pior que não fechar.
       const chain = await chainForAccount(tx, invoice.workspaceId, invoice.accountId);
       const computed = chain.find((c) => c.id === invoice.id);
-      if (computed) {
+      // Fechada com atraso, já vencida e já paga: não há o que avisar. É o caso
+      // do computador que ficou meses desligado e fecha várias de uma vez.
+      const settled = computed?.situation === 'PAID' && computed.dueDate < reference;
+      if (computed && !settled) {
         await outbox(
           tx,
           InvoiceClosed,

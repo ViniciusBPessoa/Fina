@@ -390,6 +390,30 @@ describe('UC-064 — estorno', () => {
   });
 });
 
+describe('UC-067 — fechar com atraso', () => {
+  it('fecha todas, e só avisa das que ainda têm o que resolver', async () => {
+    const s = await scenario();
+    await comprar(s, '2026-10-05', 200_000);
+    await comprar(s, '2026-11-05', 100_000);
+    await payInvoice(s.ctx, (await invoiceOf(s, '2026-10')).id, {
+      amountCents: 200_000,
+      date: '2026-10-17',
+      status: 'CLEARED',
+    });
+
+    // O computador ficou desligado: as duas fecham juntas, muito depois.
+    const { closed } = await closeInvoices({ prisma, actorId: s.userId }, '2026-12-20');
+    expect(closed).toBe(2);
+    expect((await invoiceOf(s, '2026-10')).situation).toBe('PAID');
+
+    const avisos = await prisma.outbox.findMany({
+      where: { subject: { contains: 'invoice.closed' } },
+    });
+    expect(avisos).toHaveLength(1);
+    expect(JSON.stringify(avisos[0]!.payload)).toContain('2026-11');
+  });
+});
+
 // ---------------------------------------------------------- UC-068 e UC-069
 
 describe('UC-069 — pagamento parcial carrega saldo', () => {
