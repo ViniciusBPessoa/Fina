@@ -10,12 +10,7 @@
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { useMe } from '@/features/auth/api';
-import { LAST_WORKSPACE_COOKIE } from '@/providers/workspace-provider';
-
-function lastWorkspaceId(): string | null {
-  const match = document.cookie.match(new RegExp(`${LAST_WORKSPACE_COOKIE}=([^;]+)`));
-  return match?.[1] ?? null;
-}
+import { lastWorkspaceId } from '@/providers/workspace-provider';
 
 export default function HomePage() {
   const router = useRouter();
@@ -34,10 +29,10 @@ export default function HomePage() {
     const target = memberships.find((m) => m.workspaceId === last) ?? memberships[0];
     const base = `/w/${target.workspaceId}`;
     // O atalho "Novo lançamento" do app instalado abre `/?novo=1`, porque o
-    // manifesto não sabe qual é o espaço. O formulário mora no Extrato.
-    const { search } = window.location;
-    router.replace(new URLSearchParams(search).has('novo') ? `${base}/transacoes${search}` : base);
+    // manifesto não sabe qual é o espaço.
+    const novo = new URLSearchParams(window.location.search).has('novo');
+    router.replace(novo ? `${base}/lancar` : base);
   }, [me.data, router]);
 
-  return <div className="text-muted-foreground text-sm">Abrindo seu espaço…</div>;
+  return <div className="text-muted-foreground">Abrindo seu espaço…</div>;
 }
