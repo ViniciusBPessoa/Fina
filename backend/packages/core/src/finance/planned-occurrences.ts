@@ -494,6 +494,87 @@ export interface ConfirmOptions {
   automatic?: boolean;
 }
 
+/** A observação do aporte que nasce de um previsto. O desfazer a reconhece (UC-142). */
+export const PLANNED_CONTRIBUTION_PREFIX = 'Previsto: ';
+
+export interface OpenOccurrence {
+  item: ItemRow;
+  override: PlannedOverrideSpec | null;
+  plannedAmountCents: number;
+}
+
+/**
+ * A ocorrência que ainda pode acontecer, ou o motivo de não poder.
+ *
+ * Confirmar (UC-082) e vincular (UC-142) dizem a mesma coisa sobre a ocorrência
+ * e por isso recusam pelos mesmos motivos. Que ela já tenha acontecido NÃO é
+ * visto aqui: quem garante é a unique parcial, na escrita.
+ */
+export async function loadOpenOccurrence(
+  tx: PrismaTx,
+  workspaceId: string,
+  plannedItemId: string,
+  date: ISODate,
+): Promise<OpenOccurrence> {
+  const item = (await tx.plannedItem.findFirst({
+    where: { id: plannedItemId, workspaceId, deletedAt: null },
+    select: itemSelect,
+  })) as ItemRow | null;
+  if (!item) throw new NotFoundError('Previsto');
+
+  if (!item.active) {
+    throw new ConflictError(
+      `"${item.name}" está pausado. Retome o previsto antes de confirmar.`,
+      'PLANNED_ITEM_PAUSED',
+    );
+  }
+
+  const spec = toSpec(item);
+
+  const overrideRow = await tx.plannedOverride.findUnique({
+    where: {
+      plannedItemId_occurrenceDate: { plannedItemId: item.id, occurrenceDate: toDbDate(date) },
+    },
+  });
+
+  const override: PlannedOverrideSpec | null = overrideRow
+    ? {
+        occurrenceDate: fromDbDate(overrideRow.occurrenceDate),
+        status: overrideRow.status,
+        amountCents: overrideRow.amountCents,
+        newDate: overrideRow.newDate ? fromDbDate(overrideRow.newDate) : null,
+      }
+    : null;
+
+  if (override?.status === 'SKIPPED') {
+    throw new ConflictError(
+      'Esta ocorrência está marcada como "não vai acontecer". Desfaça a marcação antes de confirmar.',
+      'OCCURRENCE_SKIPPED',
+    );
+  }
+
+  // A data precisa ser uma ocorrência DE VERDADE deste item, senão a unique
+  // parcial passaria a proteger uma chave que o planejamento nunca gerou.
+  // `plannedDates` é consultada, e não `expandOccurrences`: aqui interessa a
+  // grade original, que é justamente onde a identidade vive.
+  if (plannedDates(spec, date, date).length === 0) {
+    throw new NotFoundError('Ocorrência');
+  }
+
+  const estimates = await estimatesFor(tx, workspaceId, [item], date);
+  const plannedAmountCents = occurrenceAmount(spec, override, estimates.get(item.id) ?? null);
+
+  return { item, override, plannedAmountCents };
+}
+
+/** O 409 de quem chegou depois, com a mesma frase nos dois caminhos. */
+export function alreadyConfirmed(date: ISODate): ConflictError {
+  return new ConflictError(
+    `A ocorrência de ${date} já foi confirmada.`,
+    'OCCURRENCE_ALREADY_CONFIRMED',
+  );
+}
+
 /**
  * UC-082 — a ocorrência vira transação com o valor REAL.
  *
@@ -511,56 +592,12 @@ export async function confirmOccurrence(
   return withTransaction(ctx, async (txCtx) => {
     const { tx } = txCtx;
 
-    const item = (await tx.plannedItem.findFirst({
-      where: { id: input.plannedItemId, workspaceId, deletedAt: null },
-      select: itemSelect,
-    })) as ItemRow | null;
-    if (!item) throw new NotFoundError('Previsto');
-
-    if (!item.active) {
-      throw new ConflictError(
-        `"${item.name}" está pausado. Retome o previsto antes de confirmar.`,
-        'PLANNED_ITEM_PAUSED',
-      );
-    }
-
-    const spec = toSpec(item);
-
-    const overrideRow = await tx.plannedOverride.findUnique({
-      where: {
-        plannedItemId_occurrenceDate: {
-          plannedItemId: item.id,
-          occurrenceDate: toDbDate(input.date),
-        },
-      },
-    });
-
-    const override: PlannedOverrideSpec | null = overrideRow
-      ? {
-          occurrenceDate: fromDbDate(overrideRow.occurrenceDate),
-          status: overrideRow.status,
-          amountCents: overrideRow.amountCents,
-          newDate: overrideRow.newDate ? fromDbDate(overrideRow.newDate) : null,
-        }
-      : null;
-
-    if (override?.status === 'SKIPPED') {
-      throw new ConflictError(
-        'Esta ocorrência está marcada como "não vai acontecer". Desfaça a marcação antes de confirmar.',
-        'OCCURRENCE_SKIPPED',
-      );
-    }
-
-    // A data precisa ser uma ocorrência DE VERDADE deste item, senão a unique
-    // parcial passaria a proteger uma chave que o planejamento nunca gerou.
-    // `plannedDates` é consultada, e não `expandOccurrences`: aqui interessa a
-    // grade original, que é justamente onde a identidade vive.
-    if (plannedDates(spec, input.date, input.date).length === 0) {
-      throw new NotFoundError('Ocorrência');
-    }
-
-    const estimates = await estimatesFor(tx, workspaceId, [item], input.date);
-    const plannedAmountCents = occurrenceAmount(spec, override, estimates.get(item.id) ?? null);
+    const { item, override, plannedAmountCents } = await loadOpenOccurrence(
+      tx,
+      workspaceId,
+      input.plannedItemId,
+      input.date,
+    );
 
     // Onde o dinheiro andou: o que o usuário informou, a data nova do adiamento
     // ou a própria data da ocorrência — nesta ordem.
@@ -604,10 +641,7 @@ export async function confirmOccurrence(
       });
     } catch (error) {
       if (isUniqueViolation(error)) {
-        throw new ConflictError(
-          `A ocorrência de ${input.date} já foi confirmada.`,
-          'OCCURRENCE_ALREADY_CONFIRMED',
-        );
+        throw alreadyConfirmed(input.date);
       }
       throw error;
     }
@@ -622,7 +656,7 @@ export async function confirmOccurrence(
         {
           amountCents: input.amountCents,
           date: paidDate,
-          note: `Previsto: ${item.name}`,
+          note: `${PLANNED_CONTRIBUTION_PREFIX}${item.name}`,
           transactionId: id,
         },
         { automatic: options.automatic ?? false },

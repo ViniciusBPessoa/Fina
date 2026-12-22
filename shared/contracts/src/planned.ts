@@ -275,6 +275,20 @@ export const confirmOccurrenceSchema = z.object({
 });
 export type ConfirmOccurrenceInput = z.infer<typeof confirmOccurrenceSchema>;
 
+/**
+ * UC-142. Para quem pagou, lançou à mão e esqueceu de confirmar o previsto.
+ *
+ * `date` é a data ORIGINAL da ocorrência, como na confirmação. O valor e a data
+ * do lançamento não vêm no corpo porque não mudam: o que se afirma é só "este
+ * lançamento é aquela ocorrência".
+ */
+export const linkOccurrenceSchema = z.object({
+  plannedItemId: uuidSchema,
+  date: isoDateSchema,
+  transactionId: uuidSchema,
+});
+export type LinkOccurrenceInput = z.infer<typeof linkOccurrenceSchema>;
+
 // -------------------------------------------------------------- overrides
 
 /**

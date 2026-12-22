@@ -1,25 +1,34 @@
 /**
- * UC-081, UC-082 e UC-088 (§10).
+ * UC-081, UC-082, UC-088 e UC-142 (§10).
  *
  * As ocorrências não têm rota de CRUD porque não existem como registro: são
- * calculadas na leitura a partir do item e das exceções. A única escrita aqui é
- * a confirmação, que produz uma transação.
+ * calculadas na leitura a partir do item e das exceções. As escritas aqui são a
+ * confirmação, que produz uma transação, e o vínculo, que aponta uma existente.
  */
 
-import { Body, Controller, Get, HttpCode, Post, Query, Param } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Post, Query, Param } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
   confirmOccurrenceSchema,
+  linkOccurrenceSchema,
   occurrencesQuerySchema,
   plannedVsActualQuerySchema,
   type ConfirmOccurrenceInput,
+  type LinkOccurrenceInput,
   type OccurrencesQuery,
   type OccurrencesResponse,
   type PlannedVsActual,
   type PlannedVsActualQuery,
   type Transaction,
 } from '@fina/contracts';
-import { confirmOccurrence, listOccurrences, plannedVsActual, type Ctx } from '@fina/core';
+import {
+  confirmOccurrence,
+  linkOccurrence,
+  listOccurrences,
+  plannedVsActual,
+  unlinkOccurrence,
+  type Ctx,
+} from '@fina/core';
 import { RequireRole } from '../../common/auth.guard';
 import { UseCaseCtx } from '../../common/current-user.decorator';
 import { PrismaService } from '../../common/prisma.service';
@@ -52,6 +61,32 @@ export class PlannedOccurrencesController {
     @UseCaseCtx() ctx: Omit<Ctx, 'prisma'>,
   ): Promise<Transaction> {
     return confirmOccurrence({ ...ctx, prisma: this.prisma.client }, body);
+  }
+
+  /**
+   * UC-142 — "já lancei". 200, e não 201: nada é criado, o lançamento que já
+   * existe passa a ser aquela ocorrência.
+   */
+  @Post('planned-occurrences/link')
+  @RequireRole('EDITOR')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Vincula um lançamento existente a uma ocorrência prevista' })
+  async link(
+    @Body(zodBody(linkOccurrenceSchema)) body: LinkOccurrenceInput,
+    @UseCaseCtx() ctx: Omit<Ctx, 'prisma'>,
+  ): Promise<Transaction> {
+    return linkOccurrence({ ...ctx, prisma: this.prisma.client }, body);
+  }
+
+  /** UC-142 — desfaz o vínculo. O lançamento fica; a ocorrência volta a pendente. */
+  @Delete('planned-occurrences/link/:transactionId')
+  @RequireRole('EDITOR')
+  @ApiOperation({ summary: 'Desfaz o vínculo entre o lançamento e a ocorrência' })
+  async unlink(
+    @Param('transactionId') transactionId: string,
+    @UseCaseCtx() ctx: Omit<Ctx, 'prisma'>,
+  ): Promise<Transaction> {
+    return unlinkOccurrence({ ...ctx, prisma: this.prisma.client }, transactionId);
   }
 
   /** UC-088 — respeita o `monthStartDay` de quem pergunta (UC-011). */
