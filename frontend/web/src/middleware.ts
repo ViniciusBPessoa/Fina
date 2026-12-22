@@ -13,7 +13,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 const PROTECTED_PREFIXES = ['/w/', '/configuracoes', '/workspaces'];
 
 export function middleware(request: NextRequest) {
-  const { pathname } = request.nextUrl;
+  const { pathname, search } = request.nextUrl;
 
   // A raiz também é protegida: é ela que redireciona para o último espaço
   const needsAuth =
@@ -24,7 +24,9 @@ export function middleware(request: NextRequest) {
   if (hasSession) return NextResponse.next();
 
   const login = new URL('/login', request.url);
-  login.searchParams.set('next', pathname);
+  // Com os parâmetros: sem eles, o atalho `/?novo=1` de quem precisou entrar de
+  // novo terminava no Início, e um link com filtro perdia o filtro.
+  login.searchParams.set('next', pathname + search);
   return NextResponse.redirect(login);
 }
 

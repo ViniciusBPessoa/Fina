@@ -32,7 +32,11 @@ export default function HomePage() {
 
     const last = lastWorkspaceId();
     const target = memberships.find((m) => m.workspaceId === last) ?? memberships[0];
-    router.replace(`/w/${target.workspaceId}`);
+    const base = `/w/${target.workspaceId}`;
+    // O atalho "Novo lançamento" do app instalado abre `/?novo=1`, porque o
+    // manifesto não sabe qual é o espaço. O formulário mora no Extrato.
+    const { search } = window.location;
+    router.replace(new URLSearchParams(search).has('novo') ? `${base}/transacoes${search}` : base);
   }, [me.data, router]);
 
   return <div className="text-muted-foreground text-sm">Abrindo seu espaço…</div>;
