@@ -17,6 +17,7 @@ import { CONFIGURABLE_NOTIFICATION_TYPES, type ResolvedPreference } from '@fina/
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
+import { LoadError, failedToLoad } from '@/components/ui/load-error';
 import { usePreferences, useSavePreferences } from './api';
 
 export function NotificationPreferencesCard() {
@@ -36,7 +37,11 @@ export function NotificationPreferencesCard() {
     return (
       <Card>
         <CardTitle>Avisos</CardTitle>
-        <CardDescription className="mt-1">Carregando…</CardDescription>
+        {failedToLoad(preferences) ? (
+          <LoadError queries={[preferences]} what="os avisos" className="mt-4" />
+        ) : (
+          <CardDescription className="mt-1">Carregando…</CardDescription>
+        )}
       </Card>
     );
   }

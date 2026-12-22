@@ -35,6 +35,7 @@ import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { ConfirmDialog, Dialog } from '@/components/ui/dialog';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Input } from '@/components/ui/input';
+import { LoadError } from '@/components/ui/load-error';
 import { MoneyInput } from '@/components/ui/money-input';
 import { formatCents, formatDate, formatDayMonth, formatMonthLong, plural } from '@/lib/format';
 import { cn } from '@/lib/utils';
@@ -80,6 +81,8 @@ export default function InvoicesPage() {
           )}
         </div>
       </header>
+
+      <LoadError queries={[card, invoices, detail]} what="as faturas" />
 
       {invoices.data && invoices.data.invoices.length === 0 && (
         <EmptyState

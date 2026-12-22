@@ -32,6 +32,7 @@ import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
+import { LoadError } from '@/components/ui/load-error';
 import { formatDateTime, plural } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
@@ -70,7 +71,7 @@ function SystemCard() {
   const health = useSystemHealth();
   const data = health.data;
 
-  if (!data) return null;
+  if (!data) return <LoadError queries={[health]} what="a saúde do sistema" />;
 
   const problems = [
     !data.natsConnected && 'o NATS não respondeu',
@@ -178,7 +179,9 @@ function RegistrationCard() {
         criar a conta.
       </CardDescription>
 
-      <div className="mt-4 flex items-center gap-3">
+      <LoadError queries={[settings]} what="esta configuração" className="mt-4" />
+
+      <div className={cn('mt-4 flex items-center gap-3', !settings.data && 'hidden')}>
         <Button
           variant={open ? 'primary' : 'outline'}
           onClick={() => change.mutate(true)}
@@ -231,6 +234,10 @@ function UsersCard({ currentUserId }: { currentUserId: string }) {
           </Alert>
         </div>
       )}
+
+      <div className="px-6 pb-3 empty:hidden">
+        <LoadError queries={[users]} what="os usuários" />
+      </div>
 
       <div className="overflow-x-auto">
         <table className="w-full min-w-[44rem] text-sm">
@@ -328,6 +335,8 @@ function DlqCard() {
           {result}
         </Alert>
       )}
+
+      <LoadError queries={[dlq]} what="os eventos" className="mt-4" />
 
       {dlq.data && dlq.data.messages.length === 0 ? (
         <p className="text-muted-foreground mt-4 text-sm">Nada falhou. É o esperado.</p>

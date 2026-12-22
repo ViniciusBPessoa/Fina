@@ -22,6 +22,7 @@ import {
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
+import { LoadError } from '@/components/ui/load-error';
 import { PageHeader } from '@/components/ui/page-header';
 import { AppearanceCard } from '@/features/settings/appearance-card';
 import { NotificationPreferencesCard } from '@/features/notifications/preferences-card';
@@ -207,6 +208,8 @@ function SessionsCard({ onError }: { onError: (e: unknown) => void }) {
           Não reconhece algum? Encerre a sessão e troque sua senha.
         </CardDescription>
       </div>
+
+      <LoadError queries={[sessions]} what="os dispositivos" />
 
       <ul className="divide-border divide-y">
         {visiveis.map((session) => (

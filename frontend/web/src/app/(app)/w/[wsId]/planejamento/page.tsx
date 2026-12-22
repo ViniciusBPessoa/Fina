@@ -47,6 +47,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { ConfirmDialog } from '@/components/ui/dialog';
 import { EmptyState } from '@/components/ui/empty-state';
+import { LoadError, failedToLoad } from '@/components/ui/load-error';
 import { PageHeader } from '@/components/ui/page-header';
 import { useAccounts } from '@/features/accounts/api';
 import { useCategoryTree } from '@/features/categories/api';
@@ -198,6 +199,11 @@ export default function PlanningPage() {
         </div>
       </nav>
 
+      <LoadError
+        queries={view === 'comparar' ? [items, comparison] : [items, occurrences]}
+        what="o planejamento"
+      />
+
       {items.isPending && <p className="text-muted-foreground text-sm">Carregando previstos…</p>}
 
       {items.data && all.length === 0 && (
@@ -255,15 +261,19 @@ export default function PlanningPage() {
             </div>
           )}
 
-          <PlannedGrid
-            wsId={ws.workspaceId}
-            items={active}
-            occurrences={occurrences.data?.occurrences ?? []}
-            months={months}
-            canEdit={ws.canEdit}
-            onPrev={() => void setState({ start: addMonthsToKey(firstMonth, -MONTHS_VISIBLE) })}
-            onNext={() => void setState({ start: addMonthsToKey(firstMonth, MONTHS_VISIBLE) })}
-          />
+          {/* Sem as ocorrências a grade seria toda "—", que quer dizer "nada
+              previsto neste mês". */}
+          {!failedToLoad(occurrences) && (
+            <PlannedGrid
+              wsId={ws.workspaceId}
+              items={active}
+              occurrences={occurrences.data?.occurrences ?? []}
+              months={months}
+              canEdit={ws.canEdit}
+              onPrev={() => void setState({ start: addMonthsToKey(firstMonth, -MONTHS_VISIBLE) })}
+              onNext={() => void setState({ start: addMonthsToKey(firstMonth, MONTHS_VISIBLE) })}
+            />
+          )}
 
           <GridLegend />
         </section>

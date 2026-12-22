@@ -36,6 +36,7 @@ import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { ConfirmDialog, Dialog } from '@/components/ui/dialog';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Stat } from '@/components/ui/stat';
+import { LoadError } from '@/components/ui/load-error';
 import { PageHeader } from '@/components/ui/page-header';
 import { Input } from '@/components/ui/input';
 import { MoneyInput } from '@/components/ui/money-input';
@@ -54,7 +55,8 @@ import { Money } from '@/components/ui/money';
 export default function AccountsPage() {
   const ws = useWorkspace();
   const [includeArchived, setIncludeArchived] = useState(false);
-  const { data, isPending } = useAccounts(ws.workspaceId, includeArchived);
+  const query = useAccounts(ws.workspaceId, includeArchived);
+  const { data, isPending } = query;
 
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState<Account | null>(null);
@@ -92,6 +94,7 @@ export default function AccountsPage() {
       />
 
       {error && <Alert tone="error">{error}</Alert>}
+      <LoadError queries={[query]} what="as contas" />
 
       {data && (
         <Card>
@@ -323,6 +326,7 @@ function BalanceChartSheet({
   return (
     <Sheet open onClose={onClose} title="Evolução do saldo" description={account.name}>
       {history.isPending && <p className="text-muted-foreground text-sm">Carregando…</p>}
+      <LoadError queries={[history]} what="a evolução do saldo" />
       {history.data && <BalanceChart history={history.data} />}
       <p className="text-muted-foreground mt-4 text-xs">
         Últimos 90 dias, contando só o que já foi efetivado.

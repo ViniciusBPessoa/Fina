@@ -35,6 +35,7 @@ import { useWorkspace } from '@/providers/workspace-provider';
 import { Badge } from '@/components/ui/badge';
 import { CategoryAvatar } from '@/components/ui/category-avatar';
 import { Card, CardDescription, CardHeader, CardTitle, cardLinkClass } from '@/components/ui/card';
+import { LoadError, failedToLoad } from '@/components/ui/load-error';
 import { Money } from '@/components/ui/money';
 import { MonthNav } from '@/components/ui/month-nav';
 import { Progress } from '@/components/ui/progress';
@@ -62,12 +63,16 @@ export default function HomePage() {
   const data = summary.data;
   const base = `/w/${ws.workspaceId}`;
   const atual = currentMonth();
+  // Sem o resumo, os blocos que dependem dele saem da tela: um esqueleto que
+  // nunca termina e um "nada pendente" diriam coisas que ninguém verificou.
+  const failed = failedToLoad(summary);
 
   return (
     <div className="space-y-6">
       <HomeHero
         greeting={greeting(me.data?.user.name)}
         accountsHref={`${base}/contas`}
+        failed={failed}
         data={
           data && {
             month: data.month,
@@ -81,6 +86,8 @@ export default function HomePage() {
           }
         }
       />
+
+      <LoadError queries={[summary]} what="o seu resumo" />
 
       <QuickActions base={base} />
 
@@ -100,12 +107,14 @@ export default function HomePage() {
             <CardStrip wsId={ws.workspaceId} base={base} />
           </div>
 
-          <MonthCard
-            month={mes}
-            onMonthChange={(m) => void setState({ mes: m })}
-            data={data}
-            reportsHref={`${base}/relatorios?mes=${mes}`}
-          />
+          {!failed && (
+            <MonthCard
+              month={mes}
+              onMonthChange={(m) => void setState({ mes: m })}
+              data={data}
+              reportsHref={`${base}/relatorios?mes=${mes}`}
+            />
+          )}
 
           {data && (
             <UpcomingMonths months={data.forecastMonths} forecastHref={`${base}/previsao`} />
@@ -120,9 +129,13 @@ export default function HomePage() {
             <CardStrip wsId={ws.workspaceId} base={base} />
           </div>
 
-          <StillToCome data={data} planningHref={`${base}/planejamento`} />
-          <Budgets data={data} budgetsHref={`${base}/orcamentos`} />
-          <Goals data={data} goalsHref={`${base}/metas`} />
+          {!failed && (
+            <>
+              <StillToCome data={data} planningHref={`${base}/planejamento`} />
+              <Budgets data={data} budgetsHref={`${base}/orcamentos`} />
+              <Goals data={data} goalsHref={`${base}/metas`} />
+            </>
+          )}
         </div>
       </div>
     </div>

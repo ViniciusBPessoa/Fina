@@ -37,8 +37,10 @@ import {
 import { useMe } from '@/features/auth/api';
 import { AppShell, type NavGroup, type NavItem, type QuickAction } from '@/components/app-shell';
 import { PrivacyToggle } from '@/components/privacy-toggle';
+import { LoadError } from '@/components/ui/load-error';
 import { UserMenu } from '@/components/user-menu';
 import { WorkspaceSwitcher } from '@/components/workspace-switcher';
+import { ApiError } from '@/lib/api-client';
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
@@ -133,14 +135,20 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     ];
   }, [wsId]);
 
+  // Só o 401 é sessão que não vale mais. API fora do ar também cai em
+  // `isError`, e mandar para o login quem está com a sessão boa faria a pessoa
+  // digitar a senha para levar outro erro.
+  const expired = me.error instanceof ApiError && me.error.status === 401;
+  const ready = me.data !== undefined && !expired;
+
   useEffect(() => {
-    if (me.isError) router.replace('/login');
-  }, [me.isError, router]);
+    if (expired) router.replace('/login');
+  }, [expired, router]);
 
   // O SSE vive no LAYOUT, não em cada tela: uma conexão por aba, que sobrevive
   // à navegação entre telas. Montá-lo numa página o derrubaria e reabriria a
   // cada clique no menu.
-  useEventStream(!me.isPending && !me.isError);
+  useEventStream(ready);
 
   if (me.isPending) {
     return (
@@ -155,7 +163,15 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     );
   }
 
-  if (me.isError) return null;
+  if (expired) return null;
+
+  if (!me.data) {
+    return (
+      <main className="mx-auto flex min-h-dvh max-w-lg items-center px-4">
+        <LoadError queries={[me]} what="a sua conta" className="w-full" />
+      </main>
+    );
+  }
 
   return (
     <AppShell
@@ -167,12 +183,12 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       actions={
         <>
           <PrivacyToggle />
-          <NotificationBell enabled={!me.isPending && !me.isError} />
+          <NotificationBell enabled={ready} />
           <UserMenu />
         </>
       }
     >
-      <ShortcutsProvider wsId={wsId} enabled={!me.isPending && !me.isError} />
+      <ShortcutsProvider wsId={wsId} enabled={ready} />
       {children}
     </AppShell>
   );

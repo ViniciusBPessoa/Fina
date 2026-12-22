@@ -22,6 +22,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { ConfirmDialog, Dialog } from '@/components/ui/dialog';
+import { LoadError } from '@/components/ui/load-error';
 import { PageHeader } from '@/components/ui/page-header';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
@@ -56,6 +57,7 @@ export default function CategoriesPage() {
       <PageHeader title="Categorias" description="Como os seus lançamentos são classificados." />
 
       {error && <Alert tone="error">{error}</Alert>}
+      <LoadError queries={[tree]} what="as categorias" />
 
       <div className="grid gap-4 lg:grid-cols-2">
         {(['EXPENSE', 'INCOME'] as const).map((type) => (
@@ -456,6 +458,8 @@ function TagsCard({ onError }: { onError: (err: unknown) => void }) {
           </Button>
         </form>
       )}
+
+      <LoadError queries={[tags]} what="as etiquetas" />
 
       {tags.data?.length === 0 && (
         <p className="text-muted-foreground text-sm">Nenhuma etiqueta ainda.</p>

@@ -27,6 +27,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { ConfirmDialog, Dialog } from '@/components/ui/dialog';
 import { EmptyState } from '@/components/ui/empty-state';
+import { LoadError } from '@/components/ui/load-error';
 import { PageHeader } from '@/components/ui/page-header';
 import { Select } from '@/components/ui/select';
 import { SkeletonRows } from '@/components/ui/skeleton';
@@ -185,6 +186,7 @@ export default function TransactionsPage() {
       />
 
       {error && <Alert tone="error">{error}</Alert>}
+      <LoadError queries={[list, accounts, categories, tags]} what="o extrato" />
 
       <TransactionFilters
         filters={filters}

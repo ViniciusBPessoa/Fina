@@ -45,6 +45,7 @@ import { useMonthClose } from '@/features/reports/api';
 import { Alert } from '@/components/ui/alert';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { MonthNav } from '@/components/ui/month-nav';
+import { LoadError } from '@/components/ui/load-error';
 import { PageHeader } from '@/components/ui/page-header';
 import { SkeletonRows } from '@/components/ui/skeleton';
 import { Stat } from '@/components/ui/stat';
@@ -128,6 +129,8 @@ export default function MonthClosePage() {
         description="Quatro conferências e o veredito, em ordem."
         actions={<MonthNav month={mes} onChange={(month) => setState({ mes: month })} />}
       />
+
+      <LoadError queries={[close]} what="o fecho do mês" />
 
       {close.isPending && !data ? (
         <Card>

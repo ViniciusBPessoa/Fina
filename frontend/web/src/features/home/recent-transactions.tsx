@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useTransactions } from '@/features/transactions/api';
 import { CategoryAvatar } from '@/components/ui/category-avatar';
 import { Card, CardHeader, CardTitle, cardLinkClass } from '@/components/ui/card';
+import { LoadError } from '@/components/ui/load-error';
 import { Money } from '@/components/ui/money';
 import { SkeletonRows } from '@/components/ui/skeleton';
 import { formatShortDate, today } from '@/lib/format';
@@ -37,13 +38,15 @@ export function RecentTransactions({ wsId, base }: { wsId: string; base: string 
 
       {list.isPending ? (
         <SkeletonRows rows={5} />
-      ) : (list.data?.data.length ?? 0) === 0 ? (
+      ) : !list.data ? (
+        <LoadError queries={[list]} what="os lançamentos" />
+      ) : list.data.data.length === 0 ? (
         <p className="text-muted-foreground text-sm">
           Nada lançado ainda. O botão “+” registra o primeiro.
         </p>
       ) : (
         <ul className="-my-1">
-          {list.data!.data.map((tx) => (
+          {list.data.data.map((tx) => (
             <li key={tx.id} className="flex items-center gap-3 py-2">
               <CategoryAvatar name={tx.categoryName} type={tx.type} />
               <span className="min-w-0 flex-1">

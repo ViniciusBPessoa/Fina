@@ -22,6 +22,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { ConfirmDialog } from '@/components/ui/dialog';
 import { EmptyState } from '@/components/ui/empty-state';
+import { LoadError } from '@/components/ui/load-error';
 import { PageHeader } from '@/components/ui/page-header';
 import { Progress } from '@/components/ui/progress';
 import { Stat } from '@/components/ui/stat';
@@ -100,6 +101,8 @@ export default function GoalsPage() {
         />
         Mostrar metas concluídas
       </label>
+
+      <LoadError queries={[goals]} what="as metas" />
 
       {goals.isPending && <p className="text-muted-foreground text-sm">Carregando…</p>}
 

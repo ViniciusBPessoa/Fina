@@ -17,6 +17,7 @@ import { useCreditCards } from '@/features/credit-cards/api';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardDescription, CardTitle, cardLinkClass } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
+import { LoadError } from '@/components/ui/load-error';
 import { PageHeader } from '@/components/ui/page-header';
 import { SITUATION_LABEL, SITUATION_TONE } from '@/features/credit-cards/labels';
 import { formatDate, formatMonthLong } from '@/lib/format';
@@ -33,6 +34,8 @@ export default function CardsPage() {
         title="Cartões"
         description="Quanto ainda dá para gastar, e o que já está na fatura."
       />
+
+      <LoadError queries={[cards]} what="os cartões" />
 
       {cards.data && cards.data.cards.length === 0 && (
         <Card>

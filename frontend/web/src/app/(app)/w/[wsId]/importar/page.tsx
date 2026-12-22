@@ -29,6 +29,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Input } from '@/components/ui/input';
+import { LoadError } from '@/components/ui/load-error';
 import { Select } from '@/components/ui/select';
 import { IMPORT_STATUS_LABEL, IMPORT_STATUS_TONE } from '@/features/imports/labels';
 import { formatDateTime, plural } from '@/lib/format';
@@ -47,6 +48,8 @@ export default function ImportPage() {
           Pare de digitar. Envie o arquivo do banco, confira o que ele trouxe e confirme.
         </p>
       </header>
+
+      <LoadError queries={[accounts, imports]} what="as importações" />
 
       {ws.canEdit && accounts.data && (
         <UploadForm wsId={ws.workspaceId} accounts={accounts.data.accounts} />
@@ -193,6 +196,8 @@ function RulesCard() {
           )}
         </div>
       )}
+
+      <LoadError queries={[rules]} what="as regras" className="mt-4" />
 
       {rules.data && rules.data.rules.length > 0 && (
         <ul className="mt-5 space-y-1 text-sm">

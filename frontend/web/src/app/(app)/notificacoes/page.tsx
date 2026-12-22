@@ -17,6 +17,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
+import { LoadError } from '@/components/ui/load-error';
 import { MoneyText } from '@/components/ui/money';
 import { formatDateTime, plural } from '@/lib/format';
 import { cn } from '@/lib/utils';
@@ -47,7 +48,11 @@ export default function NotificationsPage() {
         <div>
           <h1 className="text-[1.375rem] leading-8 font-semibold tracking-tight">Notificações</h1>
           <p className="text-muted-foreground mt-1 text-sm">
-            {unread > 0 ? `${plural(unread, 'não lida', 'não lidas')}.` : 'Tudo lido.'}
+            {unread > 0
+              ? `${plural(unread, 'não lida', 'não lidas')}.`
+              : notifications.data
+                ? 'Tudo lido.'
+                : 'O que o Fina quis avisar.'}
           </p>
         </div>
         {unread > 0 && (
@@ -71,6 +76,8 @@ export default function NotificationsPage() {
         />
         Mostrar só as não lidas
       </label>
+
+      <LoadError queries={[notifications]} what="as notificações" />
 
       {notifications.isPending && <p className="text-muted-foreground text-sm">Carregando…</p>}
 

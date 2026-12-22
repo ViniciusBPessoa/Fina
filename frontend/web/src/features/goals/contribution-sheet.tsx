@@ -17,6 +17,7 @@ import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { LoadError } from '@/components/ui/load-error';
 import { MoneyInput } from '@/components/ui/money-input';
 import { Sheet } from '@/components/ui/sheet';
 import { useAddContribution, useGoalProjection } from './api';
@@ -96,6 +97,8 @@ export function ContributionSheet({ wsId, goal, onClose }: Props) {
             .
           </Alert>
         )}
+
+        <LoadError queries={[projection]} what="o ritmo desta meta" />
 
         {p && (
           <section className="border-border space-y-2 rounded-md border p-3 text-sm">

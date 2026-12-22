@@ -9,13 +9,15 @@
 
 import { useParams, useRouter } from 'next/navigation';
 import { useEffect } from 'react';
+import { LoadError } from '@/components/ui/load-error';
 import { useWorkspaces } from '@/features/workspaces/api';
 import { WorkspaceProvider } from '@/providers/workspace-provider';
 
 export default function WorkspaceLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const params = useParams<{ wsId: string }>();
-  const { data: workspaces, isPending } = useWorkspaces();
+  const query = useWorkspaces();
+  const { data: workspaces, isPending } = query;
 
   const current = workspaces?.find((w) => w.id === params.wsId);
 
@@ -24,6 +26,7 @@ export default function WorkspaceLayout({ children }: { children: React.ReactNod
   }, [isPending, workspaces, current, router]);
 
   if (isPending) return <div className="text-muted-foreground text-sm">Carregando espaço…</div>;
+  if (!workspaces) return <LoadError queries={[query]} what="o seu espaço" />;
   if (!current) return null;
 
   return (

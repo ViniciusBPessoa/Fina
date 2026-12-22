@@ -11,6 +11,7 @@
 import type { AuditEntry, Transaction } from '@fina/contracts';
 import { formatDate, formatDateTime } from '@/lib/format';
 import { Badge } from '@/components/ui/badge';
+import { LoadError } from '@/components/ui/load-error';
 import { Money } from '@/components/ui/money';
 import { Sheet } from '@/components/ui/sheet';
 import { useTransactionHistory } from '../api';
@@ -49,6 +50,8 @@ export function TransactionHistorySheet({
   return (
     <Sheet open onClose={onClose} title="Histórico" description={transaction.description}>
       {history.isPending && <p className="text-muted-foreground text-sm">Carregando…</p>}
+
+      <LoadError queries={[history]} what="o histórico" />
 
       <ol className="space-y-4">
         {history.data?.map((entry) => (

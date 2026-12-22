@@ -30,6 +30,7 @@ import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { formatDayMonth, plural } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
+import { LoadError } from '@/components/ui/load-error';
 import { Money } from '@/components/ui/money';
 /** O que a pessoa mudou na grade e ainda não gravou. */
 interface Draft {
@@ -131,6 +132,8 @@ export default function ImportReviewPage() {
           </p>
         )}
       </header>
+
+      <LoadError queries={[batch, categories]} what="esta importação" />
 
       {working && <ProgressCard />}
 

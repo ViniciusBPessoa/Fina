@@ -41,6 +41,7 @@ import { Segmented } from '@/components/ui/segmented';
 import { SkeletonRows } from '@/components/ui/skeleton';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { MonthNav } from '@/components/ui/month-nav';
+import { LoadError, failedToLoad } from '@/components/ui/load-error';
 import { PageHeader } from '@/components/ui/page-header';
 import { NATURE_LABEL, currentMonth, formatDate, formatMonthShort } from '@/lib/format';
 import { cn } from '@/lib/utils';
@@ -69,6 +70,14 @@ export default function ReportsPage() {
   const byNature = useByNature(ws.workspaceId, mes);
   const netWorth = useNetWorth(ws.workspaceId, MESES_SERIE);
   const savings = useSavingsRate(ws.workspaceId, MESES_SERIE);
+
+  const aberta = {
+    mudou: variation,
+    categoria: byCategory,
+    natureza: byNature,
+    patrimonio: netWorth,
+    poupanca: savings,
+  }[aba];
 
   const exportHref = () => {
     const base: Record<string, string> = { report: 'transactions', month: mes };
@@ -135,7 +144,9 @@ export default function ReportsPage() {
         <MonthNav month={mes} onChange={(m) => void setState({ mes: m })} />
       )}
 
-      {aba === 'mudou' && (
+      <LoadError queries={[aberta]} what="este relatório" />
+
+      {aba === 'mudou' && !failedToLoad(variation) && (
         <Card className="space-y-4">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>

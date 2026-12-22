@@ -34,6 +34,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
+import { LoadError } from '@/components/ui/load-error';
 import { MoneyInput } from '@/components/ui/money-input';
 import { MonthNav } from '@/components/ui/month-nav';
 import { PageHeader } from '@/components/ui/page-header';
@@ -144,6 +145,7 @@ export default function BudgetsPage() {
       <MonthNav month={mes} onChange={(m) => void setState({ mes: m })} />
 
       {message && <Alert tone="success">{message}</Alert>}
+      <LoadError queries={[budgets, tree]} what="os orçamentos" />
 
       {budgets.data && (
         <Card>
@@ -188,7 +190,10 @@ export default function BudgetsPage() {
         </Card>
       )}
 
-      {visiveis.length > 0 && (
+      {/* Editar só com os limites deste mês na mão. O salvar manda TODAS as
+          categorias, e as sem valor perdem o limite: com a busca falhada ou a
+          caminho, ele apagaria o que ainda não foi lido. */}
+      {budgets.data && visiveis.length > 0 && (
         <Card flush>
           <ul className="divide-border divide-y">
             {visiveis.map((categoria) => {
@@ -258,14 +263,14 @@ export default function BudgetsPage() {
         </Card>
       )}
 
-      {!showAll && restantes.length > 0 && (
+      {budgets.data && !showAll && restantes.length > 0 && (
         <Button variant="outline" onClick={() => setShowAll(true)}>
           <Plus aria-hidden />
           Definir limite em outra categoria ({restantes.length})
         </Button>
       )}
 
-      {ws.canEdit && raizes.length > 0 && (
+      {ws.canEdit && budgets.data && raizes.length > 0 && (
         <div className="flex flex-wrap items-center gap-3">
           <Button onClick={salvar} disabled={save.isPending}>
             {save.isPending ? 'Salvando…' : 'Salvar limites'}

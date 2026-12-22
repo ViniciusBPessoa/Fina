@@ -31,6 +31,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
+import { LoadError } from '@/components/ui/load-error';
 import { PageHeader } from '@/components/ui/page-header';
 import { Segmented } from '@/components/ui/segmented';
 import { currentMonth, formatMonthLong, formatMonthShort, plural } from '@/lib/format';
@@ -99,6 +100,8 @@ export default function ForecastPage() {
           </span>
         </Alert>
       )}
+
+      <LoadError queries={[comparison, plan, status]} what="a previsão" />
 
       {comparison.isPending && <p className="text-muted-foreground text-sm">Calculando…</p>}
 
@@ -205,7 +208,9 @@ export default function ForecastPage() {
       <section className="space-y-3">
         <h2 className="text-lg font-semibold">Plano de poupança</h2>
 
-        {!plan.data && (
+        {/* `null` é "não há plano". Carregando ou com erro, o dado é
+            `undefined`, e dizer "nenhum plano definido" seria inventar. */}
+        {plan.data === null && (
           <EmptyState
             icon={PiggyBank}
             title="Nenhum plano definido"

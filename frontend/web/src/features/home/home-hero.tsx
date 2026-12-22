@@ -23,10 +23,13 @@ import { formatMonthLong } from '@/lib/format';
 export function HomeHero({
   greeting,
   accountsHref,
+  failed = false,
   data,
 }: {
   greeting: string;
   accountsHref: string;
+  /** A busca falhou: o saldo é desconhecido, e não "carregando". */
+  failed?: boolean;
   data?: {
     month: string;
     cashCents: number;
@@ -68,6 +71,8 @@ export function HomeHero({
                 Patrimônio <Money cents={data.netWorthCents} />
               </p>
             </>
+          ) : failed ? (
+            <p className="mt-1 text-lg font-bold">Não deu para carregar</p>
           ) : (
             <>
               <Skeleton className="bg-hero-foreground/15 mt-2 h-10 w-56" />

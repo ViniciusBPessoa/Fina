@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { ChevronRight, CreditCard } from 'lucide-react';
 import { useCreditCards } from '@/features/credit-cards/api';
 import { Card } from '@/components/ui/card';
+import { LoadError } from '@/components/ui/load-error';
 import { Money } from '@/components/ui/money';
 import { Progress } from '@/components/ui/progress';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -29,7 +30,9 @@ export function CardStrip({ wsId, base }: { wsId: string; base: string }) {
     );
   }
 
-  const list = cards.data?.cards ?? [];
+  if (!cards.data) return <LoadError queries={[cards]} what="os cartões" />;
+
+  const list = cards.data.cards;
   if (list.length === 0) return null;
 
   return (

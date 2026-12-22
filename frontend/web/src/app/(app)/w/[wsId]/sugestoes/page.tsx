@@ -49,6 +49,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
+import { LoadError } from '@/components/ui/load-error';
 import { PageHeader } from '@/components/ui/page-header';
 import { SkeletonRows } from '@/components/ui/skeleton';
 import { WEEKDAY_LABEL, formatDate, plural } from '@/lib/format';
@@ -145,6 +146,8 @@ export default function SuggestionsPage() {
           </p>
           <SkeletonRows rows={4} className="mt-4" />
         </Card>
+      ) : !data ? (
+        <LoadError queries={[suggestions]} what="as sugestões" />
       ) : total === 0 ? (
         <EmptyState
           icon={Lightbulb}

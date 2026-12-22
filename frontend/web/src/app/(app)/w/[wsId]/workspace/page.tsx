@@ -36,6 +36,7 @@ import { useWorkspace } from '@/providers/workspace-provider';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
+import { LoadError, failedToLoad } from '@/components/ui/load-error';
 import { PageHeader } from '@/components/ui/page-header';
 import { SkeletonRows } from '@/components/ui/skeleton';
 import { Input } from '@/components/ui/input';
@@ -86,9 +87,13 @@ export default function WorkspaceSettingsPage() {
           <CardDescription className="mt-1">
             {members.isPending
               ? 'Carregando quem tem acesso…'
-              : `${plural(members.data?.length ?? 0, 'pessoa', 'pessoas')} com acesso.`}
+              : failedToLoad(members)
+                ? 'Quem pode ver e mexer neste espaço.'
+                : `${plural(members.data?.length ?? 0, 'pessoa', 'pessoas')} com acesso.`}
           </CardDescription>
         </div>
+
+        <LoadError queries={[members, invitations]} what="quem tem acesso" />
 
         {members.isPending ? (
           <SkeletonRows rows={2} />
