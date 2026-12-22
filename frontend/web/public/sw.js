@@ -1,5 +1,5 @@
 /**
- * O service worker da Fina (etapa 11).
+ * O service worker do Fina (etapa 11).
  *
  * A REGRA QUE ORGANIZA ESTE ARQUIVO, e que vale mais que qualquer ganho de
  * velocidade: **dado financeiro nunca é servido do cache**. Um saldo velho
@@ -18,7 +18,7 @@
  *   estático com hash cache-first           o nome muda quando o conteúdo muda
  */
 
-const VERSION = 'fina-v1';
+const VERSION = 'fina-v2';
 const SHELL = `${VERSION}-shell`;
 const OFFLINE_URL = '/offline.html';
 
@@ -57,7 +57,7 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(request.url);
 
-  // Outra origem (fontes do Google, por exemplo): deixa passar direto.
+  // Outra origem: deixa passar direto.
   if (url.origin !== self.location.origin) return;
 
   // 1. A API. Nunca cacheada — ver o bloco no topo do arquivo.

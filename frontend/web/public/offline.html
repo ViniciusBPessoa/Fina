@@ -3,36 +3,30 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>Fina — sem conexão</title>
+    <title>Fina, sem conexão</title>
     <!--
       Esta página é a casca que o service worker mostra quando não há rede.
 
       Ela NÃO tenta mostrar dado nenhum, e essa é a decisão que importa: uma
       tela offline com o último saldo conhecido pareceria funcionando e seria
-      mentira. Ela diz o que aconteceu e oferece a única ação útil — tentar de
+      mentira. Ela diz o que aconteceu e oferece a única ação útil: tentar de
       novo.
 
       Tudo embutido, sem CSS externo: o arquivo precisa funcionar justamente
-      quando nada carrega.
+      quando nada carrega. Por isso também a letra é a do aparelho.
     -->
     <style>
       :root {
         color-scheme: light dark;
-        --bg: #f5f6f8;
-        --card: #ffffff;
-        --fg: #17181c;
-        --muted: #6b7280;
-        --primary: #3365de;
-        --border: #e5e7eb;
+        --bg: #ffffff;
+        --fg: #1e2126;
+        --quiet: #5f6672;
       }
       @media (prefers-color-scheme: dark) {
         :root {
-          --bg: #17181c;
-          --card: #1e1f24;
-          --fg: #f3f4f6;
-          --muted: #9ca3af;
-          --primary: #7da0f0;
-          --border: #2d2f36;
+          --bg: #17191d;
+          --fg: #e8eaee;
+          --quiet: #a3a9b4;
         }
       }
       * {
@@ -41,74 +35,60 @@
       body {
         margin: 0;
         min-height: 100dvh;
-        display: grid;
-        place-items: center;
-        padding: 24px;
+        padding: 24px 20px;
         background: var(--bg);
         color: var(--fg);
-        font-family:
-          'Inter',
-          system-ui,
-          -apple-system,
-          'Segoe UI',
-          sans-serif;
+        font: 18px/1.55 Georgia, 'Times New Roman', serif;
       }
-      .card {
-        background: var(--card);
-        border: 1px solid var(--border);
-        border-radius: 14px;
-        padding: 28px 24px;
-        max-width: 22rem;
-        width: 100%;
-        text-align: center;
+      main {
+        max-width: 28rem;
+        margin: 0 auto;
       }
-      .mark {
-        width: 44px;
-        height: 44px;
-        margin: 0 auto 16px;
-        border-radius: 12px;
-        background: var(--primary);
-        color: #fff;
-        font-weight: 700;
-        font-size: 20px;
-        display: grid;
-        place-items: center;
+      .marca {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font-weight: 650;
       }
       h1 {
-        font-size: 1.125rem;
-        margin: 0 0 6px;
-        letter-spacing: -0.01em;
+        margin: 72px 0 8px;
+        font-size: 2rem;
+        font-weight: 480;
+        line-height: 1.18;
       }
       p {
         margin: 0;
-        font-size: 0.875rem;
-        line-height: 1.45;
-        color: var(--muted);
+        color: var(--quiet);
       }
       button {
-        margin-top: 20px;
-        width: 100%;
-        height: 40px;
+        margin-top: 28px;
+        min-height: 48px;
+        padding: 0 24px;
         border: 0;
-        border-radius: 8px;
-        background: var(--primary);
-        color: #fff;
+        background: var(--fg);
+        color: var(--bg);
         font: inherit;
-        font-size: 0.875rem;
-        font-weight: 500;
         cursor: pointer;
       }
-      button:active {
-        transform: translateY(1px);
+      button:focus-visible {
+        outline: 2px solid var(--fg);
+        outline-offset: 3px;
       }
     </style>
   </head>
   <body>
-    <main class="card">
-      <div class="mark" aria-hidden="true">F</div>
+    <main>
+      <div class="marca">
+        <svg viewBox="9 10 46 45" height="24" aria-hidden="true">
+          <path fill="#ffe26a" d="M9 37h46v16H9z" />
+          <path fill="currentColor" d="M9 12h46v5H9zM9 24h33v5H9z" />
+          <path fill="#1e2126" d="M15 42.5h26v5H15z" />
+        </svg>
+        Fina
+      </div>
       <h1>Sem conexão</h1>
       <p>
-        A Fina guarda os seus dados no servidor, então ela precisa de rede para mostrar qualquer
+        O Fina guarda os seus dados no servidor, então ele precisa de rede para mostrar qualquer
         número. Nada do que você registrou foi perdido.
       </p>
       <button type="button" onclick="location.reload()">Tentar de novo</button>

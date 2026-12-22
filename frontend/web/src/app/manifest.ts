@@ -13,21 +13,20 @@ import type { MetadataRoute } from 'next';
  * raiz, que redireciona para o último espaço — e não para um `/w/{id}`
  * gravado, que apontaria para um espaço que pode ter sido apagado.
  *
- * As cores vêm dos mesmos tokens do tema (§11): `#3365de` é o `--primary` em
- * sRGB, e o fundo é o `--background` claro. O navegador pinta a tela de
- * abertura com eles antes de o React existir, então um valor fora do tema
- * apareceria como um flash de cor errada a cada abertura.
+ * As cores são as do tema claro (§11): papel branco e tinta. O navegador pinta a
+ * tela de abertura com elas antes de o React existir, então um valor fora do
+ * tema apareceria como um flash de cor errada a cada abertura.
  */
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'Fina — controle e planejamento financeiro',
+    name: 'Fina, controle e planejamento financeiro',
     short_name: 'Fina',
     description: 'Controle o que entra e sai, e veja os próximos meses antes de eles chegarem.',
     start_url: '/',
     display: 'standalone',
     orientation: 'portrait',
-    background_color: '#f5f6f8',
-    theme_color: '#3365de',
+    background_color: '#ffffff',
+    theme_color: '#ffffff',
     lang: 'pt-BR',
     categories: ['finance', 'productivity'],
     icons: [
@@ -37,7 +36,7 @@ export default function manifest(): MetadataRoute.Manifest {
        * O `maskable` é um arquivo SEPARADO, com margem, e não o mesmo ícone
        * repetido. O sistema recorta a arte num círculo (ou num quadrado com
        * cantos, dependendo do aparelho), e um ícone sem margem perde as
-       * pontas — no nosso caso, o "F" sairia cortado.
+       * pontas.
        */
       { src: '/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
     ],
