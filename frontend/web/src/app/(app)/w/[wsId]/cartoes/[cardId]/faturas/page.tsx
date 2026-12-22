@@ -50,8 +50,20 @@ export default function InvoicesPage() {
   const invoices = useInvoices(ws.workspaceId, cardId);
 
   const [selected, setSelected] = useQueryState('fatura', parseAsString);
-  // Sem escolha na URL, abre a mais recente — que é a que a pessoa veio ver.
-  const current = selected ?? invoices.data?.invoices[0]?.id ?? null;
+  const list = invoices.data?.invoices ?? [];
+
+  /**
+   * Sem escolha na URL, abre a ATUAL: a fatura em que uma compra de hoje cairia,
+   * que quem sabe é a API.
+   *
+   * Abria a primeira da lista, e a lista vem da mais distante para a mais
+   * antiga. Com uma compra parcelada em doze vezes, era a fatura de daqui a um
+   * ano. Se a atual ainda não nasceu (nenhuma compra no ciclo), vale a última
+   * que já fechou, e, num cartão que só tem futuro, a mais próxima.
+   */
+  const fallback = list.find((invoice) => invoice.closingDate <= today()) ?? list.at(-1);
+  const current =
+    selected ?? (card.isPending ? null : (card.data?.currentInvoice?.id ?? fallback?.id ?? null));
   const detail = useInvoice(ws.workspaceId, current);
 
   return (

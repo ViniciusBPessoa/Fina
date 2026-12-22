@@ -34,8 +34,12 @@ export function useCreditCard(wsId: string, accountId: string) {
 export function useInvoices(wsId: string, accountId: string) {
   return useQuery({
     queryKey: queryKeys.invoices(wsId, accountId),
+    // A API corta a lista pelas MAIS DISTANTES, e o padrão é doze: com uma
+    // compra em doze vezes ou mais, a fatura atual ficava fora da lista.
     queryFn: () =>
-      api.get<InvoiceListResponse>(`/workspaces/${wsId}/credit-cards/${accountId}/invoices`),
+      api.get<InvoiceListResponse>(
+        `/workspaces/${wsId}/credit-cards/${accountId}/invoices?limit=36`,
+      ),
     enabled: accountId.length > 0,
   });
 }
