@@ -211,8 +211,8 @@ export function AccountSheet({ wsId, open, onClose, account, accounts }: Account
             </Select>
 
             <Alert tone="info">
-              O cartão pode ser cadastrado agora, mas lançar compras nele chega na etapa 8, junto
-              com a fatura.
+              As compras lançadas neste cartão entram sozinhas na fatura certa, pelo dia de
+              fechamento.
             </Alert>
           </div>
         )}

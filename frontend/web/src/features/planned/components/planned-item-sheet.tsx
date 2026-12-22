@@ -368,7 +368,7 @@ export function PlannedItemSheet({
           label="Quanta certeza você tem"
           value={certainty}
           onChange={(e) => setCertainty(e.target.value as PlannedCertainty)}
-          hint="A previsão da etapa 5 usa isso: o cenário conservador conta só o que é certo."
+          hint="A previsão usa isso: o cenário conservador conta só o que é certo."
         >
           {CERTAINTIES.map((c) => (
             <option key={c} value={c}>

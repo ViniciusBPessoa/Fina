@@ -429,7 +429,7 @@ export async function reconcileAccount(
     }
     if (account.type === 'CREDIT_CARD') {
       throw new ConflictError(
-        'Cartão não se acerta por saldo: o que vale é a fatura, que chega na etapa 8',
+        'Cartão não se acerta por saldo: o que vale é a fatura',
         'CREDIT_CARD_NOT_READY',
       );
     }
