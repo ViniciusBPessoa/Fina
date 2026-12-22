@@ -265,7 +265,7 @@ export interface SavingsStatus {
  * passado: o plano é sobre o que vai entrar, e é isso que muda o valor entre
  * um mês com décimo terceiro e um mês comum.
  */
-function targetFor(
+export function savingsTargetFor(
   plan: SavingsPlanSpec | null,
   month: SavingsMonthStatus['month'],
   incomeCents: number,
@@ -322,7 +322,7 @@ export function savingsPlan(
   goals: readonly SavingsGoalSpec[],
 ): SavingsStatus {
   const months: SavingsMonthStatus[] = forecast.months.map((m) => {
-    const targetCents = targetFor(plan, m.month, m.incomeCents);
+    const targetCents = savingsTargetFor(plan, m.month, m.incomeCents);
     const available = Math.max(0, m.leftoverCents);
     const coveredCents = Math.min(targetCents, available);
 

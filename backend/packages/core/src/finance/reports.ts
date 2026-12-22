@@ -44,6 +44,7 @@ import { listAccounts } from './accounts';
 import { listBudgets, periodOf } from './budgets';
 import { fromDbDate, toDbDate } from './db-dates';
 import { computeWorkspaceForecast, savingsPlanStatus } from './forecast';
+import { freeUntilMonthEnd } from './free-until-month-end';
 import { chainForAccount } from './invoice-resolution';
 import { listGoals } from './goals';
 import { listOccurrences } from './planned-occurrences';
@@ -173,7 +174,7 @@ export async function reportSummary(
   const target = month ?? today().slice(0, 7);
   const { from, to } = await periodOf(prisma, userId, target);
 
-  const [accounts, totals, categorias, budgets, goals, ocorrencias, forecast, savings] =
+  const [accounts, totals, categorias, budgets, goals, ocorrencias, forecast, savings, free] =
     await Promise.all([
       listAccounts(prisma, workspaceId, { includeArchived: true }),
       totalsIn(prisma, workspaceId, from, to),
@@ -187,6 +188,7 @@ export async function reportSummary(
         scenario: 'expected',
       }),
       savingsPlanStatus(prisma, workspaceId, { months: 6, from: target }),
+      freeUntilMonthEnd(prisma, workspaceId, userId),
     ]);
 
   // Previsto do mês: tudo que estava previsto, realizado ou não. É o par do
@@ -223,6 +225,7 @@ export async function reportSummary(
     projectedNetWorthCents: accounts.totals.projectedNetWorthCents,
     cashCents: accounts.totals.cashCents,
     projectedCashCents: accounts.totals.projectedCashCents,
+    freeUntilMonthEnd: free,
     incomeCents: totals.incomeCents,
     expenseCents: totals.expenseCents,
     leftoverCents: totals.incomeCents - totals.expenseCents,

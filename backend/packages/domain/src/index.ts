@@ -45,3 +45,4 @@ export * from './imports';
 export * from './recurring';
 export * from './variation';
 export * from './simulation';
+export * from './free-until-month-end';

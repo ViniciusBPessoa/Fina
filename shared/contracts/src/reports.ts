@@ -59,6 +59,40 @@ export const upcomingItemSchema = z.object({
 export type UpcomingItem = z.infer<typeof upcomingItemSchema>;
 
 /**
+ * "Livre até o fim do mês" (UC-141): quanto dá para gastar sem fazer conta.
+ *
+ * `freeCents` é o saldo menos as outras quatro parcelas de `components`, todas
+ * positivas. As parcelas viajam junto para a tela poder mostrar de onde o
+ * número veio sem refazer a conta.
+ */
+export const freeUntilMonthEndSchema = z.object({
+  /** O mês financeiro que contém HOJE, e não o `month` pedido ao painel. */
+  period: z.object({ from: isoDateSchema, to: isoDateSchema }),
+  /** Pode ser negativo. */
+  freeCents: centsSchema,
+  components: z.object({
+    /** Efetivado, só conta corrente e carteira. */
+    balanceCents: centsSchema,
+    /** Lançamentos pendentes até o fim do mês, inclusive atrasados. */
+    pendingOutflowCents: centsSchema,
+    /** Previstos não confirmados até o fim do mês, inclusive atrasados. */
+    plannedOutflowCents: centsSchema,
+    /** Faturas e compras já feitas. Parcelas de faturas futuras ficam fora. */
+    cardDebtCents: centsSchema,
+    /** O que o plano de poupança ainda pede neste mês. */
+    savingsRemainingCents: centsSchema,
+  }),
+  /** Quanto das saídas pendentes e previstas já venceu. Já está somado nelas. */
+  overdueOutflowCents: centsSchema,
+  /** Entradas pendentes e previstas até o fim do mês. NÃO estão no `freeCents`. */
+  expectedIncomeCents: centsSchema,
+  /** Previstos sem estimativa, que ficaram fora da conta em vez de valer zero. */
+  unestimatedOutflowCount: z.number().int(),
+  unestimatedIncomeCount: z.number().int(),
+});
+export type FreeUntilMonthEnd = z.infer<typeof freeUntilMonthEndSchema>;
+
+/**
  * O painel inteiro numa resposta (UC-117).
  *
  * Uma chamada e não dez porque o painel mostra tudo junto: dez requisições
@@ -75,6 +109,8 @@ export const summaryResponseSchema = z.object({
   /** Saldo em contas, sem os cartões — a mesma base de `forecastMonths`. */
   cashCents: centsSchema,
   projectedCashCents: centsSchema,
+
+  freeUntilMonthEnd: freeUntilMonthEndSchema,
 
   incomeCents: centsSchema,
   expenseCents: centsSchema,

@@ -43,6 +43,7 @@ export * from './finance/forecast';
 export * from './notifications/notifications';
 
 export * from './finance/budgets';
+export * from './finance/free-until-month-end';
 export * from './finance/reports';
 
 // cartão de crédito: faturas e parcelamento (UC-060 a UC-073)
