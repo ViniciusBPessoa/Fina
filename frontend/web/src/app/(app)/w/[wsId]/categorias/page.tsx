@@ -61,7 +61,7 @@ export default function CategoriesPage() {
 
       <div className="grid gap-4 lg:grid-cols-2">
         {(['EXPENSE', 'INCOME'] as const).map((type) => (
-          <Card key={type} className="space-y-3">
+          <Card key={type} className="min-w-0 space-y-3">
             <div className="flex items-start justify-between gap-2">
               <div>
                 <CardTitle>{type === 'EXPENSE' ? 'Despesas' : 'Receitas'}</CardTitle>
@@ -153,12 +153,14 @@ function CategoryRow({
 }) {
   return (
     <div className="group flex items-center justify-between gap-2">
-      <div className="flex min-w-0 items-center gap-2">
-        <span
-          className="size-2.5 shrink-0 rounded-full"
-          style={{ background: category.color ?? 'var(--color-muted-foreground)' }}
-        />
-        <span className="truncate text-sm">{category.name}</span>
+      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+        <span className="flex min-w-0 items-center gap-2">
+          <span
+            className="size-2.5 shrink-0 rounded-full"
+            style={{ background: category.color ?? 'var(--color-muted-foreground)' }}
+          />
+          <span className="min-w-0 text-sm break-words">{category.name}</span>
+        </span>
 
         {category.nature && <Badge tone="muted">{NATURE_LABEL[category.nature]}</Badge>}
         {category.essential && <Badge tone="muted">essencial</Badge>}

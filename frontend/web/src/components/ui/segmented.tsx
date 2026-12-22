@@ -42,7 +42,11 @@ export function Segmented<T extends string>({
     <div
       role="group"
       aria-label={label}
-      className={cn('bg-muted inline-flex items-center gap-0.5 rounded-full p-1', className)}
+      className={cn(
+        // Três opções compridas não cabem em 360px: o trilho rola por dentro.
+        'bg-muted scrollbar-none inline-flex max-w-full items-center gap-0.5 overflow-x-auto rounded-full p-1',
+        className,
+      )}
     >
       {options.map((option) => {
         const active = option.value === value;
@@ -54,8 +58,8 @@ export function Segmented<T extends string>({
             title={option.title}
             onClick={() => onChange(option.value)}
             className={cn(
-              'rounded-full font-semibold whitespace-nowrap transition-colors',
-              size === 'sm' ? 'h-7 px-3 text-[0.8125rem]' : 'h-8 px-3.5 text-sm',
+              'shrink-0 rounded-full font-semibold whitespace-nowrap transition-colors',
+              size === 'sm' ? 'h-7 px-2 text-[0.8125rem] sm:px-3' : 'h-8 px-2.5 text-sm sm:px-3.5',
               active
                 ? 'bg-card text-foreground shadow-card'
                 : 'text-muted-foreground hover:text-foreground',

@@ -105,7 +105,7 @@ export default function InvoicesPage() {
             ))}
           </nav>
 
-          <div>
+          <div className="min-w-0">
             {detail.data && <InvoiceDetailView invoice={detail.data} cardId={cardId} />}
             {detail.isPending && <p className="text-muted-foreground text-sm">Carregando…</p>}
           </div>

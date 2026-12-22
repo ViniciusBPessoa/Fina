@@ -114,30 +114,37 @@ export default function ReportsPage() {
         }
       />
 
-      <nav className="border-border flex gap-1 border-b" aria-label="Relatórios">
-        {(
-          [
-            ['mudou', 'O que mudou'],
-            ['categoria', 'Por categoria'],
-            ['natureza', 'Fixo e escolha'],
-            ['patrimonio', 'Patrimônio'],
-            ['poupanca', 'Quanto guardei'],
-          ] as const
-        ).map(([id, label]) => (
-          <button
-            key={id}
-            type="button"
-            onClick={() => void setState({ aba: id, dentro: null })}
-            className={cn(
-              '-mb-px rounded-t-md border-b-2 px-3 py-2.5 text-sm transition-colors',
-              aba === id
-                ? 'border-primary text-primary font-medium'
-                : 'text-muted-foreground hover:text-foreground border-transparent',
-            )}
-          >
-            {label}
-          </button>
-        ))}
+      {/* As cinco abas não cabem num celular: elas rolam de lado, em vez de
+          alargar a página inteira. */}
+      <nav
+        className="scrollbar-none -mx-4 overflow-x-auto px-4 md:mx-0 md:px-0"
+        aria-label="Relatórios"
+      >
+        <div className="border-border flex min-w-max gap-1 border-b">
+          {(
+            [
+              ['mudou', 'O que mudou'],
+              ['categoria', 'Por categoria'],
+              ['natureza', 'Fixo e escolha'],
+              ['patrimonio', 'Patrimônio'],
+              ['poupanca', 'Quanto guardei'],
+            ] as const
+          ).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => void setState({ aba: id, dentro: null })}
+              className={cn(
+                '-mb-px rounded-t-md border-b-2 px-3 py-2.5 text-sm whitespace-nowrap transition-colors',
+                aba === id
+                  ? 'border-primary text-primary font-medium'
+                  : 'text-muted-foreground hover:text-foreground border-transparent',
+              )}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
       </nav>
 
       {(aba === 'mudou' || aba === 'categoria' || aba === 'natureza') && (
