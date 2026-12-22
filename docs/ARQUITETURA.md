@@ -30,6 +30,8 @@
 | 20–21 | O que mudou na prática       | A construção contra o documento, e o redesenho da interface |
 | 22    | **Etapa 11**                 | Sugestões, simulação, variação, fecho do mês e PWA          |
 | 23    | **Etapa 12**                 | Paleta Ardósia, tema, Início, importação por banco          |
+| 24    | **Livre até o fim do mês**   | O cálculo, o que entra nele e o que não conta duas vezes    |
+| 25    | **Calma**                    | O visual recomeçado em cima do livre                        |
 
 ---
 
@@ -545,22 +547,23 @@ Todo comportamento do sistema está aqui. Cada linha é um caso de uso testável
 
 ### 7.6 Transações
 
-| ID     | Caso de uso                    | Ator             | Regra, fluxo e exceções                                                                                                                                                                                                                                | Endpoint · evento                                     |
-| ------ | ------------------------------ | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------- |
-| UC-046 | Lançar uma receita             | EDITOR           | Conta, categoria de receita, data, valor (inteiro > 0), descrição, status `PENDING` ou `CLEARED`.                                                                                                                                                      | `POST .../transactions` · `transaction.created`       |
-| UC-047 | Lançar uma despesa             | EDITOR           | Igual à receita, com categoria de despesa. Em conta de cartão, a fatura é resolvida automaticamente (UC-059).                                                                                                                                          | `POST .../transactions` · `transaction.created`       |
-| UC-048 | Transferir entre contas        | EDITOR           | **Um registro** com `accountId` (origem) e `toAccountId` (destino), sem categoria. Destino ≠ origem, mesmo workspace e mesma moeda, senão `422`. Sai do saldo de uma e entra no da outra; não conta como receita nem como despesa em nenhum relatório. | `POST .../transactions` · `transaction.created`       |
-| UC-049 | Corrigir um lançamento         | EDITOR           | Qualquer campo. Mudar data ou conta em compra de cartão **re-resolve a fatura**. Bloqueado se a fatura estiver paga (UC-070).                                                                                                                          | `PATCH .../transactions/:id` · `transaction.updated`  |
-| UC-050 | Confirmar que o dinheiro caiu  | EDITOR           | `PENDING` → `CLEARED`. Só a partir daí o valor entra no saldo real; antes disso ele só aparece no saldo projetado.                                                                                                                                     | `PATCH .../transactions/:id`                          |
-| UC-051 | Apagar um lançamento           | EDITOR           | Soft delete: sai de saldos e relatórios, permanece na auditoria e libera o `importHash` para reimportação.                                                                                                                                             | `DELETE .../transactions/:id` · `transaction.deleted` |
-| UC-052 | Desfazer uma exclusão          | EDITOR           | Restaura pelo histórico, desde que conta e categoria ainda existam.                                                                                                                                                                                    | `POST .../transactions/:id/restore`                   |
-| UC-053 | Repetir um lançamento parecido | EDITOR           | Duplica com a data de hoje e abre o formulário para ajuste.                                                                                                                                                                                            | `POST .../transactions/:id/duplicate`                 |
-| UC-054 | Mexer em vários de uma vez     | EDITOR           | Recategorizar, efetivar, marcar com tag ou apagar em lote. Gera **um** registro de auditoria por lote (`action=BULK`) e um único evento.                                                                                                               | `POST .../transactions/bulk`                          |
-| UC-055 | Achar um lançamento            | Usuário          | Filtros por período, conta, categoria, tag, tipo, status, texto e faixa de valor; paginação e ordenação. Os filtros ficam na URL.                                                                                                                      | `GET .../transactions`                                |
-| UC-056 | Guardar o comprovante          | EDITOR           | Upload com whitelist de MIME, limite de tamanho, nome em UUID no disco.                                                                                                                                                                                | `POST .../transactions/:id/attachments`               |
-| UC-057 | Abrir ou remover o comprovante | Usuário · EDITOR | Download só por endpoint autenticado, que valida o workspace do anexo. Nunca por URL estática.                                                                                                                                                         | `GET /attachments/:id` · `DELETE /attachments/:id`    |
-| UC-058 | Ver o que mudou num lançamento | Usuário          | Linha do tempo do `AuditLog`: quem alterou, quando, antes e depois.                                                                                                                                                                                    | `GET .../transactions/:id/history`                    |
-| UC-059 | Não duplicar por falha de rede | Sistema          | O front manda `Idempotency-Key` em todo `POST` de criação. Mesma chave + mesmo corpo em 24 h devolve a **resposta original** sem criar nada; mesma chave com corpo diferente → `409`.                                                                  | header `Idempotency-Key`                              |
+| ID     | Caso de uso                    | Ator             | Regra, fluxo e exceções                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | Endpoint · evento                                     |
+| ------ | ------------------------------ | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| UC-046 | Lançar uma receita             | EDITOR           | Conta, categoria de receita, data, valor (inteiro > 0), descrição, status `PENDING` ou `CLEARED`.                                                                                                                                                                                                                                                                                                                                                                                                     | `POST .../transactions` · `transaction.created`       |
+| UC-047 | Lançar uma despesa             | EDITOR           | Igual à receita, com categoria de despesa. Em conta de cartão, a fatura é resolvida automaticamente (UC-059).                                                                                                                                                                                                                                                                                                                                                                                         | `POST .../transactions` · `transaction.created`       |
+| UC-048 | Transferir entre contas        | EDITOR           | **Um registro** com `accountId` (origem) e `toAccountId` (destino), sem categoria. Destino ≠ origem, mesmo workspace e mesma moeda, senão `422`. Sai do saldo de uma e entra no da outra; não conta como receita nem como despesa em nenhum relatório.                                                                                                                                                                                                                                                | `POST .../transactions` · `transaction.created`       |
+| UC-049 | Corrigir um lançamento         | EDITOR           | Qualquer campo. Mudar data ou conta em compra de cartão **re-resolve a fatura**. Bloqueado se a fatura estiver paga (UC-070).                                                                                                                                                                                                                                                                                                                                                                         | `PATCH .../transactions/:id` · `transaction.updated`  |
+| UC-050 | Confirmar que o dinheiro caiu  | EDITOR           | `PENDING` → `CLEARED`. Só a partir daí o valor entra no saldo real; antes disso ele só aparece no saldo projetado.                                                                                                                                                                                                                                                                                                                                                                                    | `PATCH .../transactions/:id`                          |
+| UC-051 | Apagar um lançamento           | EDITOR           | Soft delete: sai de saldos e relatórios, permanece na auditoria e libera o `importHash` para reimportação.                                                                                                                                                                                                                                                                                                                                                                                            | `DELETE .../transactions/:id` · `transaction.deleted` |
+| UC-052 | Desfazer uma exclusão          | EDITOR           | Restaura pelo histórico, desde que conta e categoria ainda existam.                                                                                                                                                                                                                                                                                                                                                                                                                                   | `POST .../transactions/:id/restore`                   |
+| UC-053 | Repetir um lançamento parecido | EDITOR           | Duplica com a data de hoje e abre o formulário para ajuste.                                                                                                                                                                                                                                                                                                                                                                                                                                           | `POST .../transactions/:id/duplicate`                 |
+| UC-054 | Mexer em vários de uma vez     | EDITOR           | Recategorizar, efetivar, marcar com tag ou apagar em lote. Gera **um** registro de auditoria por lote (`action=BULK`) e um único evento.                                                                                                                                                                                                                                                                                                                                                              | `POST .../transactions/bulk`                          |
+| UC-055 | Achar um lançamento            | Usuário          | Filtros por período, conta, categoria, tag, tipo, status, texto e faixa de valor; paginação e ordenação. Os filtros ficam na URL.                                                                                                                                                                                                                                                                                                                                                                     | `GET .../transactions`                                |
+| UC-056 | Guardar o comprovante          | EDITOR           | Upload com whitelist de MIME, limite de tamanho, nome em UUID no disco.                                                                                                                                                                                                                                                                                                                                                                                                                               | `POST .../transactions/:id/attachments`               |
+| UC-057 | Abrir ou remover o comprovante | Usuário · EDITOR | Download só por endpoint autenticado, que valida o workspace do anexo. Nunca por URL estática.                                                                                                                                                                                                                                                                                                                                                                                                        | `GET /attachments/:id` · `DELETE /attachments/:id`    |
+| UC-058 | Ver o que mudou num lançamento | Usuário          | Linha do tempo do `AuditLog`: quem alterou, quando, antes e depois.                                                                                                                                                                                                                                                                                                                                                                                                                                   | `GET .../transactions/:id/history`                    |
+| UC-059 | Não duplicar por falha de rede | Sistema          | O front manda `Idempotency-Key` em todo `POST` de criação. Mesma chave + mesmo corpo em 24 h devolve a **resposta original** sem criar nada; mesma chave com corpo diferente → `409`.                                                                                                                                                                                                                                                                                                                 | header `Idempotency-Key`                              |
+| UC-144 | Escrever um gasto numa frase   | EDITOR           | "86,40 no Hortifruti, no cartão" vira valor, descrição, conta, data e parcelas (`parseSentence`, em `shared/parsers`). A tela mostra o que entendeu, com cada trecho trocável, e quanto fica livre, **antes** de salvar. Categoria e conta que a frase não disse vêm da última vez naquele lugar. Parecendo um previsto do mês, pergunta se é ele; se for, confirma (UC-082) em vez de criar outro. Notificação colada também serve. Grava pelo UC-046, UC-047, UC-061 ou UC-082, e dá para desfazer. |
 
 ### 7.7 Cartão de crédito
 
@@ -1132,63 +1135,71 @@ HTTP → RequestId → helmet → cookie-parser
 - **SSE:** `useEventStream()` uma vez por sessão; mapa evento → chaves de query a invalidar. Reconexão com backoff e refetch geral ao reconectar.
 - **`api-client.ts`:** 401 → refresh uma vez → `/login`. Gera `Idempotency-Key` em mutations de criação e propaga `X-Request-Id`.
 - **Dinheiro:** `@fina/utils` + `Intl.NumberFormat('pt-BR')`, input mascarado. O front **formata, não calcula**.
-- **Form de transação** em Sheet, atalho `N`, toggle de tipo, sugestão de categoria, parcelamento inline em cartão.
+- **Lançar** é escrever uma frase (UC-144), atalho `N`. O formulário completo, em Sheet, fica no Extrato e abre já preenchido a partir da frase.
 - **Planejamento:** lista de lançamentos previstos e uma **grade mês a mês** (linhas = itens, colunas = meses) para digitar valores variáveis, com ações por célula: confirmar, ajustar, adiar, não vai acontecer.
 - **Previsão:** gráfico de saldo projetado com os três cenários, tabela mês a mês (entradas, saídas, sobra, quanto guardar) e destaque do primeiro mês negativo.
 - **Tabela virtualizada** com edição inline e lote. **Preview de CSV** no browser usa `@fina/parsers`, o mesmo código do worker.
-- Tema claro/escuro; sidebar desktop, bottom-nav mobile; filtros na URL com `nuqs`.
+- Tema claro/escuro; três destinos no topo e "Tudo"; filtros na URL com `nuqs`.
 
 ### 11.1 Sistema visual
 
-O que a interface usa, e por quê. Um componente novo sai daqui; nenhum escreve
-cor, raio ou sombra por conta própria.
+O Fina não guarda dinheiro, ele ajuda a decidir. A interface é uma página
+escrita, e não um painel de banco: a letra faz o trabalho que caixas, ícones e
+cores faziam. Um componente novo sai daqui; nenhum escreve cor por conta própria.
 
-- **Tokens** em `globals.css`, em OKLCH, com o par claro/escuro declarado lado a
-  lado. Três superfícies: `--background` (a tela), `--card` (o que flutua sobre
-  ela) e `--muted` (o degrau intermediário — cabeçalho de tabela, trilho de
-  barra). No claro o cartão é branco com sombra sobre um fundo cinza; no escuro
-  a hierarquia se inverte e o cartão é mais CLARO que o fundo, porque sombra
-  preta sobre fundo preto não separa nada.
-- **Paleta Ardósia** (etapa 12), tirada do _A Dictionary of Color
-  Combinations_ de Sanzo Wada, combinação nº 286: Violet Blue `#40456a` é a
-  marca, Peacock Blue `#00939b` é entrada, Burnt Sienna `#ae5224` é saída e
-  Orange Yellow `#fcb315` é atenção. Cada cor foi convertida para OKLCH e
-  ajustada até passar o contraste WCAG AA nos dois temas — o tom é o do livro,
-  a luminosidade é a que a leitura exige.
-- **Cor com significado:** `--income`, `--expense` e `--warning` são de
-  dinheiro e só de dinheiro; `--primary` é de ação e de seleção. Cada uma tem
-  três variantes declaradas: a de texto (`--income`), a de preenchimento
-  (`--income-vivid`, para barra e gráfico) e a de fundo (`--income-soft`) —
-  declaradas, e não derivadas com `/10`, porque a mesma etiqueta mudava de tom
-  conforme a superfície atrás dela.
-- **Tema:** claro, escuro ou o do sistema, escolhido em Configurações →
-  Aparência. A escolha e o modo de valores ocultos são aplicados no `<html>`
-  por um script em linha ANTES da primeira pintura, para a tela não piscar no
-  tema errado.
+- **O livre é o único destaque.** O marca-texto (`--marker`) aparece no "Livre até
+  o fim do mês" (§24), no logo e em mais nada. É o único fundo colorido do app.
+- **O estado se lê na letra**, e por isso sobrevive à escala de cinza:
+
+  | Como está escrito               | O que significa                           |
+  | ------------------------------- | ----------------------------------------- |
+  | **negrito**                     | já aconteceu                              |
+  | normal                          | previsto                                  |
+  | _itálico_, com "≈"              | estimativa; sem valor nenhum, "a estimar" |
+  | sublinhado ondulado (`overdue`) | passou da data, ou espera alguém          |
+  | riscado                         | não vai acontecer                         |
+
+- **Cor de dinheiro é só de dinheiro.** Entrada é `--income`, sempre com o sinal
+  "+"; saída é tinta, com "−". Atraso é `--warning`, erro é `--danger`, e sucesso
+  não tem cor: tem um sinal de visto. Ação também não: é uma palavra sublinhada
+  (`lk`), e só a principal de cada tela é um bloco de tinta.
+- **Tokens** em `globals.css`, em hexadecimal, com o claro e o escuro declarados
+  um depois do outro. O escuro é escolhido, e não invertido. Todo par de texto e
+  fundo tem pelo menos 4,5:1 nos dois.
+- **Sem caixa.** Não há cartão, sombra, pílula nem ícone em círculo. O que separa
+  uma seção da outra é espaço. O fio grosso (`border-foreground border-t-2`) só
+  aparece em cima de uma soma, como numa conta escrita à mão.
+- **O tempo na margem.** O Início, a tela de lançar e o Extrato põem a data numa
+  coluna à esquerda (`MarginRow`) e o texto ao lado. No celular a margem vira a
+  linha de cima, ou uma coluna estreita nas listas.
+- **Tipografia:** Literata, servida de `src/app/fonts` (licença OFL na mesma
+  pasta), com algarismos tabulares no documento inteiro. `proportional` desliga
+  isso dentro de uma frase. O corpo é de 18px.
+- **Utilitários** são declarados com `@utility`: no Tailwind v4 só eles aceitam
+  prefixo (`md:`, `hover:`). Uma classe comum com prefixo não gera CSS, sem
+  aviso.
+- **Tema:** claro, escuro ou o do sistema, em "Tudo" ou em Configurações. A
+  escolha e o modo de valores ocultos são aplicados no `<html>` por um script em
+  linha ANTES da primeira pintura, para a tela não piscar no tema errado.
 - **Valores ocultos:** todo dinheiro passa por `<Money>`, que marca o elemento
-  com `data-money`; o olho no topo liga `data-privacy` no `<html>` e uma regra
-  de CSS esconde o valor. Nenhum componente precisa saber do modo.
-- **Tipografia:** Plus Jakarta Sans por `next/font/google`, com `tnum`
-  (algarismos de largura fixa) ligado no documento inteiro. A pilha do sistema dava três espacejamentos diferentes entre
-  Windows, Mac e Linux e as colunas de dinheiro não alinhavam em nenhum.
-  `.numeral` fecha o espacejamento dos valores grandes; `.eyebrow` é o rótulo
-  de seção em versalete.
-- **Peças** em `components/ui/`: `Card` (+ `CardHeader`, `CardTitle`,
-  `CardDescription`), `Button` (+ `buttonClass`, para quando o elemento precisa
-  ser `<a>` ou `next/link`), `Badge`, `Alert` (traz o próprio ícone), `Field` —
-  a moldura comum de `Input`, `Select`, `Textarea` e `MoneyInput` —, `Sheet`,
-  `Dialog`, `Stat`, `PageHeader`, `MonthNav`, `Segmented`, `Progress`,
-  `Skeleton` e `EmptyState`.
-- **A casca** tem a lateral em três grupos com nome — _Dia a dia_, _Planejar_,
-  _Organizar_ —, a marca e o seletor de espaço no topo dela, e a ação mais
-  frequente (`Novo lançamento`) como botão fixo. No celular ela vira a barra de
-  baixo com quatro destinos mais a gaveta, e a ação principal vira um botão
-  flutuante.
-  Na etapa 12 o Início ganhou o cabeçalho em degradê da marca, com o saldo em
-  conta, e as ações rápidas; no celular as folhas (`Sheet`) sobem de baixo.
-- **Carregamento** com `Skeleton` do tamanho do conteúdo final, e não com a
-  frase "Carregando…" solta: a frase não ocupa o espaço que o dado vai ocupar,
-  então a tela saltava quando ele chegava.
+  com `data-money`; "Ocultar valores" liga `data-privacy` no `<html>` e uma regra
+  de CSS esconde o valor. `formatCents` solto na tela vaza.
+- **A casca** tem três destinos no topo (Início, Extrato e Planejamento) e
+  **Tudo**, que abre a lista completa em quatro colunas: _Dia a dia_, _Para a
+  frente_, _Para trás_ e _Arrumar_. No celular fica só "Tudo". Embaixo, em toda
+  tela de um espaço, a linha "Escreva o que gastou ou recebeu" leva ao UC-144.
+- **Toque:** todo alvo tem 44px, e nada depende de passar o mouse nem de duplo
+  clique.
+- **O logo** é um "F" feito de três linhas de uma conta, com a última grifada.
+  `components/brand.tsx`, `app/icon.svg`, os PNGs de `public/` e o `offline.html`
+  têm o mesmo desenho. Quem mudar um muda todos, e sobe o `VERSION` do `sw.js`.
+- **Peças** em `components/ui/`: `MarginRow`, `Line`, `Card` (uma seção; o nome
+  ficou de quando era cartão), `Button`, `Badge` (uma palavra, sem fundo),
+  `Alert`, `Field`, a moldura comum dos campos, `Sheet`, `Dialog`, `Stat`,
+  `PageHeader`, `BackLink`, `MonthNav`, `Segmented`, `Progress`, `Skeleton`,
+  `LoadError` e `EmptyState`.
+- **Falha não é vazio.** Tela que não carregou mostra `LoadError` com "Tentar de
+  novo". "Nada lançado ainda" só aparece quando a API respondeu que não há nada.
 
 ---
 
@@ -1516,7 +1527,8 @@ nunca acontece num processo que fica de pé.
 
 ## 21. O que o redesenho da interface mudou
 
-A §11.1 descreve o sistema visual que passou a existir. Esta seção registra o
+Esta seção é histórica: o visual que ela descreve saiu na seção 25, e o que vale
+hoje está na §11.1. Ela registra o
 que ele **consertou**, porque em quase todos os casos o problema não era de
 gosto: era a tela dizendo algo diferente do que o dado dizia, ou impedindo uma
 ação que ela mesma oferecia.
@@ -1708,8 +1720,12 @@ O plano, a auditoria e as decisões desta etapa estão em
 ## 24. Livre até o fim do mês (UC-141)
 
 Responde "quanto posso gastar até o fim do mês". O valor e cada parcela dele
-vêm prontos em `freeUntilMonthEnd`, dentro de `GET .../reports/summary`. A
-interface ainda não mostra esse número.
+vêm prontos em `freeUntilMonthEnd`, dentro de `GET .../reports/summary`. É a
+primeira frase do Início, e cada parcela abre no lugar.
+
+A única conta que o front faz com ele é a prévia do UC-144: quanto fica livre se
+este gasto for salvo (`free-effect.ts`). Ela some ao salvar, quando o número volta
+a vir da API.
 
 O que explica o atraso vem à parte, em `GET .../planned-occurrences/overdue`
 (UC-143), porque só interessa quando `overdueOutflowCents` é maior que zero. As
@@ -1779,8 +1795,8 @@ Fora da soma, para a tela poder explicar o número:
 
 - **Conta paga com lançamento solto conta duas vezes até alguém dizer que são a
   mesma coisa.** O sistema não decide sozinho: ele lista o atraso com os
-  lançamentos parecidos (UC-143) e a pessoa vincula (UC-142). A interface ainda
-  não mostra nenhum dos dois.
+  lançamentos parecidos (UC-143) e a pessoa vincula (UC-142), no Início ou na
+  grade do planejamento.
 - **Aporte previsto cumprido por transferência não se vincula.** O previsto é
   despesa e a transferência não é, então o vínculo é recusado. Quem guarda por
   transferência deve marcar o previsto como "não vai acontecer".
@@ -1789,3 +1805,33 @@ Fora da soma, para a tela poder explicar o número:
   agora. Mudar a data dela para este mês faz contar uma vez.
 - **Saldo inicial negativo de um cartão não entra na dívida**, como na tela de
   Cartões: ele não pertence a fatura nenhuma.
+
+---
+
+## 25. Calma: o visual recomeçado
+
+A interface da etapa 12 parecia banco digital, e o Fina não guarda dinheiro. O
+visual recomeçou em cima de uma pergunta só, "quanto posso gastar até o fim do
+mês", escolhido entre três protótipos. O sistema que resultou está na §11.1; aqui
+fica o que mudou de comportamento.
+
+- **O Início deixou de ser painel.** Ele responde à pergunta, abre a conta, trata o
+  que atrasou ("Já pagou?") e lista o que vem e o que já foi. Saldo por conta,
+  patrimônio e maiores gastos continuam em Contas e Relatórios.
+- **Atraso se resolve no Início,** com três saídas: confirmar, "já lancei" e "não
+  vai acontecer". Cada uma pode ser desfeita ali mesmo.
+- **Mês negativo** diz quanto falta, o que vence antes do próximo dinheiro e onde
+  adiar. Não fica vermelho.
+- **A grade de previstos** abre o painel da célula na própria linha. No celular
+  ela é uma lista de um mês, e não uma grade espremida.
+- **Cartões** diz "Limite livre", e que limite é crédito: o livre do Início é outra
+  coisa.
+- **Fora de um espaço** (avisos, configurações) o menu aponta para o último
+  aberto. Antes essas telas eram um beco.
+
+### Limitações conhecidas
+
+- A prévia do UC-144 usa os números já carregados: outra pessoa lançando no mesmo
+  instante só aparece depois de salvar.
+- `parseSentence` lê um lançamento por frase, e não entende transferência entre
+  contas, que continua no formulário.

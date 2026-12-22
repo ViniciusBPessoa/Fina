@@ -173,16 +173,16 @@ Em desenvolvimento, o Mailpit em <http://localhost:8025> recebe tudo.
 Funcionam em qualquer tela, fora dos campos de texto — digitar continua sendo
 digitar. `?` mostra a lista completa.
 
-Quem prefere o mouse tem os mesmos destinos na barra da esquerda, agrupados em
-_Dia a dia_, _Planejar_ e _Organizar_, com o botão **Novo lançamento** fixo no
-topo dela. No celular a barra vira a fileira de baixo, com os quatro destinos
-mais usados e uma gaveta para o resto.
+Quem prefere o mouse tem Início, Extrato e Planejamento no topo, e **Tudo** abre a
+lista completa. Embaixo, em qualquer tela, "Escreva o que gastou ou recebeu"
+aceita uma frase como `86,40 no Hortifruti, no cartão`.
 
 | Tecla | Vai para        |
 | ----- | --------------- |
 | `n`   | novo lançamento |
-| `l`   | lançamentos     |
+| `l`   | extrato         |
 | `i`   | início          |
+| `m`   | planejamento    |
 | `p`   | previsão        |
 | `o`   | orçamentos      |
 | `r`   | relatórios      |
