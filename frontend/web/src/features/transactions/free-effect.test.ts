@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { FreeEntry, FreeUntilMonthEnd } from '@fina/contracts';
-import { freeAfter, plannedLookalike } from './free-effect';
+import { freeAfter, freeAfterTransfer, plannedLookalike } from './free-effect';
 
 const previsto = (over: Partial<FreeEntry>): FreeEntry => ({
   name: 'Condomínio',
@@ -106,6 +106,78 @@ describe('freeAfter — a prévia do livre', () => {
     expect(freeAfter(livre, { ...gasto, date: '2027-01-02' }, conta)).toEqual({
       kind: 'outside',
       reason: 'next-month',
+    });
+  });
+});
+
+describe('freeAfterTransfer — dinheiro mudando de conta', () => {
+  const desde = '2026-07-01';
+  const corrente = { id: 'corrente', type: 'CHECKING' as const, initialBalanceDate: desde };
+  const carteira = { id: 'carteira', type: 'CASH' as const, initialBalanceDate: desde };
+  const poupanca = { id: 'poupanca', type: 'SAVINGS' as const, initialBalanceDate: desde };
+  const fora = { id: 'fora', type: 'CHECKING' as const, initialBalanceDate: desde };
+  const comCarteira: FreeUntilMonthEnd = {
+    ...livre,
+    details: {
+      ...livre.details,
+      accounts: [
+        ...livre.details.accounts,
+        { accountId: 'carteira', name: 'Carteira', balanceCents: 0 },
+      ],
+    },
+  };
+  const mover = (amountCents: number, date = '2026-12-21') => ({ amountCents, date });
+
+  it('guardar o que o plano pedia não muda o livre; o que passa dele sai', () => {
+    // O plano ainda pede 1.200,00.
+    expect(freeAfterTransfer(livre, mover(30_000), corrente, poupanca)).toMatchObject({
+      freeCents: 124_000,
+      deltaCents: 0,
+    });
+    expect(freeAfterTransfer(livre, mover(150_000), corrente, poupanca)).toMatchObject({
+      freeCents: 94_000,
+      deltaCents: -30_000,
+    });
+  });
+
+  it('guardado no mês passado não cumpre o plano deste', () => {
+    expect(freeAfterTransfer(livre, mover(30_000, '2026-11-28'), corrente, poupanca)).toMatchObject(
+      { deltaCents: -30_000 },
+    );
+  });
+
+  it('para uma conta que não conta no livre, sai inteiro', () => {
+    expect(freeAfterTransfer(livre, mover(30_000), corrente, fora)).toMatchObject({
+      deltaCents: -30_000,
+    });
+  });
+
+  it('entre a corrente e a carteira nada muda', () => {
+    expect(freeAfterTransfer(comCarteira, mover(5_000), corrente, carteira)).toEqual({
+      kind: 'outside',
+      reason: 'between',
+    });
+  });
+
+  it('resgate: com plano não chuta; sem plano, soma', () => {
+    expect(freeAfterTransfer(livre, mover(5_000), poupanca, corrente)).toEqual({
+      kind: 'outside',
+      reason: 'savings-back',
+    });
+    const semPlano = { ...livre, details: { ...livre.details, savingsTargetCents: 0 } };
+    expect(freeAfterTransfer(semPlano, mover(5_000), poupanca, corrente)).toMatchObject({
+      deltaCents: 5_000,
+    });
+  });
+
+  it('mês que vem e antes do saldo inicial ficam fora', () => {
+    expect(freeAfterTransfer(livre, mover(5_000, '2027-01-02'), corrente, poupanca)).toEqual({
+      kind: 'outside',
+      reason: 'next-month',
+    });
+    expect(freeAfterTransfer(livre, mover(5_000, '2026-06-30'), corrente, poupanca)).toEqual({
+      kind: 'outside',
+      reason: 'before-balance',
     });
   });
 });

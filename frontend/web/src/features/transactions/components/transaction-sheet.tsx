@@ -55,7 +55,10 @@ interface TransactionSheetProps {
    * É só o ponto de partida: a pessoa confere e salva pelo caminho de sempre.
    */
   draft?: Partial<
-    Pick<Transaction, 'type' | 'date' | 'amountCents' | 'description' | 'accountId' | 'categoryId'>
+    Pick<
+      Transaction,
+      'type' | 'date' | 'amountCents' | 'description' | 'accountId' | 'toAccountId' | 'categoryId'
+    >
   > & {
     /** Quantas parcelas a frase pediu. */
     installments?: number;
@@ -92,7 +95,9 @@ export function TransactionSheet({
   );
   const [notes, setNotes] = useState(transaction?.notes ?? '');
   const [accountId, setAccountId] = useState(transaction?.accountId ?? draft?.accountId ?? '');
-  const [toAccountId, setToAccountId] = useState(transaction?.toAccountId ?? '');
+  const [toAccountId, setToAccountId] = useState(
+    transaction?.toAccountId ?? draft?.toAccountId ?? '',
+  );
   const [categoryId, setCategoryId] = useState(transaction?.categoryId ?? draft?.categoryId ?? '');
   const [tagIds, setTagIds] = useState<string[]>(transaction?.tags.map((t) => t.id) ?? []);
   const [installmentCount, setInstallmentCount] = useState(draft?.installments ?? 1);

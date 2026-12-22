@@ -24,12 +24,14 @@ export interface SentenceAccount {
 export interface SentenceDraft {
   /** `null` enquanto a frase não tem valor. */
   amountCents: number | null;
-  type: 'INCOME' | 'EXPENSE';
+  type: 'INCOME' | 'EXPENSE' | 'TRANSFER';
   /** Vazia quando a frase só tem o valor. */
   description: string;
   date: ISODate;
   /** A conta que a frase cita pelo nome, ou a do tipo que ela cita. */
   accountId: string | null;
+  /** Só em `TRANSFER`: para onde foi. `null` quando a frase não disse. */
+  toAccountId?: string | null;
   /** "em 3x". Uma vez quando a frase não diz. */
   installments: number;
 }
@@ -63,7 +65,9 @@ const AMOUNTS = [
 ];
 
 const INCOME = word('recebi|receb[ei]do|ganhei|entrou|caiu|sal[aá]rio|estorno|reembolso');
-const VERBS = word('gastei|paguei|comprei|recebi|ganhei|entrou|entraram|caiu|foi|foram');
+const VERBS = word(
+  'gastei|paguei|comprei|recebi|ganhei|entrou|entraram|caiu|foi|foram|transferi|mandei|passei|investi|tirei',
+);
 
 /** A forma de pagamento, e o tipo de conta em que ela mexe. */
 const CHANNELS: ReadonlyArray<[RegExp, readonly string[]]> = [
@@ -81,6 +85,54 @@ const CHANNELS: ReadonlyArray<[RegExp, readonly string[]]> = [
     ['CHECKING', 'CASH'],
   ],
 ];
+
+/**
+ * Dinheiro mudando de lugar entre contas da própria pessoa.
+ *
+ * O verbo sozinho não basta: "transferi 200 pra Maria" é gasto, e "passei 80 no
+ * mercado" também. Por isso `needs` diz qual ponta a frase PRECISA citar para
+ * ser transferência; as outras pontas saem do costume (`from`, `to`), que é o
+ * tipo de conta em que esse verbo mexe.
+ */
+interface Move {
+  verb: RegExp;
+  needs?: 'from' | 'to';
+  from: readonly string[];
+  to: readonly string[];
+}
+const SPENDABLE = ['CHECKING', 'CASH'] as const;
+const MOVES: readonly Move[] = [
+  { verb: word('guardei|poupei'), from: SPENDABLE, to: ['SAVINGS', 'INVESTMENT'] },
+  { verb: word('saquei'), from: ['CHECKING', 'SAVINGS'], to: ['CASH'] },
+  {
+    verb: word('investi|apliquei'),
+    needs: 'to',
+    from: SPENDABLE,
+    to: ['INVESTMENT', 'SAVINGS'],
+  },
+  {
+    verb: word('resgatei|tirei|retirei'),
+    needs: 'from',
+    from: ['SAVINGS', 'INVESTMENT'],
+    to: SPENDABLE,
+  },
+  {
+    verb: word('transferi|transfer[eê]ncia|passei|mandei|movi|coloquei|botei|depositei'),
+    needs: 'to',
+    from: SPENDABLE,
+    to: [],
+  },
+];
+
+/** A conta pelo que ela é, para quem não escreve o nome que cadastrou. */
+const KINDS: ReadonlyArray<[string, string]> = [
+  ['SAVINGS', 'poupan[cç]a'],
+  ['INVESTMENT', 'investimentos?'],
+  ['CASH', 'carteira'],
+  ['CHECKING', 'conta\\s+corrente|corrente'],
+];
+const FROM = 'd[oa]|de';
+const TO = 'para(?:\\s+[oa])?|pr[oa]|n[oa]|em';
 
 const LEADING = /^(?:[\s,.;:–-]+|(?:n[oa]s?|em|de|d[oa]s?|com|para|pr[oa]|pra|via|e)\s+)+/iu;
 const TRAILING = /(?:[\s,.;:–-]+|\s(?:n[oa]s?|em|de|d[oa]s?|com|para|pr[oa]|pra|via|e))+$/iu;
@@ -102,6 +154,19 @@ export function parseSentence(
     return match;
   };
 
+  const move = readMove(rest, take, accounts);
+  if (move) {
+    const date = takeDate(take, todayDate);
+    return {
+      amountCents: takeAmount(take),
+      type: 'TRANSFER',
+      description: describe(rest),
+      date,
+      ...move,
+      installments: 1,
+    };
+  }
+
   const type = INCOME.test(rest) ? 'INCOME' : 'EXPENSE';
 
   // A conta pelo nome vem primeiro: "Cartão Nubank" contém "cartão", e "Conta
@@ -115,13 +180,7 @@ export function parseSentence(
   const installments = Number(take(INSTALLMENTS)?.[1] ?? 1);
   const date = takeDate(take, todayDate);
 
-  let amountCents: number | null = null;
-  for (const pattern of AMOUNTS) {
-    const match = take(pattern);
-    if (!match?.[1]) continue;
-    amountCents = toCents(match[1]);
-    break;
-  }
+  const amountCents = takeAmount(take);
 
   // "cartão de débito" tem de ser lido inteiro antes de "cartão".
   const debit = /d[eé]bito/iu.test(rest);
@@ -133,13 +192,78 @@ export function parseSentence(
   take(VERBS);
 
   return {
-    amountCents: amountCents === 0 ? null : amountCents,
+    amountCents,
     type,
     description: describe(rest),
     date,
     accountId: (named ?? byChannel)?.id ?? null,
     installments: installments >= 2 && installments <= 24 ? installments : 1,
   };
+}
+
+type Take = (pattern: RegExp) => RegExpExecArray | null;
+
+function takeAmount(take: Take): number | null {
+  for (const pattern of AMOUNTS) {
+    const match = take(pattern);
+    if (match?.[1]) return toCents(match[1]) || null;
+  }
+  return null;
+}
+
+/** As duas pontas, ou `null` quando a frase não é uma transferência. */
+function readMove(
+  text: string,
+  take: Take,
+  accounts: readonly SentenceAccount[],
+): { accountId: string | null; toAccountId: string | null } | null {
+  const move = MOVES.find(({ verb }) => verb.test(text));
+  if (!move) return null;
+
+  // Cartão não é ponta: mandar dinheiro para ele é pagar fatura (UC-065).
+  const own = accounts.filter((account) => account.type !== 'CREDIT_CARD');
+  const from = findEnd(text, FROM, own);
+  const to = findEnd(text, TO, own);
+  if (move.needs === 'to' && !to) return null;
+  if (move.needs === 'from' && !from) return null;
+
+  const usual = (types: readonly string[], except: string | undefined) =>
+    types
+      .map((type) => own.find((account) => account.type === type && account.id !== except))
+      .find(Boolean);
+  const source = from?.account ?? usual(move.from, to?.account.id);
+  const target = to?.account ?? usual(move.to, source?.id);
+
+  // Sem carteira cadastrada, o dinheiro sacado saiu do que o app acompanha.
+  if (!target && move.to[0] === 'CASH') return null;
+
+  if (from) take(from.pattern);
+  if (to) take(to.pattern);
+  take(move.verb);
+  return {
+    accountId: source?.id ?? null,
+    toAccountId: target && target.id !== source?.id ? target.id : null,
+  };
+}
+
+/** A conta que vem depois de "da" ou de "para a": pelo nome, ou pelo que ela é. */
+function findEnd(
+  text: string,
+  prefix: string,
+  accounts: readonly SentenceAccount[],
+): { account: SentenceAccount; pattern: RegExp } | null {
+  const after = (name: string) =>
+    word(`(?:${prefix})\\s+(?:minha\\s+|meu\\s+)?(?:conta\\s+)?(?:${name})`);
+
+  const byName = [...accounts]
+    .filter((account) => account.name.trim().length >= 3)
+    .sort((a, b) => b.name.length - a.name.length)
+    .map((account) => ({ account, pattern: after(escape(account.name)) }));
+  const byKind = KINDS.flatMap(([type, name]) => {
+    const account = accounts.find((candidate) => candidate.type === type);
+    return account ? [{ account, pattern: after(name) }] : [];
+  });
+  return [...byName, ...byKind].find(({ pattern }) => pattern.test(text)) ?? null;
 }
 
 /** O dia existe? "45/13" e "31/02" não. */
@@ -167,7 +291,7 @@ function toCents(raw: string): number {
   return Number(whole) * 100 + Number(cents.padEnd(2, '0'));
 }
 
-function takeDate(take: (pattern: RegExp) => RegExpExecArray | null, todayDate: ISODate): ISODate {
+function takeDate(take: Take, todayDate: ISODate): ISODate {
   for (const [pattern, delta] of RELATIVE) {
     if (take(pattern)) return addDays(todayDate, delta);
   }

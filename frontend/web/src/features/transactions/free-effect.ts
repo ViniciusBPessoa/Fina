@@ -18,7 +18,10 @@ export interface DraftMoney {
 export type FreeEffect =
   | { kind: 'changes'; freeCents: number; deltaCents: number; laterCents: number }
   /** O dinheiro mexe, mas não no que está livre. */
-  | { kind: 'outside'; reason: 'account' | 'before-balance' | 'next-month' };
+  | {
+      kind: 'outside';
+      reason: 'account' | 'before-balance' | 'next-month' | 'between' | 'savings-back';
+    };
 
 export function freeAfter(
   free: FreeUntilMonthEnd,
@@ -50,6 +53,54 @@ export function freeAfter(
     laterCents: draft.amountCents - now,
   };
 }
+
+/**
+ * O que mudar dinheiro de conta faria com o livre.
+ *
+ * Guardar cumpre o plano antes de diminuir o livre: o que o plano ainda pedia já
+ * estava separado, e só o que passar disso sai do que dá para gastar.
+ */
+export function freeAfterTransfer(
+  free: FreeUntilMonthEnd,
+  draft: { amountCents: number; date: string },
+  from: TransferEnd,
+  to: TransferEnd,
+): FreeEffect {
+  const { components, details, period, freeCents } = free;
+  const spendable = (end: TransferEnd) => details.accounts.some((a) => a.accountId === end.id);
+  const [leaves, arrives] = [spendable(from), spendable(to)];
+
+  if (leaves && arrives) return { kind: 'outside', reason: 'between' };
+  if (!leaves && !arrives) return { kind: 'outside', reason: 'account' };
+  if (draft.date > period.to) return { kind: 'outside', reason: 'next-month' };
+  if (draft.date < (leaves ? from : to).initialBalanceDate) {
+    return { kind: 'outside', reason: 'before-balance' };
+  }
+
+  const saving = (end: TransferEnd) => end.type === 'SAVINGS' || end.type === 'INVESTMENT';
+  const thisMonth = draft.date >= period.from;
+  const changes = (deltaCents: number): FreeEffect => ({
+    kind: 'changes',
+    freeCents: freeCents + deltaCents,
+    deltaCents,
+    laterCents: 0,
+  });
+
+  if (leaves) {
+    const planned =
+      saving(to) && thisMonth ? Math.min(draft.amountCents, components.savingsRemainingCents) : 0;
+    return changes(planned - draft.amountCents);
+  }
+
+  // O que volta da poupança volta a faltar no plano, e quanto depende do que já
+  // foi guardado além dele, que não vem no resumo. Melhor dizer isso que chutar.
+  if (saving(from) && thisMonth && details.savingsTargetCents > 0) {
+    return { kind: 'outside', reason: 'savings-back' };
+  }
+  return changes(draft.amountCents);
+}
+
+type TransferEnd = Pick<Account, 'id' | 'type' | 'initialBalanceDate'>;
 
 const plain = (value: string) => value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
 

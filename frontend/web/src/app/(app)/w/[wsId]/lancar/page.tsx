@@ -8,7 +8,10 @@
  * passa a ser, ANTES de salvar. É essa segunda parte que faz lançar valer a
  * pena: o número que interessa muda na frente de quem decide.
  *
- * O formulário inteiro (transferência, etiquetas, observações, pendente)
+ * "Guardei 300 na poupança" é transferência, e não gasto: as duas contas aparecem
+ * no lugar da categoria.
+ *
+ * O formulário inteiro (etiquetas, observações, pendente)
  * continua existindo e abre daqui já preenchido.
  */
 
@@ -35,16 +38,23 @@ import {
   useTransactions,
 } from '@/features/transactions/api';
 import { TransactionSheet } from '@/features/transactions/components/transaction-sheet';
-import { freeAfter, plannedLookalike } from '@/features/transactions/free-effect';
+import {
+  freeAfter,
+  freeAfterTransfer,
+  plannedLookalike,
+} from '@/features/transactions/free-effect';
 import { ApiError } from '@/lib/api-client';
 import { currentMonth, formatLongDay, formatMonthLong } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { useWorkspace } from '@/providers/workspace-provider';
 
+type EntryType = 'INCOME' | 'EXPENSE' | 'TRANSFER';
+
 /** O que a pessoa trocou à mão. Vale mais que a frase até a próxima anotação. */
 interface Override {
-  type?: 'INCOME' | 'EXPENSE';
+  type?: EntryType;
   accountId?: string;
+  toAccountId?: string;
   categoryId?: string;
   date?: string;
 }
@@ -171,7 +181,20 @@ function Writer({ accounts }: { accounts: Account[] }) {
 
   const past = search.length >= 3 ? similar.data?.data.filter((tx) => tx.type === type) : undefined;
   const usable = (id: string | null | undefined) => accounts.find((account) => account.id === id);
+  /** Cartão não é ponta de transferência: mandar dinheiro para ele é pagar fatura. */
+  const own = accounts.filter((a) => a.type !== 'CREDIT_CARD');
+  const moving = type === 'TRANSFER';
+  const target = moving
+    ? own.find((a) => a.id === (override.toAccountId ?? parsed.toAccountId))
+    : undefined;
+  const source = moving
+    ? (own.find((a) => a.id === (override.accountId ?? parsed.accountId)) ??
+      own.find((a) => a.type === 'CHECKING' && a.id !== target?.id) ??
+      own.find((a) => a.id !== target?.id))
+    : undefined;
+
   const account =
+    source ??
     usable(override.accountId) ??
     usable(parsed.accountId) ??
     usable(past?.[0]?.accountId) ??
@@ -190,13 +213,20 @@ function Writer({ accounts }: { accounts: Account[] }) {
   const count = account.type === 'CREDIT_CARD' && type === 'EXPENSE' ? parsed.installments : 1;
   const free = summary.data?.freeUntilMonthEnd;
   const planned =
-    free && amountCents && !notPlanned && count === 1
+    free && amountCents && !notPlanned && count === 1 && type !== 'TRANSFER'
       ? plannedLookalike(free, { type, amountCents, description })
       : null;
 
   const pending =
     create.isPending || installments.isPending || confirm.isPending || remove.isPending;
-  const ready = amountCents !== null && description !== '';
+  const ready =
+    amountCents !== null &&
+    (moving ? target !== undefined && target.id !== account.id : description !== '');
+  /** "Paguei a fatura" como gasto contaria de novo o que o cartão já contou. */
+  const invoiceCard =
+    type === 'EXPENSE' && /(?<!\p{L})fatura(?!\p{L})/iu.test(text)
+      ? accounts.find((a) => a.type === 'CREDIT_CARD')
+      : undefined;
 
   function reset() {
     setText('');
@@ -208,6 +238,7 @@ function Writer({ accounts }: { accounts: Account[] }) {
   async function save(asPlanned: boolean) {
     if (!ready || pending) return;
     setError(null);
+    const name = description || (target ? `Transferência para ${target.name}` : '');
     try {
       let undo: () => Promise<unknown>;
 
@@ -239,16 +270,17 @@ function Writer({ accounts }: { accounts: Account[] }) {
           status: date > today() ? 'PENDING' : 'CLEARED',
           date,
           amountCents,
-          description,
+          description: name,
           accountId: account.id,
-          categoryId: category?.id ?? null,
+          toAccountId: target?.id ?? null,
+          categoryId: moving ? null : (category?.id ?? null),
           tagIds: [],
         });
         undo = () => remove.mutateAsync(tx.id);
       }
 
       setSaved({
-        text: asPlanned && planned ? planned.name : description,
+        text: asPlanned && planned ? planned.name : name,
         cents: amountCents,
         undo,
       });
@@ -327,8 +359,8 @@ function Writer({ accounts }: { accounts: Account[] }) {
           {text.trim() === '' ? (
             <div className="text-muted-foreground mt-6 max-w-prose space-y-2">
               <p>
-                Diga o valor e onde foi. “32 na padaria, no Pix”, “300 de tênis em 3x no cartão” e
-                “recebi 200 da Maria ontem” funcionam.
+                Diga o valor e onde foi. “32 na padaria, no Pix”, “300 de tênis em 3x no cartão”,
+                “recebi 200 da Maria ontem” e “guardei 300 na poupança” funcionam.
               </p>
               <p>A notificação do banco também: copie o texto dela e cole aqui.</p>
             </div>
@@ -345,7 +377,7 @@ function Writer({ accounts }: { accounts: Account[] }) {
                   onChange={(value) =>
                     setOverride((o) => ({
                       ...o,
-                      type: value as 'INCOME' | 'EXPENSE',
+                      type: value as EntryType,
                       // A categoria de saída não existe do outro lado.
                       categoryId: undefined,
                     }))
@@ -353,6 +385,9 @@ function Writer({ accounts }: { accounts: Account[] }) {
                   options={[
                     ['EXPENSE', 'gastei'],
                     ['INCOME', 'recebi'],
+                    ...(own.length > 1 || moving
+                      ? [['TRANSFER', 'passei'] as [string, string]]
+                      : []),
                   ]}
                 />{' '}
                 <Money plain cents={amountCents} className="proportional font-[650]" />
@@ -362,14 +397,30 @@ function Writer({ accounts }: { accounts: Account[] }) {
                     , <strong className="font-[650]">{description}</strong>
                   </>
                 )}
-                ,{' '}
+                {moving ? (description === '' ? ' de ' : ', de ') : ', '}
                 <Inline
-                  label="Conta"
+                  label={moving ? 'Sai de' : 'Conta'}
                   className={word}
                   value={account.id}
                   onChange={(accountId) => setOverride((o) => ({ ...o, accountId }))}
-                  options={accounts.map((a) => [a.id, a.name])}
+                  options={(moving ? own : accounts).map((a) => [a.id, a.name])}
                 />
+                {moving && (
+                  <>
+                    {' '}
+                    para{' '}
+                    <Inline
+                      label="Vai para"
+                      className={word}
+                      value={target?.id ?? ''}
+                      onChange={(toAccountId) => setOverride((o) => ({ ...o, toAccountId }))}
+                      options={[
+                        ...(target ? [] : [['', 'qual conta?'] as [string, string]]),
+                        ...own.map((a): [string, string] => [a.id, a.name]),
+                      ]}
+                    />
+                  </>
+                )}
                 , em{' '}
                 <input
                   type="date"
@@ -378,21 +429,50 @@ function Writer({ accounts }: { accounts: Account[] }) {
                   onChange={(event) => setOverride((o) => ({ ...o, date: event.target.value }))}
                   className={word}
                 />
-                , como{' '}
-                <Inline
-                  label="Categoria"
-                  className={word}
-                  value={category?.id ?? ''}
-                  onChange={(categoryId) => setOverride((o) => ({ ...o, categoryId }))}
-                  options={[
-                    ['', 'sem categoria'],
-                    ...options.map((c): [string, string] => [c.id, c.name]),
-                  ]}
-                />
+                {!moving && (
+                  <>
+                    , como{' '}
+                    <Inline
+                      label="Categoria"
+                      className={word}
+                      value={category?.id ?? ''}
+                      onChange={(categoryId) => setOverride((o) => ({ ...o, categoryId }))}
+                      options={[
+                        ['', 'sem categoria'],
+                        ...options.map((c): [string, string] => [c.id, c.name]),
+                      ]}
+                    />
+                  </>
+                )}
                 .
               </p>
 
-              {description === '' ? (
+              {invoiceCard && (
+                <p className="mt-4">
+                  Se é o pagamento da fatura, registre nela: as compras já contaram, e um gasto novo
+                  contaria de novo.{' '}
+                  <Link href={`${base}/cartoes/${invoiceCard.id}/faturas`} className="lk">
+                    Ir para as faturas
+                  </Link>
+                </p>
+              )}
+
+              {moving && !ready ? (
+                <p className="text-muted-foreground mt-4">
+                  {own.length < 2 ? (
+                    <>
+                      Falta cadastrar a conta para onde o dinheiro foi.{' '}
+                      <Link href={`${base}/contas`} className="lk">
+                        Ir para Contas
+                      </Link>
+                    </>
+                  ) : target ? (
+                    'As duas contas são a mesma.'
+                  ) : (
+                    'Falta dizer para qual conta foi.'
+                  )}
+                </p>
+              ) : !moving && description === '' ? (
                 <p className="text-muted-foreground mt-4">Falta dizer onde foi ou com o quê.</p>
               ) : (
                 <>
@@ -406,18 +486,28 @@ function Writer({ accounts }: { accounts: Account[] }) {
                       <PlannedEffect
                         planned={planned.amountCents}
                         cents={amountCents}
-                        type={type}
+                        income={type === 'INCOME'}
                       />
                     </p>
                   ) : (
                     free && (
                       <After
                         free={free}
-                        effect={freeAfter(
-                          free,
-                          { type, amountCents, date, accountId: account.id, installments: count },
-                          account,
-                        )}
+                        effect={
+                          type === 'TRANSFER'
+                            ? freeAfterTransfer(free, { amountCents, date }, account, target!)
+                            : freeAfter(
+                                free,
+                                {
+                                  type,
+                                  amountCents,
+                                  date,
+                                  accountId: account.id,
+                                  installments: count,
+                                },
+                                account,
+                              )
+                        }
                       />
                     )
                   )}
@@ -467,7 +557,8 @@ function Writer({ accounts }: { accounts: Account[] }) {
             description,
             ...(amountCents ? { amountCents } : {}),
             ...(text.trim() ? { accountId: account.id } : {}),
-            ...(category ? { categoryId: category.id } : {}),
+            ...(target ? { toAccountId: target.id } : {}),
+            ...(category && !moving ? { categoryId: category.id } : {}),
             installments: count,
           }}
         />
@@ -511,16 +602,25 @@ function Inline({
 
 type Free = NonNullable<ReturnType<typeof useSummary>['data']>['freeUntilMonthEnd'];
 
+const OUTSIDE = {
+  account: 'O livre não muda. Ele só conta o dinheiro da conta corrente, da carteira e do cartão.',
+  'next-month': 'O livre não muda. A data é do mês que vem.',
+  'before-balance':
+    'O livre não muda. A data é anterior ao saldo inicial da conta, que já contém este valor.',
+  between: 'O livre não muda: o dinheiro continua à mão.',
+  'savings-back':
+    'O que volta da poupança volta a faltar no seu plano. Só fica livre o que passar do que ele pede neste mês.',
+} as const;
+
 function After({ free, effect }: { free: Free; effect: ReturnType<typeof freeAfter> }) {
   if (effect.kind === 'outside') {
+    return <p className="text-muted-foreground mt-5">{OUTSIDE[effect.reason]}</p>;
+  }
+
+  if (effect.deltaCents === 0) {
     return (
       <p className="text-muted-foreground mt-5">
-        O livre não muda.{' '}
-        {effect.reason === 'account'
-          ? 'Ele só conta o dinheiro da conta corrente, da carteira e do cartão.'
-          : effect.reason === 'next-month'
-            ? 'A data é do mês que vem.'
-            : 'A data é anterior ao saldo inicial da conta, que já contém este valor.'}
+        O livre não muda: o seu plano já separava este dinheiro para guardar.
       </p>
     );
   }
@@ -556,13 +656,13 @@ function After({ free, effect }: { free: Free; effect: ReturnType<typeof freeAft
 function PlannedEffect({
   planned,
   cents,
-  type,
+  income,
 }: {
   planned: number | null;
   cents: number;
-  type: 'INCOME' | 'EXPENSE';
+  income: boolean;
 }) {
-  if (type === 'INCOME') return <>Se for, passa a contar no livre.</>;
+  if (income) return <>Se for, passa a contar no livre.</>;
   // Sem estimativa, ele não estava separado.
   const difference = cents - (planned ?? 0);
   if (difference === 0) return <>Se for, o livre não muda: já estava separado.</>;

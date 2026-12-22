@@ -96,6 +96,65 @@ describe('parseSentence — parcelas', () => {
   });
 });
 
+describe('parseSentence — dinheiro mudando de conta', () => {
+  it.each([
+    ['guardei 300', 30_000, 'corrente', 'poupanca', ''],
+    ['guardei 300 na poupanca pra viagem', 30_000, 'corrente', 'poupanca', 'Viagem'],
+    ['transferi 1.200,50 da Nubank conta para a Poupança', 120_050, 'corrente', 'poupanca', ''],
+    ['passei 50 pra carteira', 5_000, 'corrente', 'carteira', ''],
+    ['saquei 100', 10_000, 'corrente', 'carteira', ''],
+    ['tirei 250 da poupança', 25_000, 'poupanca', 'corrente', ''],
+    ['transferi 80 da carteira pra conta corrente', 8_000, 'carteira', 'corrente', ''],
+  ])('%s', (texto, amountCents, accountId, toAccountId, description) => {
+    expect(ler(texto)).toEqual({
+      type: 'TRANSFER',
+      amountCents,
+      accountId,
+      toAccountId,
+      description,
+      date: HOJE,
+      installments: 1,
+    });
+  });
+
+  it('a data também vale', () => {
+    expect(ler('guardei 300 ontem')).toMatchObject({ amountCents: 30_000, date: '2026-12-20' });
+    expect(ler('dia 12 guardei 300')).toMatchObject({ amountCents: 30_000, date: '2026-12-12' });
+  });
+
+  it.each([
+    'transferi 200 pra Maria',
+    'transferi 200 pra conta da Maria',
+    'mandei 50 pro João no pix',
+    'passei 80 no mercado em dinheiro',
+    'passei 80 no cartão',
+    'investi 300 num curso',
+    'tirei 40 de xerox',
+  ])('o verbo sozinho não basta: "%s" é gasto', (texto) => {
+    expect(ler(texto)).toMatchObject({ type: 'EXPENSE' });
+    expect(ler(texto)).not.toHaveProperty('toAccountId');
+  });
+
+  it('o verbo do gasto não sobra na descrição', () => {
+    expect(ler('transferi 200 pra Maria').description).toBe('Maria');
+    expect(ler('passei 80 no mercado no débito')).toMatchObject({
+      description: 'Mercado',
+      accountId: 'corrente',
+    });
+  });
+
+  it('sem a conta de destino cadastrada, não inventa uma', () => {
+    const so = [CONTAS[0]!];
+    expect(parseSentence('guardei 300', HOJE, so)).toMatchObject({
+      type: 'TRANSFER',
+      accountId: 'corrente',
+      toAccountId: null,
+    });
+    // Sem carteira, o dinheiro sacado sai do que o app acompanha.
+    expect(parseSentence('saquei 100', HOJE, so).type).toBe('EXPENSE');
+  });
+});
+
 describe('parseSentence — frase incompleta', () => {
   it('sem valor, devolve o que entendeu e deixa o valor vazio', () => {
     expect(ler('Hortifruti')).toMatchObject({ amountCents: null, description: 'Hortifruti' });
