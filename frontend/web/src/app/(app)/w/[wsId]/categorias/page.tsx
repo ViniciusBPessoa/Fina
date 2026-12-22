@@ -168,7 +168,9 @@ function CategoryRow({
       </div>
 
       {canEdit && !category.isSystem && (
-        <div className="flex shrink-0 gap-1 opacity-0 transition group-hover:opacity-100 focus-within:opacity-100">
+        // Só some onde existe ponteiro para trazer de volta. No toque não há
+        // hover: os botões ficavam invisíveis para sempre.
+        <div className="pointer-fine:opacity-0 flex shrink-0 gap-1 transition group-hover:opacity-100 focus-within:opacity-100">
           <Button variant="ghost" size="sm" onClick={onEdit} aria-label={`Editar ${category.name}`}>
             <Pencil className="size-3.5" />
           </Button>

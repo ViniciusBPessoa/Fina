@@ -277,7 +277,7 @@ function Row({
           celular (sem ponteiro) ele fica visível. */}
       <button
         type="button"
-        className="hover:bg-accent text-muted-foreground hover:text-foreground grid size-8 shrink-0 place-items-center rounded-full transition md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100"
+        className="hover:bg-accent text-muted-foreground hover:text-foreground grid size-8 shrink-0 place-items-center rounded-full transition pointer-fine:opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
         onClick={() => onMenu(transaction)}
         aria-label={`Ações de ${transaction.description}`}
       >
