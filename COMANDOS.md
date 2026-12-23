@@ -139,6 +139,27 @@ taskkill /PID <pid> /F
 
 ---
 
+## Capturas das telas
+
+Comparam a interface com uma base, em 390 e 1440 px, claro e escuro. Usam respostas
+gravadas com dados fictícios e o relógio parado em 17/12/2026: não sobem banco, API
+nem worker, e não tocam nos seus dados.
+
+```bash
+pnpm build                                          # as capturas usam o build
+pnpm --filter @fina/e2e run visual:atualizar        # tira a base (no commit de partida)
+pnpm visual                                         # compara com a base
+```
+
+A base fica em `tooling/e2e/visual/base/`, fora do git. Só quando uma tela passa a
+pedir outra coisa à API é preciso regravar, com o Docker aberto:
+
+```bash
+pnpm --filter @fina/e2e run visual:gravar           # pilha própria (fina-visual), que some no fim
+```
+
+---
+
 ## O resto
 
 ```bash

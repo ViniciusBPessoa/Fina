@@ -17,8 +17,9 @@ export default defineConfig({
   snapshotPathTemplate: '{testDir}/base/{arg}{ext}',
   timeout: 60_000,
   fullyParallel: true,
-  workers: 6,
-  retries: 0,
+  workers: 5,
+  // Uma: diferença de pixel falha nas duas, e soluço do servidor local não.
+  retries: 1,
   reporter: [['list']],
   expect: {
     toHaveScreenshot: { animations: 'disabled', caret: 'hide', maxDiffPixels: 0 },

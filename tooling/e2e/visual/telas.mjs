@@ -69,6 +69,8 @@ export function settle(page) {
       () => {
         const main = document.querySelector('main');
         return (
+          // Sem a folha de estilo a captura seria de uma página crua.
+          getComputedStyle(document.documentElement).getPropertyValue('--background') &&
           main?.querySelector('h1, h2, [role=alert]') &&
           !main.querySelector('.animate-pulse') &&
           !/Carregando|Calculando|Conferindo|Abrindo seu/.test(main.innerText)
