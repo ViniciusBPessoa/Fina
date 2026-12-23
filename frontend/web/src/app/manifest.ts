@@ -13,7 +13,7 @@ import type { MetadataRoute } from 'next';
  * raiz, que redireciona para o último espaço — e não para um `/w/{id}`
  * gravado, que apontaria para um espaço que pode ter sido apagado.
  *
- * As cores são as do tema claro (§11): papel branco e tinta. O navegador pinta a
+ * As cores são as do tema claro (DESIGN.md): o cinza do fundo. O navegador pinta a
  * tela de abertura com elas antes de o React existir, então um valor fora do
  * tema apareceria como um flash de cor errada a cada abertura.
  */
@@ -25,8 +25,8 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: '/',
     display: 'standalone',
     orientation: 'portrait',
-    background_color: '#ffffff',
-    theme_color: '#ffffff',
+    background_color: '#eff0f1',
+    theme_color: '#eff0f1',
     lang: 'pt-BR',
     categories: ['finance', 'productivity'],
     icons: [

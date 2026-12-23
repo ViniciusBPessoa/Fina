@@ -13,9 +13,10 @@
  * pé do menu.
  */
 
+import { CalendarDays, House, List, Plus, Wallet } from 'lucide-react';
 import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useMemo } from 'react';
-import { AppShell, type NavGroup, type NavItem } from '@/components/app-shell';
+import { AppShell, type MainNavItem, type NavGroup } from '@/components/app-shell';
 import { Logo } from '@/components/brand';
 import { MenuFooter } from '@/components/menu-footer';
 import { LoadError } from '@/components/ui/load-error';
@@ -87,18 +88,6 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     ];
   }, [navId]);
 
-  const shortcuts = useMemo<NavItem[]>(
-    () =>
-      navId
-        ? [
-            { href: `/w/${navId}`, label: 'Início' },
-            { href: `/w/${navId}/transacoes`, label: 'Extrato' },
-            { href: `/w/${navId}/planejamento`, label: 'Planejamento' },
-          ]
-        : [],
-    [navId],
-  );
-
   // Só o 401 é sessão que não vale mais. API fora do ar também cai em
   // `isError`, e mandar para o login quem está com a sessão boa faria a pessoa
   // digitar a senha para levar outro erro.
@@ -139,16 +128,29 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   }
 
   const current = workspaces.data?.find((workspace) => workspace.id === wsId);
+  // Fora de um espaço vale o papel no último aberto. Enquanto a lista não chega,
+  // Lançar aparece: ele some para quem só lê, e não pisca para quem escreve.
+  const role = workspaces.data?.find((workspace) => workspace.id === navId)?.role;
+  const main: MainNavItem[] = navId
+    ? [
+        { href: `/w/${navId}`, label: 'Início', icon: House },
+        { href: `/w/${navId}/transacoes`, label: 'Extrato', icon: List },
+        ...(role === 'VIEWER'
+          ? []
+          : [{ href: `/w/${navId}/lancar`, label: 'Lançar', icon: Plus, action: true }]),
+        { href: `/w/${navId}/planejamento`, label: 'Planejamento', icon: CalendarDays },
+        { href: `/w/${navId}/contas`, label: 'Contas', icon: Wallet },
+      ]
+    : [];
   // Com um espaço só, o nome dele não informa nada.
   const several = (workspaces.data?.length ?? 0) > 1;
 
   return (
     <AppShell
       nav={nav}
-      shortcuts={shortcuts}
+      main={main}
       place={several ? current?.name : null}
       unread={unread.data?.unreadCount ?? 0}
-      writeHref={current && current.role !== 'VIEWER' ? `/w/${current.id}/lancar` : undefined}
       menuFooter={<MenuFooter />}
     >
       <ShortcutsProvider wsId={wsId} enabled={ready} />
