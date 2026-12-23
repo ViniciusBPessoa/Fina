@@ -48,6 +48,8 @@ import {
   type TransactionDraft,
 } from '@/features/transactions/components/paste-notification';
 import { useTransactionFilters } from '@/features/transactions/hooks/use-transaction-filters';
+import { TextAction } from '@/components/ui/text-action';
+import { Page } from '@/components/ui/page';
 
 export default function TransactionsPage() {
   const ws = useWorkspace();
@@ -92,11 +94,9 @@ export default function TransactionsPage() {
   /**
    * `?novo=1` abre o formulário.
    *
-   * É como se chega aqui de fora: o atalho `N` de outra tela e o botão "Novo
-   * lançamento" da barra lateral navegam para esta URL. Sem isto, os dois
-   * traziam a pessoa para a lista e paravam — o atalho existia desde a etapa
-   * 10 e nunca abriu o painel vindo de fora, porque só o `keydown` DESTA tela
-   * chamava `openNew`.
+   * É como se chega aqui de fora, por exemplo de "Transferir entre contas". A
+   * tecla `N` não passa por aqui: ela leva a Lançar, em toda tela, inclusive
+   * nesta (`shortcuts-provider.tsx`).
    *
    * O parâmetro é removido logo em seguida: mantê-lo faria o formulário
    * reabrir ao fechar e ao recarregar, e colocaria um estado transitório numa
@@ -113,25 +113,6 @@ export default function TransactionsPage() {
       if (ws.canEdit) setPasteOpen(true);
     }
   }, [novo, tipo, colar, setNovo, openNew, ws.canEdit]);
-
-  // Atalho `N`. Ignorado enquanto o foco está num campo — senão digitar "novo"
-  // numa busca abriria o painel no meio da palavra.
-  useEffect(() => {
-    function onKey(event: KeyboardEvent) {
-      if (event.key !== 'n' && event.key !== 'N') return;
-      if (event.metaKey || event.ctrlKey || event.altKey) return;
-
-      const target = event.target as HTMLElement | null;
-      if (target && /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)) return;
-      if (target?.isContentEditable) return;
-
-      event.preventDefault();
-      openNew();
-    }
-
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [openNew]);
 
   const transactions = useMemo(() => list.data?.data ?? [], [list.data]);
 
@@ -157,7 +138,7 @@ export default function TransactionsPage() {
   const meta = list.data?.meta;
 
   return (
-    <div className="mx-auto max-w-[58rem] space-y-6">
+    <Page width="list" className="space-y-6">
       <PageHeader
         title="Extrato"
         description={
@@ -288,9 +269,9 @@ export default function TransactionsPage() {
           <p className="text-muted-foreground">
             O extrato vai até hoje, sem as próximas parcelas do cartão.
           </p>
-          <button type="button" onClick={() => filters.setFilter({ futuros: '1' })} className="lk">
+          <TextAction onClick={() => filters.setFilter({ futuros: '1' })}>
             Mostrar também o que é futuro
-          </button>
+          </TextAction>
         </div>
       )}
 
@@ -345,22 +326,18 @@ export default function TransactionsPage() {
       {menuFor && (
         <Dialog open onClose={() => setMenuFor(null)} title={menuFor.description}>
           <div className="text-foreground flex flex-col items-start">
-            <button
-              type="button"
-              className="lk"
+            <TextAction
               onClick={() => {
                 setHistoryFor(menuFor);
                 setMenuFor(null);
               }}
             >
               Ver histórico
-            </button>
+            </TextAction>
 
             {ws.canEdit && (
               <>
-                <button
-                  type="button"
-                  className="lk"
+                <TextAction
                   onClick={() => {
                     void toggleStatus(menuFor);
                     setMenuFor(null);
@@ -369,11 +346,9 @@ export default function TransactionsPage() {
                   {menuFor.status === 'CLEARED'
                     ? 'Marcar como pendente'
                     : 'Já caiu, marcar como efetivado'}
-                </button>
+                </TextAction>
 
-                <button
-                  type="button"
-                  className="lk"
+                <TextAction
                   onClick={async () => {
                     try {
                       const copia = await duplicate.mutateAsync(menuFor.id);
@@ -387,18 +362,17 @@ export default function TransactionsPage() {
                   }}
                 >
                   Repetir com a data de hoje
-                </button>
+                </TextAction>
 
-                <button
-                  type="button"
-                  className="lk text-danger"
+                <TextAction
+                  tone="danger"
                   onClick={() => {
                     setDeleting(menuFor);
                     setMenuFor(null);
                   }}
                 >
                   Apagar
-                </button>
+                </TextAction>
               </>
             )}
           </div>
@@ -435,7 +409,7 @@ export default function TransactionsPage() {
           setDeleting(null);
         }}
       />
-    </div>
+    </Page>
   );
 }
 
@@ -467,7 +441,7 @@ function BulkBar({
 
   return (
     <div className="border-foreground bg-background sticky top-0 z-10 flex flex-wrap items-end gap-x-5 gap-y-2 border-y-2 py-3">
-      <span className="min-h-[44px] content-center font-bold">
+      <span className="min-h-target content-center font-bold">
         {ids.length} selecionado{ids.length > 1 ? 's' : ''}
       </span>
 

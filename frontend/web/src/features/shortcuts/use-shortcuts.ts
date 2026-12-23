@@ -14,6 +14,7 @@
  */
 
 import { useEffect } from 'react';
+import { isModalOpen } from '@/lib/use-modal';
 
 export interface Shortcut {
   /** A tecla, em minúscula. `?` e `/` contam como estão. */
@@ -48,6 +49,8 @@ export function useShortcuts(shortcuts: readonly Shortcut[], enabled = true): vo
 
       const match = shortcuts.find((shortcut) => shortcut.key === event.key.toLowerCase());
       if (!match) return;
+      // Com um painel aberto, "l" levaria embora um formulário pela metade.
+      if (isModalOpen() && match.key !== '?') return;
 
       event.preventDefault();
       match.run();
