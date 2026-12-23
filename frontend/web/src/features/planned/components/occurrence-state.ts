@@ -1,32 +1,14 @@
 import type { Occurrence } from '@fina/contracts';
 import { today } from '@fina/utils';
+import { STATES, type State } from '@/components/ui/state';
 
-export type OccurrenceState =
-  'confirmed' | 'overdue' | 'postponed' | 'planned' | 'estimated' | 'unestimated' | 'skipped';
-
-/**
- * O estado de uma ocorrência na letra.
- *
- * Um lugar só, para a grade, a lista do celular e o painel dizerem a mesma coisa
- * do mesmo jeito: negrito aconteceu, redondo é previsto, itálico é estimativa,
- * riscado não vai acontecer, ondulado passou da data. Nenhum depende de cor.
- */
-const STATES: Record<OccurrenceState, { label: string; className: string }> = {
-  confirmed: { label: 'confirmado', className: 'font-bold' },
-  overdue: { label: 'atrasado', className: 'overdue' },
-  postponed: { label: 'adiado', className: '' },
-  planned: { label: 'previsto', className: '' },
-  estimated: { label: 'estimado', className: 'italic' },
-  unestimated: { label: 'a estimar', className: 'italic text-muted-foreground' },
-  skipped: { label: 'não vai acontecer', className: 'line-through text-muted-foreground' },
-};
-
+/** Em que estado está uma ocorrência. Como ele se escreve mora em `ui/state`. */
 export function occurrenceState(o: Occurrence): {
-  state: OccurrenceState;
+  state: State;
   label: string;
   className: string;
 } {
-  const state: OccurrenceState =
+  const state: State =
     o.status === 'REALIZED'
       ? 'confirmed'
       : o.status === 'SKIPPED'

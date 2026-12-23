@@ -7,6 +7,9 @@ import { Money, PlannedMoney } from '@/components/ui/money';
 import { formatMarginDate } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { entryKey } from './free-account';
+import { TextAction } from '@/components/ui/text-action';
+import { SectionTitle } from '@/components/ui/section-title';
+import { STATES } from '@/components/ui/state';
 
 interface Row {
   key: string;
@@ -79,12 +82,7 @@ export function Coming({
   return (
     <section aria-labelledby="o-que-vem">
       <MarginRow>
-        <h2
-          id="o-que-vem"
-          className="font-title text-[1.4rem] leading-tight tracking-tight md:text-[1.6rem]"
-        >
-          O que vem
-        </h2>
+        <SectionTitle id="o-que-vem">O que vem</SectionTitle>
         {rows.length > 0 ? (
           <p className="text-muted-foreground mt-1 text-sm">
             Em <b>negrito</b>, o que já aconteceu. Em <i>itálico</i>, estimativa.
@@ -108,7 +106,7 @@ export function Coming({
               margin={<DayMargin date={row.date} previous={rows[index - 1]?.date} />}
             >
               <Line
-                className={cn('py-2', row.estimated && 'italic')}
+                className={cn('py-2', STATES[row.estimated ? 'estimated' : 'planned'].className)}
                 name={
                   row.href ? (
                     <Link
@@ -166,12 +164,7 @@ export function Gone({ transactions, base }: { transactions: Transaction[]; base
   return (
     <section aria-labelledby="o-que-ja-foi">
       <MarginRow>
-        <h2
-          id="o-que-ja-foi"
-          className="font-title text-[1.4rem] leading-tight tracking-tight md:text-[1.6rem]"
-        >
-          O que já foi
-        </h2>
+        <SectionTitle id="o-que-ja-foi">O que já foi</SectionTitle>
         {transactions.length === 0 && (
           <p className="text-muted-foreground mt-1">
             Nada lançado ainda. Escreva o primeiro gasto na linha de baixo.
@@ -187,7 +180,7 @@ export function Gone({ transactions, base }: { transactions: Transaction[]; base
               margin={<DayMargin date={tx.date} previous={transactions[index - 1]?.date} />}
             >
               <Line
-                className="py-2 font-bold"
+                className={cn('py-2', STATES.confirmed.className)}
                 name={tx.description}
                 note={
                   tx.type === 'TRANSFER'
@@ -209,9 +202,7 @@ export function Gone({ transactions, base }: { transactions: Transaction[]; base
 
       {transactions.length > 0 && (
         <MarginRow compact>
-          <Link href={`${base}/transacoes`} className="lk">
-            Ver o extrato
-          </Link>
+          <TextAction href={`${base}/transacoes`}>Ver o extrato</TextAction>
         </MarginRow>
       )}
     </section>

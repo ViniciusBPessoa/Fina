@@ -2,6 +2,7 @@
 
 import { addMonthsToKey, currentMonth, formatMonthLong } from '@/lib/format';
 import { cn } from '@/lib/utils';
+import { TextAction } from '@/components/ui/text-action';
 
 /**
  * Passar de um mês para o outro: o mês de antes, o aberto e o de depois, pelo
@@ -26,17 +27,17 @@ export function MonthNav({
   const step = (delta: number, label: string) => {
     const target = addMonthsToKey(month, delta);
     return (
-      <button
-        type="button"
+      <TextAction
         onClick={() => onChange(target)}
         aria-label={`${label}: ${formatMonthLong(target)}`}
-        className="lk text-muted-foreground hover:text-foreground min-w-[44px]"
+        tone="quiet"
+        className="min-w-target"
       >
         {/* Três nomes por extenso não cabem em 390px: "dezembro de 2026" no meio
             já ocupa metade da linha. */}
         <span className="sm:hidden">{name(target)!.slice(0, 3)}</span>
         <span className="hidden sm:inline">{name(target)}</span>
-      </button>
+      </TextAction>
     );
   };
 
@@ -48,11 +49,7 @@ export function MonthNav({
       </span>
       {step(1, 'Mês seguinte')}
 
-      {month !== atual && (
-        <button type="button" onClick={() => onChange(atual)} className="lk">
-          Hoje
-        </button>
-      )}
+      {month !== atual && <TextAction onClick={() => onChange(atual)}>Hoje</TextAction>}
     </div>
   );
 }

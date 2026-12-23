@@ -105,7 +105,7 @@ export function PasteNotificationSheet({
           </p>
         ) : parsed ? (
           <div>
-            <p className="text-[1.2rem]">
+            <p className="type-lead">
               Entendi: {parsed.type === 'INCOME' ? 'recebi' : 'gastei'}{' '}
               <Money plain cents={parsed.amountCents} className="proportional font-[650]" />,{' '}
               <strong className="font-[650]">{parsed.description}</strong>

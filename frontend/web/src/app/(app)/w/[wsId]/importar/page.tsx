@@ -9,7 +9,6 @@
  */
 
 import { useState } from 'react';
-import Link from 'next/link';
 import { useWorkspace } from '@/providers/workspace-provider';
 import { useAccounts } from '@/features/accounts/api';
 import { useCategories } from '@/features/categories/api';
@@ -25,13 +24,16 @@ import {
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardDescription, CardTitle } from '@/components/ui/card';
+import { Card, CardDescription } from '@/components/ui/card';
 import { PageHeader } from '@/components/ui/page-header';
 import { Input } from '@/components/ui/input';
 import { LoadError } from '@/components/ui/load-error';
 import { Select } from '@/components/ui/select';
 import { IMPORT_STATUS_LABEL, IMPORT_STATUS_TONE } from '@/features/imports/labels';
 import { formatDateTime, plural } from '@/lib/format';
+import { TextAction } from '@/components/ui/text-action';
+import { SectionTitle } from '@/components/ui/section-title';
+import { Page } from '@/components/ui/page';
 
 export default function ImportPage() {
   const ws = useWorkspace();
@@ -40,7 +42,7 @@ export default function ImportPage() {
   const discard = useDiscardImport(ws.workspaceId);
 
   return (
-    <div className="mx-auto max-w-[46rem] space-y-12">
+    <Page className="space-y-12">
       <PageHeader
         title="Importar extrato"
         description="Envie o arquivo do banco, confira o que ele trouxe e confirme."
@@ -53,7 +55,7 @@ export default function ImportPage() {
       )}
 
       <Card>
-        <CardTitle>Importações recentes</CardTitle>
+        <SectionTitle>Importações recentes</SectionTitle>
         <CardDescription className="mt-1 mb-3">
           Enquanto estiver em revisão, nada foi gravado no extrato.
         </CardDescription>
@@ -67,12 +69,12 @@ export default function ImportPage() {
           {imports.data?.imports.map((batch) => (
             <li key={batch.id} className="flex items-baseline justify-between gap-x-6 py-1.5">
               <div className="min-w-0">
-                <Link
+                <TextAction
                   href={`/w/${ws.workspaceId}/importar/${batch.id}`}
-                  className="lk max-w-full break-all"
+                  className="max-w-full break-all"
                 >
                   {batch.fileName}
-                </Link>
+                </TextAction>
                 <p className="text-muted-foreground text-sm">
                   {batch.accountName}, {formatDateTime(batch.createdAt)}
                   {batch.rowsTotal > 0 &&
@@ -85,14 +87,14 @@ export default function ImportPage() {
                   {IMPORT_STATUS_LABEL[batch.status]}
                 </Badge>
                 {ws.canEdit && batch.status !== 'COMMITTED' && (
-                  <button
-                    type="button"
+                  <TextAction
                     aria-label={`Descartar a importação de ${batch.fileName}`}
                     onClick={() => discard.mutate(batch.id)}
-                    className="lk text-danger text-sm"
+                    tone="danger"
+                    size="sm"
                   >
                     Descartar
-                  </button>
+                  </TextAction>
                 )}
               </div>
             </li>
@@ -101,7 +103,7 @@ export default function ImportPage() {
       </Card>
 
       <RulesCard />
-    </div>
+    </Page>
   );
 }
 
@@ -121,7 +123,7 @@ function RulesCard() {
 
   return (
     <Card>
-      <CardTitle>Regras de categoria</CardTitle>
+      <SectionTitle>Regras de categoria</SectionTitle>
       <CardDescription className="mt-1">
         A regra <strong>sugere</strong> a categoria na revisão. Ela nunca grava sozinha.
       </CardDescription>
@@ -197,14 +199,15 @@ function RulesCard() {
                 </span>
               </span>
               {ws.canEdit && (
-                <button
-                  type="button"
+                <TextAction
                   aria-label={`Apagar a regra ${rule.pattern}`}
                   onClick={() => remove.mutate(rule.id)}
-                  className="lk text-danger shrink-0 text-sm"
+                  tone="danger"
+                  size="sm"
+                  className="shrink-0"
                 >
                   Apagar
-                </button>
+                </TextAction>
               )}
             </li>
           ))}

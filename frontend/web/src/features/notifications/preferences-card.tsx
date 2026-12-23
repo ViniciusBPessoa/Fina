@@ -16,9 +16,10 @@ import { useEffect, useState } from 'react';
 import { CONFIGURABLE_NOTIFICATION_TYPES, type ResolvedPreference } from '@fina/contracts';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Card, CardDescription, CardTitle } from '@/components/ui/card';
+import { Card, CardDescription } from '@/components/ui/card';
 import { LoadError, failedToLoad } from '@/components/ui/load-error';
 import { usePreferences, useSavePreferences } from './api';
+import { SectionTitle } from '@/components/ui/section-title';
 
 export function NotificationPreferencesCard() {
   const preferences = usePreferences();
@@ -36,7 +37,7 @@ export function NotificationPreferencesCard() {
   if (!draft) {
     return (
       <Card>
-        <CardTitle>Avisos</CardTitle>
+        <SectionTitle>Avisos</SectionTitle>
         {failedToLoad(preferences) ? (
           <LoadError queries={[preferences]} what="os avisos" className="mt-4" />
         ) : (
@@ -57,7 +58,7 @@ export function NotificationPreferencesCard() {
 
   return (
     <Card>
-      <CardTitle>Avisos</CardTitle>
+      <SectionTitle>Avisos</SectionTitle>
       <CardDescription className="mt-1">
         O que você quer saber, e por onde. Sem servidor de e-mail configurado, o Fina avisa só aqui
         dentro, e o resto segue igual.
@@ -97,7 +98,7 @@ export function NotificationPreferencesCard() {
                   ] as const
                 ).map(([channel, where]) => (
                   <td key={channel} className="py-1.5 text-center">
-                    <label className="inline-grid size-[44px] cursor-pointer place-items-center">
+                    <label className="inline-grid size-target cursor-pointer place-items-center">
                       <input
                         type="checkbox"
                         checked={current[channel]}

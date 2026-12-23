@@ -8,10 +8,9 @@
  * de confundir do app, e só uma delas é dinheiro que existe.
  */
 
-import Link from 'next/link';
 import type { CreditCard } from '@fina/contracts';
 import { Badge } from '@/components/ui/badge';
-import { Card, CardHeader, CardTitle, cardLinkClass } from '@/components/ui/card';
+import { Card, CardHeader } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { LoadError } from '@/components/ui/load-error';
 import { Line } from '@/components/ui/margin-row';
@@ -23,13 +22,17 @@ import { useCreditCards } from '@/features/credit-cards/api';
 import { SITUATION_LABEL, SITUATION_TONE } from '@/features/credit-cards/labels';
 import { formatDayMonth, formatMonthLong } from '@/lib/format';
 import { useWorkspace } from '@/providers/workspace-provider';
+import { TextAction } from '@/components/ui/text-action';
+import { SectionTitle } from '@/components/ui/section-title';
+import { Page } from '@/components/ui/page';
+import { InState } from '@/components/ui/state';
 
 export default function CardsPage() {
   const ws = useWorkspace();
   const cards = useCreditCards(ws.workspaceId);
 
   return (
-    <div className="mx-auto max-w-[44rem] space-y-10">
+    <Page width="short" className="space-y-10">
       <PageHeader
         title="Cartões"
         description="Limite é crédito, e não dinheiro: ele não entra no que está livre até o fim do mês. O que você já comprou, entra."
@@ -42,18 +45,14 @@ export default function CardsPage() {
         <EmptyState
           title="Nenhum cartão cadastrado"
           description="Cadastre uma conta do tipo cartão de crédito, com dia de fechamento e vencimento, para acompanhar as faturas aqui."
-          action={
-            <Link href={`/w/${ws.workspaceId}/contas`} className="lk">
-              Ir para Contas
-            </Link>
-          }
+          action={<TextAction href={`/w/${ws.workspaceId}/contas`}>Ir para Contas</TextAction>}
         />
       )}
 
       {cards.data?.cards.map((card) => (
         <CardSummary key={card.accountId} card={card} wsId={ws.workspaceId} />
       ))}
-    </div>
+    </Page>
   );
 }
 
@@ -65,16 +64,16 @@ function CardSummary({ card, wsId }: { card: CreditCard; wsId: string }) {
       <CardHeader
         className="mb-2"
         action={
-          <Link href={`/w/${wsId}/cartoes/${card.accountId}/faturas`} className={cardLinkClass}>
+          <TextAction size="sm" href={`/w/${wsId}/cartoes/${card.accountId}/faturas`}>
             Ver as faturas
-          </Link>
+          </TextAction>
         }
       >
-        <CardTitle>{card.name}</CardTitle>
+        <SectionTitle>{card.name}</SectionTitle>
       </CardHeader>
 
       {card.limitCents > 0 ? (
-        <p className="text-[1.2rem]">
+        <p className="type-lead">
           Limite livre: <Money cents={card.availableCents} className="proportional font-[650]" />{' '}
           <span className="text-muted-foreground">
             de <Money cents={card.limitCents} className="proportional" />
@@ -101,7 +100,7 @@ function CardSummary({ card, wsId }: { card: CreditCard; wsId: string }) {
           // Fatura fechada e não paga vem antes da atual: é o dinheiro que tem
           // data para sair, e é o que a pessoa veio pagar.
           <Line
-            name={<span className="overdue">Faturas fechadas a pagar</span>}
+            name={<InState state="overdue">Faturas fechadas a pagar</InState>}
             value={<Money cents={card.openInvoicesCents} className="font-bold" />}
           />
         )}

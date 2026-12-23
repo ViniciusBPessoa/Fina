@@ -26,7 +26,7 @@ export function Stat({
       <p
         className={cn(
           'font-title tracking-tight',
-          size === 'lg' ? 'text-[2rem] leading-tight' : 'text-[1.4rem] leading-snug',
+          size === 'lg' ? 'type-figure' : 'type-figure-sm',
         )}
       >
         {value}

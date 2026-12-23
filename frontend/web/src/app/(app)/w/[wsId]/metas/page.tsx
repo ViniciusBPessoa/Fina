@@ -26,6 +26,8 @@ import { Progress } from '@/components/ui/progress';
 import { SkeletonRows } from '@/components/ui/skeleton';
 import { formatDate } from '@/lib/format';
 import { Money } from '@/components/ui/money';
+import { TextAction } from '@/components/ui/text-action';
+import { Page } from '@/components/ui/page';
 
 export default function GoalsPage() {
   const ws = useWorkspace();
@@ -46,7 +48,7 @@ export default function GoalsPage() {
   const list = goals.data?.goals ?? [];
 
   return (
-    <div className="mx-auto max-w-[46rem] space-y-10">
+    <Page className="space-y-10">
       <PageHeader
         title="Metas"
         description="O que você está juntando dinheiro para fazer."
@@ -54,7 +56,7 @@ export default function GoalsPage() {
       />
 
       {goals.data && list.length > 1 && (
-        <p className="text-[1.2rem] md:text-[1.35rem]">
+        <p className="type-verse">
           Somando as {list.length}, você guardou{' '}
           <Money
             plain
@@ -82,7 +84,7 @@ export default function GoalsPage() {
 
           return (
             <li key={goal.id}>
-              <h2 className="font-title text-[1.4rem] leading-tight tracking-tight">
+              <h2 className="type-group">
                 {goal.name}{' '}
                 {concluida && (
                   <Badge tone="strong" className="text-base tracking-normal">
@@ -106,24 +108,14 @@ export default function GoalsPage() {
               {ws.canEdit && (
                 <div className="mt-1 flex flex-wrap gap-x-6">
                   {!concluida && (
-                    <button
-                      type="button"
-                      onClick={() => setContributing(goal)}
-                      className="lk font-[650] decoration-2"
-                    >
+                    <TextAction onClick={() => setContributing(goal)} tone="strong">
                       Guardar
-                    </button>
+                    </TextAction>
                   )}
-                  <button type="button" onClick={() => setEditing(goal)} className="lk">
-                    Editar
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setDeleting(goal)}
-                    className="lk text-danger"
-                  >
+                  <TextAction onClick={() => setEditing(goal)}>Editar</TextAction>
+                  <TextAction onClick={() => setDeleting(goal)} tone="danger">
                     Apagar
-                  </button>
+                  </TextAction>
                 </div>
               )}
             </li>
@@ -131,7 +123,7 @@ export default function GoalsPage() {
         })}
       </ul>
 
-      <label className="text-muted-foreground flex min-h-[44px] w-fit cursor-pointer items-center gap-2.5">
+      <label className="text-muted-foreground flex min-h-target w-fit cursor-pointer items-center gap-2.5">
         <input
           type="checkbox"
           checked={concluidas}
@@ -180,6 +172,6 @@ export default function GoalsPage() {
           setDeleting(null);
         }}
       />
-    </div>
+    </Page>
   );
 }

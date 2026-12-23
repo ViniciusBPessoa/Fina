@@ -30,12 +30,14 @@ import {
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardDescription, CardTitle } from '@/components/ui/card';
+import { Card, CardDescription } from '@/components/ui/card';
 import { LoadError } from '@/components/ui/load-error';
 import { PageHeader } from '@/components/ui/page-header';
 import { Segmented } from '@/components/ui/segmented';
 import { formatDateTime, plural } from '@/lib/format';
 import { cn } from '@/lib/utils';
+import { SectionTitle } from '@/components/ui/section-title';
+import { Page } from '@/components/ui/page';
 
 export default function AdminPage() {
   const me = useMe();
@@ -50,7 +52,7 @@ export default function AdminPage() {
   if (!me.data || me.data.user.role !== 'ADMIN') return null;
 
   return (
-    <div className="mx-auto max-w-[58rem] space-y-16">
+    <Page width="list" className="space-y-16">
       <PageHeader
         title="Administração"
         description="Contas, cadastro e saúde do sistema. Nenhum dado financeiro aparece aqui: para ver as finanças de um espaço é preciso ser membro dele."
@@ -60,7 +62,7 @@ export default function AdminPage() {
       <RegistrationCard />
       <UsersCard currentUserId={me.data.user.id} />
       <DlqCard />
-    </div>
+    </Page>
   );
 }
 
@@ -81,7 +83,7 @@ function SystemCard() {
     <Card>
       <div className="flex flex-wrap items-baseline justify-between gap-x-6">
         <div>
-          <CardTitle>Saúde do sistema</CardTitle>
+          <SectionTitle>Saúde do sistema</SectionTitle>
           <CardDescription className="mt-1">Atualiza sozinho a cada 15 segundos.</CardDescription>
         </div>
         <Badge tone={problems.length === 0 ? 'strong' : 'danger'} className="text-base">
@@ -115,7 +117,7 @@ function SystemCard() {
       </dl>
 
       <div className="mt-8">
-        <h3 className="font-title text-[1.2rem]">Últimas execuções dos crons</h3>
+        <h3 className="font-title type-lead">Últimas execuções dos crons</h3>
 
         {data.jobs.length === 0 ? (
           <p className="text-muted-foreground mt-2">
@@ -161,7 +163,7 @@ function RegistrationCard() {
 
   return (
     <Card>
-      <CardTitle>Cadastro de novas contas</CardTitle>
+      <SectionTitle>Cadastro de novas contas</SectionTitle>
       <CardDescription className="mt-1">
         Com o cadastro fechado, o convite continua funcionando: quem foi convidado ainda consegue
         criar a conta.
@@ -200,7 +202,7 @@ function UsersCard({ currentUserId }: { currentUserId: string }) {
 
   return (
     <Card>
-      <CardTitle>Usuários</CardTitle>
+      <SectionTitle>Usuários</SectionTitle>
       <CardDescription className="mt-1 mb-4">
         Desativar tira o acesso na hora, encerra as sessões abertas e mantém todos os dados.
       </CardDescription>
@@ -286,7 +288,7 @@ function DlqCard() {
     <Card>
       <div>
         <div>
-          <CardTitle>Eventos que falharam</CardTitle>
+          <SectionTitle>Eventos que falharam</SectionTitle>
           <CardDescription className="mt-1">
             Mensagens que esgotaram as cinco tentativas. Reprocessar é seguro: o consumer recusa o
             que já foi processado.

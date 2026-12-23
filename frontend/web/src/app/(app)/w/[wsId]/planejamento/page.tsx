@@ -12,7 +12,6 @@
  * voltar no browser tinham que manter o recorte, e `useState` perderia os três.
  */
 
-import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { parseAsString, parseAsStringLiteral, useQueryStates } from 'nuqs';
 import type { PlannedItem, PlannedVsActual } from '@fina/contracts';
@@ -55,6 +54,8 @@ import { useSummary } from '@/features/reports/api';
 import { GridLegend, PlannedGrid } from '@/features/planned/components/planned-grid';
 import { PlannedItemSheet } from '@/features/planned/components/planned-item-sheet';
 import { Money, PlannedMoney } from '@/components/ui/money';
+import { TextAction } from '@/components/ui/text-action';
+import { SectionTitle } from '@/components/ui/section-title';
 
 /** Seis colunas: um semestre cabe na tela e ainda dá contexto suficiente. */
 const MONTHS_VISIBLE = 6;
@@ -196,22 +197,16 @@ export default function PlanningPage() {
             ['comparar', 'Previsto e realizado'],
           ] as const
         ).map(([value, label]) => (
-          <button
+          <TextAction
             key={value}
-            type="button"
             onClick={() => void setState({ view: value })}
-            aria-current={view === value ? 'page' : undefined}
-            className={cn('lk', view === value && 'lk-quiet font-bold')}
+            current={view === value}
           >
             {label}
-          </button>
+          </TextAction>
         ))}
-        <Link href={`${base}/sugestoes`} className="lk">
-          Sugestões
-        </Link>
-        <Link href={`${base}/fecho`} className="lk">
-          Fecho do mês
-        </Link>
+        <TextAction href={`${base}/sugestoes`}>Sugestões</TextAction>
+        <TextAction href={`${base}/fecho`}>Fecho do mês</TextAction>
       </nav>
 
       <LoadError
@@ -245,27 +240,21 @@ export default function PlanningPage() {
           <div className="flex flex-wrap items-center justify-between gap-x-8">
             <GridLegend />
             <div className="flex gap-x-6 text-sm">
-              <button
-                type="button"
-                className="lk"
+              <TextAction
                 onClick={() =>
                   void setState({ start: addMonthsToKey(firstMonth, -MONTHS_VISIBLE) })
                 }
               >
                 Seis meses antes
-              </button>
+              </TextAction>
               {firstMonth !== currentMonth() && (
-                <button type="button" className="lk" onClick={() => void setState({ start: null })}>
-                  Hoje
-                </button>
+                <TextAction onClick={() => void setState({ start: null })}>Hoje</TextAction>
               )}
-              <button
-                type="button"
-                className="lk"
+              <TextAction
                 onClick={() => void setState({ start: addMonthsToKey(firstMonth, MONTHS_VISIBLE) })}
               >
                 Seis meses depois
-              </button>
+              </TextAction>
             </div>
           </div>
 
@@ -283,11 +272,9 @@ export default function PlanningPage() {
           )}
           {occurrences.isPending && <SkeletonRows rows={6} />}
 
-          <p className="max-w-prose pt-4 text-[1.2rem]">
+          <p className="max-w-prose pt-4 type-lead">
             E se eu parcelar uma compra, ou a renda mudar?{' '}
-            <Link href={`${base}/previsao#e-se`} className="lk">
-              Testar na Previsão
-            </Link>
+            <TextAction href={`${base}/previsao#e-se`}>Testar na Previsão</TextAction>
           </p>
         </section>
       )}
@@ -311,10 +298,8 @@ export default function PlanningPage() {
       )}
 
       {all.length > 0 && (
-        <section className="max-w-[46rem]">
-          <h2 className="font-title text-[1.4rem] leading-tight tracking-tight md:text-[1.6rem]">
-            Os previstos cadastrados
-          </h2>
+        <section className="max-w-read">
+          <SectionTitle>Os previstos cadastrados</SectionTitle>
 
           <ul className="mt-4 space-y-5">
             {all.map((item) => (
@@ -322,7 +307,7 @@ export default function PlanningPage() {
                 <Line
                   className="py-0"
                   name={
-                    <span className="text-[1.1rem]">
+                    <span className="type-item">
                       {item.name} {!item.active && <Badge>pausado</Badge>}
                     </span>
                   }
@@ -357,19 +342,15 @@ export default function PlanningPage() {
 
                 {ws.canEdit && (
                   <div className="text-foreground flex flex-wrap gap-x-6 text-sm">
-                    <button
-                      type="button"
-                      className="lk"
+                    <TextAction
                       onClick={() => {
                         setEditing(item);
                         setSheetOpen(true);
                       }}
                     >
                       Editar
-                    </button>
-                    <button
-                      type="button"
-                      className="lk"
+                    </TextAction>
+                    <TextAction
                       onClick={async () => {
                         try {
                           await pause.mutateAsync({ id: item.id, active: !item.active });
@@ -379,14 +360,10 @@ export default function PlanningPage() {
                       }}
                     >
                       {item.active ? 'Pausar' : 'Retomar'}
-                    </button>
-                    <button
-                      type="button"
-                      className="lk text-danger"
-                      onClick={() => setDeleting(item)}
-                    >
+                    </TextAction>
+                    <TextAction tone="danger" onClick={() => setDeleting(item)}>
                       Apagar
-                    </button>
+                    </TextAction>
                   </div>
                 )}
               </li>

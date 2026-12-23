@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useState } from 'react';
 import { loginSchema } from '@fina/contracts';
@@ -10,6 +9,7 @@ import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { TextAction } from '@/components/ui/text-action';
 
 function LoginForm() {
   const router = useRouter();
@@ -53,7 +53,7 @@ function LoginForm() {
   return (
     <Card className="space-y-7">
       <div>
-        <h1 className="font-title text-[2rem] leading-[1.18] tracking-tight">Entrar</h1>
+        <h1 className="type-entry">Entrar</h1>
         <p className="text-muted-foreground mt-1">Que bom te ver de novo.</p>
       </div>
 
@@ -85,14 +85,9 @@ function LoginForm() {
       </form>
 
       <div className="space-y-1">
-        <Link href="/forgot-password" className="lk">
-          Esqueci a senha
-        </Link>
+        <TextAction href="/forgot-password">Esqueci a senha</TextAction>
         <p className="text-muted-foreground">
-          Ainda não tem conta?{' '}
-          <Link href="/register" className="lk">
-            Criar conta
-          </Link>
+          Ainda não tem conta? <TextAction href="/register">Criar conta</TextAction>
         </p>
       </div>
     </Card>

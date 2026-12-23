@@ -57,7 +57,7 @@ function ResetForm() {
   return (
     <Card className="space-y-7">
       <div>
-        <h1 className="font-title text-[2rem] leading-[1.18] tracking-tight">Nova senha</h1>
+        <h1 className="type-entry">Nova senha</h1>
         <p className="text-muted-foreground mt-1">
           Ao concluir, todas as sessões abertas serão encerradas.
         </p>

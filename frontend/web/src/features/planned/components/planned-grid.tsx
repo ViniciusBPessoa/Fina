@@ -20,7 +20,8 @@ import { Segmented } from '@/components/ui/segmented';
 import { currentMonth, formatMarginDate, formatMonthLong } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { OccurrencePanel } from './occurrence-panel';
-import { occurrenceCents, occurrenceState, type OccurrenceState } from './occurrence-state';
+import { occurrenceCents, occurrenceState } from './occurrence-state';
+import { InState, type State } from '@/components/ui/state';
 
 interface PlannedGridProps {
   wsId: string;
@@ -327,7 +328,7 @@ function Cell({
 /** Várias ocorrências num mês: vale a que mais pede atenção. */
 function cellState(occurrences: Occurrence[]) {
   const states = occurrences.map(occurrenceState);
-  const priority: OccurrenceState[] = [
+  const priority: State[] = [
     'overdue',
     'unestimated',
     'estimated',
@@ -414,7 +415,7 @@ function RoundMoney({ cents }: { cents: number }) {
 
 // ---------------------------------------------------------------- celular
 
-const GROUPS: ReadonlyArray<{ title: string; states: readonly OccurrenceState[] }> = [
+const GROUPS: ReadonlyArray<{ title: string; states: readonly State[] }> = [
   { title: 'Atrasado', states: ['overdue'] },
   { title: 'Ainda vem', states: ['planned', 'postponed', 'estimated', 'unestimated'] },
   { title: 'Não vai acontecer', states: ['skipped'] },
@@ -476,7 +477,7 @@ function MonthList({
         onChange={setPicked}
       />
 
-      <h2 className="font-title mt-6 text-[1.4rem] leading-tight tracking-tight">
+      <h2 className="type-group mt-6">
         Em {monthTitle(month)} entram <Money plain cents={total.income} className="proportional" />,
         saem <Money plain cents={total.expense} className="proportional" /> e{' '}
         {left < 0 ? 'faltam' : 'sobram'}{' '}
@@ -512,7 +513,7 @@ function MonthList({
                     data-cell={key}
                     aria-expanded={open === key}
                     onClick={() => toggle(key)}
-                    className="flex min-h-[48px] w-full items-baseline justify-between gap-x-5 py-2 text-left"
+                    className="flex min-h-control w-full items-baseline justify-between gap-x-5 py-2 text-left"
                   >
                     <span className="min-w-0">
                       <span className={className}>{item.name}</span>
@@ -561,8 +562,8 @@ export function GridLegend() {
   return (
     <p className="text-muted-foreground text-sm">
       Em <b>negrito</b>, o que já aconteceu. Em <i>itálico</i>, estimativa.{' '}
-      <span className="overdue">Ondulado</span>, o que passou da data. <s>Riscado</s>, o que não vai
-      acontecer. Toque num valor para responder ou mudar.
+      <InState state="overdue">Ondulado</InState>, o que passou da data. <s>Riscado</s>, o que não
+      vai acontecer. Toque num valor para responder ou mudar.
     </p>
   );
 }

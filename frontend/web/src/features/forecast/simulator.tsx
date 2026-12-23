@@ -37,13 +37,14 @@ import { ApiError } from '@/lib/api-client';
 import { useSimulateForecast } from '@/features/forecast/api';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Card, CardDescription, CardTitle } from '@/components/ui/card';
+import { Card, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { MoneyInput } from '@/components/ui/money-input';
 import { Segmented } from '@/components/ui/segmented';
 import { Select } from '@/components/ui/select';
 import { formatMonthShort, plural } from '@/lib/format';
 import { Money } from '@/components/ui/money';
+import { SectionTitle } from '@/components/ui/section-title';
 
 type Kind = 'purchase' | 'expense' | 'income';
 
@@ -134,7 +135,7 @@ export function Simulator({
   return (
     <Card id="e-se" className="scroll-mt-6 space-y-6">
       <div>
-        <CardTitle>E se…?</CardTitle>
+        <SectionTitle>E se…?</SectionTitle>
         <CardDescription className="mt-1">
           Testa uma decisão contra os próximos {months} meses. Nada é salvo, e a sua previsão
           continua como está.
@@ -268,7 +269,7 @@ function SimulationResult({
   return (
     <div className="space-y-5">
       <div role="status" className="space-y-1">
-        <p className="font-title text-[1.4rem] leading-tight tracking-tight">
+        <p className="type-group">
           {piora ? 'Custa' : 'Sobra'}{' '}
           <Money plain cents={Math.abs(custo)} currency={currency} className="proportional" />{' '}
           {piora ? '' : 'a mais '}no fim de {plural(result.months.length, 'mês', 'meses')}.

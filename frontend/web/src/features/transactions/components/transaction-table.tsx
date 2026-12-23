@@ -23,6 +23,8 @@ import type { Transaction } from '@fina/contracts';
 import { Money } from '@/components/ui/money';
 import { formatMarginDate } from '@/lib/format';
 import { cn } from '@/lib/utils';
+import { TextAction } from '@/components/ui/text-action';
+import { STATES } from '@/components/ui/state';
 
 /**
  * O chute inicial da altura. A de verdade é medida: no celular a categoria e a
@@ -89,18 +91,16 @@ export function TransactionTable({
     <div>
       {canEdit && (
         <div className="flex flex-wrap items-center gap-x-6 text-sm">
-          <button
-            type="button"
-            className="lk"
+          <TextAction
             onClick={() => {
               if (selecting) onClearSelection();
               setSelecting((on) => !on);
             }}
           >
             {selecting ? 'Parar de selecionar' : 'Selecionar vários'}
-          </button>
+          </TextAction>
           {selecting && (
-            <label className="flex min-h-[44px] cursor-pointer items-center gap-2.5">
+            <label className="flex min-h-target cursor-pointer items-center gap-2.5">
               <input type="checkbox" checked={allSelected} onChange={onToggleAll} />
               Todos desta página
             </label>
@@ -166,6 +166,7 @@ function Row({
   style: React.CSSProperties;
 }) {
   const pending = transaction.status === 'PENDING';
+  const written = STATES[pending ? 'planned' : 'confirmed'].className;
   const installment =
     transaction.installmentNumber && transaction.installmentCount
       ? `${transaction.installmentNumber} de ${transaction.installmentCount}`
@@ -204,7 +205,7 @@ function Row({
 
       <div className={cn('col-start-2 flex min-w-0 items-start gap-x-2', selected && 'bg-accent')}>
         {selecting && (
-          <label className="grid size-[44px] shrink-0 cursor-pointer place-items-center">
+          <label className="grid size-target shrink-0 cursor-pointer place-items-center">
             <input
               type="checkbox"
               checked={selected}
@@ -222,7 +223,7 @@ function Row({
           <span
             className={cn(
               'block break-words decoration-1 underline-offset-4 group-hover:underline',
-              !pending && 'font-bold',
+              written,
             )}
           >
             {transaction.description}
@@ -235,7 +236,7 @@ function Row({
             plain
             cents={transaction.amountCents}
             signed={transaction.type}
-            className={cn(!pending && 'font-bold')}
+            className={cn(written)}
           />
           {pending && (
             <button
@@ -253,7 +254,7 @@ function Row({
 
         <button
           type="button"
-          className="text-muted-foreground hover:text-foreground -mr-2 grid size-[44px] shrink-0 place-items-center"
+          className="text-muted-foreground hover:text-foreground -mr-2 grid size-target shrink-0 place-items-center"
           onClick={() => onMenu(transaction)}
           aria-label={`Ações de ${transaction.description}`}
         >

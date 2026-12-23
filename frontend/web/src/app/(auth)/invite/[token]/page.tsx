@@ -71,9 +71,7 @@ export default function InvitePage({ params }: { params: Promise<{ token: string
   return (
     <Card className="space-y-7">
       <div>
-        <h1 className="font-title text-[2rem] leading-[1.18] tracking-tight">
-          Convite para {invite.workspaceName}
-        </h1>
+        <h1 className="type-entry">Convite para {invite.workspaceName}</h1>
         <p className="text-muted-foreground mt-1">
           <strong>{invite.invitedByName}</strong> convidou <strong>{invite.email}</strong> como{' '}
           {ROLE_LABEL[invite.role] ?? invite.role}.

@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useState } from 'react';
 import { registerSchema } from '@fina/contracts';
@@ -11,6 +10,7 @@ import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { TextAction } from '@/components/ui/text-action';
 
 function RegisterForm() {
   const router = useRouter();
@@ -65,7 +65,7 @@ function RegisterForm() {
   return (
     <Card className="space-y-7">
       <div>
-        <h1 className="font-title text-[2rem] leading-[1.18] tracking-tight">Criar conta</h1>
+        <h1 className="type-entry">Criar conta</h1>
         <p className="text-muted-foreground mt-1">
           Leva um minuto. Você já começa com um espaço pessoal e as categorias prontas.
         </p>
@@ -117,10 +117,7 @@ function RegisterForm() {
       </form>
 
       <p className="text-muted-foreground">
-        Já tem conta?{' '}
-        <Link href="/login" className="lk">
-          Entrar
-        </Link>
+        Já tem conta? <TextAction href="/login">Entrar</TextAction>
       </p>
     </Card>
   );

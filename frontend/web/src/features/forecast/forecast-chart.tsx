@@ -129,7 +129,7 @@ export function ForecastChart({ data }: Props) {
                 y={y(v)}
                 textAnchor="end"
                 dominantBaseline="middle"
-                className="fill-muted-foreground text-[13px]"
+                className="fill-muted-foreground type-axis"
               >
                 {(v / 100).toLocaleString('pt-BR', { maximumFractionDigits: 0 })}
               </text>
@@ -187,7 +187,7 @@ export function ForecastChart({ data }: Props) {
                 x={Math.min(Math.max(x(negativeIndex), 50), plotW - 50)}
                 y={y(series.expected[negativeIndex]!) + 22}
                 textAnchor="middle"
-                className="fill-foreground text-[13px] font-bold"
+                className="fill-foreground type-axis font-bold"
               >
                 fica negativo
               </text>
@@ -202,7 +202,7 @@ export function ForecastChart({ data }: Props) {
                     y={plotH + 22}
                     textAnchor={i === months.length - 1 ? 'end' : 'middle'}
                     className={cn(
-                      'text-[13px]',
+                      'type-axis',
                       i === current ? 'fill-foreground font-bold' : 'fill-muted-foreground',
                     )}
                   >

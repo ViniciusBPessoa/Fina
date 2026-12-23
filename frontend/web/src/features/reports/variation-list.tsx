@@ -55,7 +55,7 @@ export function VariationList({
         return (
           <li key={category.categoryId}>
             <div className="flex items-baseline justify-between gap-6">
-              <span className="min-w-0 text-[1.1rem]">{category.categoryName}</span>
+              <span className="min-w-0 type-item">{category.categoryName}</span>
               <span className="shrink-0">
                 <Money
                   cents={Math.abs(category.deltaCents)}

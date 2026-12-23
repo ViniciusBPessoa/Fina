@@ -20,6 +20,8 @@ import {
 import { useDeleteTransaction, useUpdateTransaction } from '@/features/transactions/api';
 import { ApiError } from '@/lib/api-client';
 import { formatMarginDate, plural } from '@/lib/format';
+import { TextAction } from '@/components/ui/text-action';
+import { SectionTitle } from '@/components/ui/section-title';
 
 /** Quantas perguntas cabem antes de a tela virar um interrogatório. */
 const AT_ONCE = 2;
@@ -175,9 +177,9 @@ export function OverdueQuestions({
         <MarginRow margin="agora">
           <div role="status">
             <p>{answer.text}</p>
-            <button type="button" className="lk" disabled={busy} onClick={() => void undo()}>
+            <TextAction disabled={busy} onClick={() => void undo()}>
               Desfazer
-            </button>
+            </TextAction>
           </div>
         </MarginRow>
       )}
@@ -201,7 +203,7 @@ export function OverdueQuestions({
             </>
           }
         >
-          <h2 className="font-title text-[1.4rem] leading-tight tracking-tight md:text-[1.6rem]">
+          <SectionTitle>
             {o.itemName}
             {o.amountCents > 0 && (
               <>
@@ -209,36 +211,29 @@ export function OverdueQuestions({
               </>
             )}
             . Já pagou?
-          </h2>
+          </SectionTitle>
           {canEdit && (
             <div className="mt-1.5 flex flex-col items-start">
               {o.amountCents > 0 && (
-                <button
-                  type="button"
-                  disabled={busy}
-                  className="lk font-[650] decoration-2"
-                  onClick={() => void pay(o)}
-                >
+                <TextAction disabled={busy} tone="strong" onClick={() => void pay(o)}>
                   Paguei, confirmar
-                </button>
+                </TextAction>
               )}
               {o.likelyTransactions.slice(0, 3).map((transaction) => (
-                <button
+                <TextAction
                   key={transaction.id}
-                  type="button"
                   disabled={busy}
-                  className="lk"
                   onClick={() => void point(o, transaction)}
                 >
                   <span>
                     Já lancei: {transaction.description}, {formatMarginDate(transaction.date)},{' '}
                     <Money plain cents={transaction.amountCents} />
                   </span>
-                </button>
+                </TextAction>
               ))}
-              <button type="button" disabled={busy} className="lk" onClick={() => void skip(o)}>
+              <TextAction disabled={busy} onClick={() => void skip(o)}>
                 Não vai acontecer
-              </button>
+              </TextAction>
             </div>
           )}
         </MarginRow>
@@ -250,28 +245,28 @@ export function OverdueQuestions({
           late
           margin={<>era para {formatMarginDate(entry.date)}</>}
         >
-          <h2 className="font-title text-[1.4rem] leading-tight tracking-tight md:text-[1.6rem]">
+          <SectionTitle>
             {entry.name}, <Money plain cents={entry.amountCents ?? 0} className="proportional" />.
             Já saiu da conta?
-          </h2>
+          </SectionTitle>
           {canEdit && (
-            <button
-              type="button"
+            <TextAction
               disabled={busy}
-              className="lk mt-1.5 font-[650] decoration-2"
+              tone="strong"
+              className="mt-1.5"
               onClick={() => void clear(entry)}
             >
               Já saiu, efetivar
-            </button>
+            </TextAction>
           )}
         </MarginRow>
       ))}
 
       {rest > 0 && (
         <MarginRow>
-          <button type="button" className="lk text-warning" onClick={() => setAll(true)}>
+          <TextAction tone="warning" onClick={() => setAll(true)}>
             Ver {plural(rest, 'outro atrasado', 'outros atrasados')}
-          </button>
+          </TextAction>
         </MarginRow>
       )}
     </div>

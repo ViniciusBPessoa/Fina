@@ -44,6 +44,8 @@ import {
 import { AccountSheet } from '@/features/accounts/components/account-sheet';
 import { BalanceChart } from '@/features/accounts/components/balance-chart';
 import { Money } from '@/components/ui/money';
+import { TextAction } from '@/components/ui/text-action';
+import { Page } from '@/components/ui/page';
 
 export default function AccountsPage() {
   const ws = useWorkspace();
@@ -67,7 +69,7 @@ export default function AccountsPage() {
   const accounts = data?.accounts ?? [];
 
   return (
-    <div className="mx-auto max-w-[44rem] space-y-10">
+    <Page width="short" className="space-y-10">
       <PageHeader
         title="Contas"
         description="Onde o seu dinheiro está."
@@ -135,7 +137,7 @@ export default function AccountsPage() {
             <Line
               className="py-0"
               name={
-                <span className="text-[1.2rem]">
+                <span className="type-lead">
                   {account.name} {account.archivedAt && <Badge>arquivada</Badge>}
                 </span>
               }
@@ -152,7 +154,7 @@ export default function AccountsPage() {
                   <Money
                     cents={account.balanceCents}
                     currency={account.currency}
-                    className="text-[1.2rem] font-bold"
+                    className="type-lead font-bold"
                   />
                   {account.projectedBalanceCents !== account.balanceCents && (
                     <span className="text-muted-foreground block text-sm">
@@ -165,32 +167,24 @@ export default function AccountsPage() {
             />
 
             <div className="text-foreground flex flex-wrap gap-x-5 text-sm">
-              <button type="button" className="lk" onClick={() => setCharting(account)}>
-                Evolução
-              </button>
+              <TextAction onClick={() => setCharting(account)}>Evolução</TextAction>
 
               {ws.canEdit && (
                 <>
-                  <button
-                    type="button"
-                    className="lk"
+                  <TextAction
                     onClick={() => {
                       setEditing(account);
                       setSheetOpen(true);
                     }}
                   >
                     Editar
-                  </button>
+                  </TextAction>
 
                   {account.type !== 'CREDIT_CARD' && !account.archivedAt && (
-                    <button type="button" className="lk" onClick={() => setReconciling(account)}>
-                      Acertar saldo
-                    </button>
+                    <TextAction onClick={() => setReconciling(account)}>Acertar saldo</TextAction>
                   )}
 
-                  <button
-                    type="button"
-                    className="lk"
+                  <TextAction
                     onClick={async () => {
                       try {
                         await archive.mutateAsync({
@@ -203,16 +197,12 @@ export default function AccountsPage() {
                     }}
                   >
                     {account.archivedAt ? 'Desarquivar' : 'Arquivar'}
-                  </button>
+                  </TextAction>
 
                   {account.canDelete && (
-                    <button
-                      type="button"
-                      className="lk text-danger"
-                      onClick={() => setDeleting(account)}
-                    >
+                    <TextAction tone="danger" onClick={() => setDeleting(account)}>
                       Apagar
-                    </button>
+                    </TextAction>
                   )}
                 </>
               )}
@@ -222,7 +212,7 @@ export default function AccountsPage() {
       </ul>
 
       {data && (
-        <label className="text-muted-foreground flex min-h-[44px] w-fit cursor-pointer items-center gap-2.5">
+        <label className="text-muted-foreground flex min-h-target w-fit cursor-pointer items-center gap-2.5">
           <input
             type="checkbox"
             checked={includeArchived}
@@ -285,7 +275,7 @@ export default function AccountsPage() {
           }
         }}
       />
-    </div>
+    </Page>
   );
 }
 

@@ -22,6 +22,7 @@
 import type { CategorySlice } from '@fina/contracts';
 import { plural } from '@/lib/format';
 import { Money } from '@/components/ui/money';
+import { TextAction } from '@/components/ui/text-action';
 
 interface Props {
   slices: readonly CategorySlice[];
@@ -49,13 +50,9 @@ export function CategoryBars({ slices, totalCents, onDrillDown, limit = 8 }: Pro
         <div key={slice.categoryId}>
           <div className="flex items-baseline justify-between gap-6">
             {onDrillDown ? (
-              <button
-                type="button"
-                onClick={() => onDrillDown(slice.categoryId)}
-                className="lk -my-2 min-w-0"
-              >
+              <TextAction onClick={() => onDrillDown(slice.categoryId)} className="-my-2 min-w-0">
                 {slice.categoryName}
-              </button>
+              </TextAction>
             ) : (
               <span className="min-w-0">{slice.categoryName}</span>
             )}

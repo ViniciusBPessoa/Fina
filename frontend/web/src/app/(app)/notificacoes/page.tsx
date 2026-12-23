@@ -21,6 +21,8 @@ import { Segmented } from '@/components/ui/segmented';
 import { SkeletonRows } from '@/components/ui/skeleton';
 import { formatDateTime, plural } from '@/lib/format';
 import { cn } from '@/lib/utils';
+import { TextAction } from '@/components/ui/text-action';
+import { Page } from '@/components/ui/page';
 
 export default function NotificationsPage() {
   const [{ naoLidas }, setState] = useQueryStates(
@@ -43,7 +45,7 @@ export default function NotificationsPage() {
       : null;
 
   return (
-    <div className="mx-auto max-w-[46rem] space-y-10">
+    <Page className="space-y-10">
       <PageHeader
         title="Avisos"
         description={
@@ -103,7 +105,7 @@ export default function NotificationsPage() {
               </p>
               {/* O negrito é o "não lido", e o texto ao lado diz o mesmo para
                   quem não vê o peso da letra. */}
-              <h2 className={cn('text-[1.2rem]', naoLida && 'font-bold')}>
+              <h2 className={cn('type-lead', naoLida && 'font-bold')}>
                 {n.title}
                 {naoLida && <span className="sr-only"> (não lido)</span>}
               </h2>
@@ -111,19 +113,18 @@ export default function NotificationsPage() {
                 <MoneyText>{n.body}</MoneyText>
               </p>
               {naoLida && (
-                <button
-                  type="button"
-                  className="lk text-sm"
+                <TextAction
+                  size="sm"
                   onClick={() => void markRead.mutateAsync(n.id)}
                   disabled={markRead.isPending}
                 >
                   Marcar como lido
-                </button>
+                </TextAction>
               )}
             </li>
           );
         })}
       </ul>
-    </div>
+    </Page>
   );
 }

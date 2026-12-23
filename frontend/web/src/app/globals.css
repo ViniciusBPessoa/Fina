@@ -20,6 +20,28 @@
      título se destaca pelo tamanho sem competir com o negrito, que aqui quer
      dizer "já aconteceu". */
   --font-weight-title: 480;
+
+  /* As larguras de uma tela (`<Page width>`) e dos painéis. */
+  --container-entry: 28rem;
+  --container-form: 32rem;
+  --container-settings: 40rem;
+  --container-short: 44rem;
+  --container-read: 46rem;
+  --container-chart: 56rem;
+  --container-list: 58rem;
+  --container-wide: 62rem;
+  --container-shell: 74rem;
+  --container-sheet: 34rem;
+
+  /* O alvo do dedo e as alturas de botão. Em px: não encolhem com a letra. */
+  --spacing-target: 44px;
+  --spacing-control: 48px;
+  --spacing-control-lg: 54px;
+
+  /* Botão tem 2px; painel não tem raio nem sombra. */
+  --radius-control: 2px;
+  --radius-panel: 0px;
+  --shadow-float: 0 0 #0000;
 }
 
 /* ---------------------------------------------------------------- a paleta
@@ -234,6 +256,121 @@
  * `@utility`, e não uma classe comum em `@layer utilities`: no Tailwind v4 só o
  * que é declarado assim aceita prefixo. Como classe comum,
  * `md:animate-slide-from-right` não gerava CSS nenhum, sem aviso. */
+
+/* ----------------------------------------------------------------- a escala
+ *
+ * Um nome por papel, com o tamanho do celular e o do computador juntos. A tela
+ * diz o que o texto É ("título de seção"), e não de que tamanho ele sai.
+ */
+
+@utility type-headline {
+  font-weight: var(--font-weight-title);
+  font-size: 2.1rem;
+  line-height: 1.18;
+  letter-spacing: -0.018em;
+
+  @variant md {
+    font-size: 3.2rem;
+  }
+}
+
+@utility type-page {
+  font-weight: var(--font-weight-title);
+  font-size: 1.8rem;
+  line-height: 1.18;
+  letter-spacing: -0.018em;
+
+  @variant md {
+    font-size: 2.4rem;
+  }
+}
+
+/* O título das telas de entrada, que têm uma coluna só. */
+@utility type-entry {
+  font-weight: var(--font-weight-title);
+  font-size: 2rem;
+  line-height: 1.18;
+  letter-spacing: var(--tracking-tight);
+}
+
+@utility type-section {
+  font-weight: var(--font-weight-title);
+  font-size: 1.4rem;
+  line-height: var(--leading-tight);
+  letter-spacing: var(--tracking-tight);
+
+  @variant md {
+    font-size: 1.6rem;
+  }
+}
+
+@utility type-panel {
+  font-weight: var(--font-weight-title);
+  font-size: 1.5rem;
+  line-height: var(--leading-tight);
+  letter-spacing: var(--tracking-tight);
+}
+
+/* Título dentro de uma seção ou de um diálogo: não cresce no computador. */
+@utility type-group {
+  font-weight: var(--font-weight-title);
+  font-size: 1.4rem;
+  line-height: var(--leading-tight);
+  letter-spacing: var(--tracking-tight);
+}
+
+/* O que o livre passa a ser, antes de salvar. */
+@utility type-result {
+  font-weight: var(--font-weight-title);
+  font-size: 1.55rem;
+  line-height: var(--leading-tight);
+  letter-spacing: var(--tracking-tight);
+
+  @variant md {
+    font-size: 2.1rem;
+  }
+}
+
+@utility type-figure {
+  font-size: 2rem;
+  line-height: var(--leading-tight);
+}
+
+@utility type-figure-sm {
+  font-size: 1.4rem;
+  line-height: var(--leading-snug);
+}
+
+/* O campo de escrever. */
+@utility type-field {
+  font-size: 1.35rem;
+
+  @variant md {
+    font-size: 1.75rem;
+  }
+}
+
+/* A frase que diz a conta em voz alta. */
+@utility type-verse {
+  font-size: 1.2rem;
+
+  @variant md {
+    font-size: 1.35rem;
+  }
+}
+
+@utility type-lead {
+  font-size: 1.2rem;
+}
+
+@utility type-item {
+  font-size: 1.1rem;
+}
+
+/* Em px: dentro do SVG a escala é a do gráfico, e não a da página. */
+@utility type-axis {
+  font-size: 13px;
+}
 
 /* --------------------------------------------------------------- a palavra */
 

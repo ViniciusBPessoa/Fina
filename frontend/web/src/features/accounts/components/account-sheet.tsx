@@ -171,7 +171,7 @@ export function AccountSheet({ wsId, open, onClose, account, accounts }: Account
 
         {isCard && (
           <div className="space-y-6">
-            <p className="font-title text-[1.2rem]">Fatura</p>
+            <p className="font-title type-lead">Fatura</p>
 
             <div className="grid grid-cols-2 gap-6">
               <Input

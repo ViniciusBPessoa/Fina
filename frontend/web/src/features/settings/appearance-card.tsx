@@ -2,8 +2,9 @@
 
 import { usePrivacy } from '@/providers/privacy-provider';
 import { useTheme } from '@/providers/theme-provider';
-import { Card, CardDescription, CardTitle } from '@/components/ui/card';
+import { Card, CardDescription } from '@/components/ui/card';
 import { Segmented } from '@/components/ui/segmented';
+import { SectionTitle } from '@/components/ui/section-title';
 
 const THEMES = [
   { value: 'light', label: 'Claro' },
@@ -27,7 +28,7 @@ export function AppearanceCard() {
   return (
     <Card className="space-y-6">
       <div>
-        <CardTitle>Aparência</CardTitle>
+        <SectionTitle>Aparência</SectionTitle>
         <CardDescription className="mt-1">
           Vale para este aparelho. “Do sistema” acompanha o claro e o escuro do seu celular ou
           computador.

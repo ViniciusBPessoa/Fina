@@ -21,13 +21,15 @@ import {
 } from '@/features/auth/api';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Card, CardDescription, CardTitle } from '@/components/ui/card';
+import { Card, CardDescription } from '@/components/ui/card';
 import { LoadError } from '@/components/ui/load-error';
 import { PageHeader } from '@/components/ui/page-header';
 import { AppearanceCard } from '@/features/settings/appearance-card';
 import { NotificationPreferencesCard } from '@/features/notifications/preferences-card';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
+import { SectionTitle } from '@/components/ui/section-title';
+import { Page } from '@/components/ui/page';
 
 export default function SettingsPage() {
   const [error, setError] = useState<string | null>(null);
@@ -35,7 +37,7 @@ export default function SettingsPage() {
     setError(err instanceof ApiError ? err.message : 'Algo deu errado.');
 
   return (
-    <div className="mx-auto max-w-[40rem] space-y-16">
+    <Page width="settings" className="space-y-16">
       <PageHeader
         title="Configurações"
         description="Sua conta, a aparência, seus avisos e seus dispositivos."
@@ -48,7 +50,7 @@ export default function SettingsPage() {
       <NotificationPreferencesCard />
       <PasswordCard onError={report} />
       <SessionsCard onError={report} />
-    </div>
+    </Page>
   );
 }
 
@@ -84,7 +86,7 @@ function ProfileCard({ onError }: { onError: (e: unknown) => void }) {
 
   return (
     <Card className="space-y-4">
-      <CardTitle>Perfil</CardTitle>
+      <SectionTitle>Perfil</SectionTitle>
 
       <form onSubmit={onSubmit} className="space-y-6" noValidate>
         <Input label="Nome" value={name} onChange={(e) => setName(e.target.value)} />
@@ -145,7 +147,7 @@ function PasswordCard({ onError }: { onError: (e: unknown) => void }) {
   return (
     <Card className="space-y-4">
       <div>
-        <CardTitle>Senha</CardTitle>
+        <SectionTitle>Senha</SectionTitle>
         <CardDescription className="mt-1">
           Trocar a senha encerra as sessões nos outros dispositivos. Esta continua aberta.
         </CardDescription>
@@ -203,7 +205,7 @@ function SessionsCard({ onError }: { onError: (e: unknown) => void }) {
   return (
     <Card className="space-y-4">
       <div>
-        <CardTitle>Dispositivos conectados</CardTitle>
+        <SectionTitle>Dispositivos conectados</SectionTitle>
         <CardDescription className="mt-1">
           Não reconhece algum? Encerre a sessão e troque sua senha.
         </CardDescription>

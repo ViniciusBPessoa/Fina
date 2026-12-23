@@ -1,11 +1,12 @@
 'use client';
 
-import Link from 'next/link';
 import type { SummaryResponse } from '@fina/contracts';
 import { MarginRow } from '@/components/ui/margin-row';
 import { useMonthClose } from '@/features/reports/api';
 import { useSuggestions } from '@/features/suggestions/api';
 import { addMonthsToKey, currentMonth, formatMonthLong, plural } from '@/lib/format';
+import { TextAction } from '@/components/ui/text-action';
+import { SectionTitle } from '@/components/ui/section-title';
 
 /** Quantos recados cabem. O que sobra está na tela de cada um. */
 const LIMIT = 4;
@@ -78,19 +79,14 @@ export function Nudges({
   return (
     <section aria-labelledby="vale-olhar">
       <MarginRow>
-        <h2
-          id="vale-olhar"
-          className="font-title text-[1.4rem] leading-tight tracking-tight md:text-[1.6rem]"
-        >
-          Vale olhar
-        </h2>
+        <SectionTitle id="vale-olhar">Vale olhar</SectionTitle>
         <ul className="mt-1.5">
           {items.slice(0, LIMIT).map(({ key, href, text, action }) => (
             <li key={key} className="flex flex-wrap items-baseline justify-between gap-x-6">
               <span>{text}</span>
-              <Link href={href} className="lk text-sm">
+              <TextAction href={href} size="sm">
                 {action}
-              </Link>
+              </TextAction>
             </li>
           ))}
         </ul>

@@ -18,7 +18,7 @@ import { ApiError } from '@/lib/api-client';
 import { NATURE_LABEL, plural } from '@/lib/format';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Card, CardDescription, CardTitle } from '@/components/ui/card';
+import { Card, CardDescription } from '@/components/ui/card';
 import { ConfirmDialog, Dialog } from '@/components/ui/dialog';
 import { LoadError } from '@/components/ui/load-error';
 import { PageHeader } from '@/components/ui/page-header';
@@ -37,6 +37,9 @@ import {
   useUpdateCategory,
   useUpdateTag,
 } from '@/features/categories/api';
+import { TextAction } from '@/components/ui/text-action';
+import { SectionTitle } from '@/components/ui/section-title';
+import { Page } from '@/components/ui/page';
 
 export default function CategoriesPage() {
   const ws = useWorkspace();
@@ -52,7 +55,7 @@ export default function CategoriesPage() {
     setError(err instanceof ApiError ? err.message : 'Algo deu errado.');
 
   return (
-    <div className="mx-auto max-w-[62rem] space-y-10">
+    <Page width="wide" className="space-y-10">
       <PageHeader title="Categorias" description="Como os seus lançamentos são classificados." />
 
       {error && <Alert tone="error">{error}</Alert>}
@@ -63,7 +66,7 @@ export default function CategoriesPage() {
           <Card key={type} className="min-w-0 space-y-3">
             <div className="flex items-start justify-between gap-2">
               <div>
-                <CardTitle>{type === 'EXPENSE' ? 'Despesas' : 'Receitas'}</CardTitle>
+                <SectionTitle>{type === 'EXPENSE' ? 'Despesas' : 'Receitas'}</SectionTitle>
                 <CardDescription className="mt-1">
                   {type === 'EXPENSE'
                     ? 'A natureza e a essencialidade alimentam o relatório de gastos fixos e supérfluos.'
@@ -134,7 +137,7 @@ export default function CategoriesPage() {
           onError={report}
         />
       )}
-    </div>
+    </Page>
   );
 }
 
@@ -173,22 +176,16 @@ function CategoryRow({
 
       {canEdit && !category.isSystem && (
         <span className="flex shrink-0 gap-x-5 text-sm">
-          <button
-            type="button"
-            className="lk text-muted-foreground hover:text-foreground"
-            onClick={onEdit}
-            aria-label={`Editar ${category.name}`}
-          >
+          <TextAction tone="quiet" onClick={onEdit} aria-label={`Editar ${category.name}`}>
             Editar
-          </button>
-          <button
-            type="button"
-            className="lk text-muted-foreground hover:text-danger"
+          </TextAction>
+          <TextAction
+            className="text-muted-foreground hover:text-danger"
             onClick={onDelete}
             aria-label={`Apagar ${category.name}`}
           >
             Apagar
-          </button>
+          </TextAction>
         </span>
       )}
     </div>
@@ -328,7 +325,7 @@ function CategorySheet({
             type="color"
             value={color}
             onChange={(e) => setColor(e.target.value)}
-            className="bg-background mt-1 h-[44px] w-24 cursor-pointer"
+            className="bg-background mt-1 h-target w-24 cursor-pointer"
           />
         </div>
       </form>
@@ -434,9 +431,9 @@ function TagsCard({ onError }: { onError: (err: unknown) => void }) {
   const [deleting, setDeleting] = useState<Tag | null>(null);
 
   return (
-    <Card className="max-w-[28rem] space-y-4">
+    <Card className="max-w-entry space-y-4">
       <div>
-        <CardTitle>Etiquetas</CardTitle>
+        <SectionTitle>Etiquetas</SectionTitle>
         <CardDescription className="mt-1">
           Para cortes que não cabem na categoria: uma viagem, uma reforma, um projeto.
         </CardDescription>
@@ -484,22 +481,16 @@ function TagsCard({ onError }: { onError: (err: unknown) => void }) {
             </span>
             {ws.canEdit && (
               <span className="flex shrink-0 gap-x-5 text-sm">
-                <button
-                  type="button"
-                  className="lk"
-                  onClick={() => setEditing(tag)}
-                  aria-label={`Renomear ${tag.name}`}
-                >
+                <TextAction onClick={() => setEditing(tag)} aria-label={`Renomear ${tag.name}`}>
                   Renomear
-                </button>
-                <button
-                  type="button"
-                  className="lk text-danger"
+                </TextAction>
+                <TextAction
+                  tone="danger"
                   onClick={() => setDeleting(tag)}
                   aria-label={`Apagar ${tag.name}`}
                 >
                   Apagar
-                </button>
+                </TextAction>
               </span>
             )}
           </li>

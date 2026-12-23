@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { Segmented } from '@/components/ui/segmented';
 import { useLogout, useMe } from '@/features/auth/api';
@@ -8,6 +7,7 @@ import { useWorkspaces } from '@/features/workspaces/api';
 import { cn } from '@/lib/utils';
 import { usePrivacy } from '@/providers/privacy-provider';
 import { useTheme } from '@/providers/theme-provider';
+import { TextAction } from '@/components/ui/text-action';
 
 const THEMES = [
   { value: 'light', label: 'Claro' },
@@ -45,9 +45,9 @@ export function MenuFooter() {
     <div className="border-border grid gap-x-10 gap-y-6 border-t pt-5 sm:grid-cols-2 lg:grid-cols-4">
       <section className={column}>
         <h2 className={title}>Neste aparelho</h2>
-        <button type="button" onClick={toggle} aria-pressed={hidden} className="lk">
+        <TextAction onClick={toggle} aria-pressed={hidden}>
           {hidden ? 'Mostrar valores' : 'Ocultar valores'}
-        </button>
+        </TextAction>
         <Segmented label="Tema" options={THEMES} value={theme} onChange={setTheme} />
       </section>
 
@@ -56,46 +56,34 @@ export function MenuFooter() {
         <ul>
           {workspaces.map((ws) => (
             <li key={ws.id}>
-              <Link
+              <TextAction
                 href={`/w/${ws.id}`}
                 aria-current={ws.id === wsId ? 'true' : undefined}
-                className={cn('lk', ws.id === wsId && 'lk-quiet font-bold')}
+                current={ws.id === wsId}
               >
                 {ws.name}
-              </Link>
+              </TextAction>
             </li>
           ))}
         </ul>
         <div className="flex flex-wrap gap-x-6">
           {wsId && (
-            <Link href={`/w/${wsId}/workspace`} className="lk">
-              Pessoas e configurações do espaço
-            </Link>
+            <TextAction href={`/w/${wsId}/workspace`}>Pessoas e configurações do espaço</TextAction>
           )}
-          <Link href="/workspaces/novo" className="lk">
-            Criar espaço
-          </Link>
+          <TextAction href="/workspaces/novo">Criar espaço</TextAction>
         </div>
       </section>
 
       <section className={column}>
         <h2 className={title}>{me.data?.user.name ?? 'Conta'}</h2>
-        <Link href="/notificacoes" className="lk">
-          Avisos
-        </Link>
-        <Link href="/configuracoes" className="lk">
-          Configurações
-        </Link>
+        <TextAction href="/notificacoes">Avisos</TextAction>
+        <TextAction href="/configuracoes">Configurações</TextAction>
         {/* Só para quem é ADMIN do sistema. A rota já barra os outros; não
             mostrar o item evita oferecer uma porta que vai dar 403. */}
-        {me.data?.user.role === 'ADMIN' && (
-          <Link href="/admin" className="lk">
-            Administração
-          </Link>
-        )}
-        <button type="button" onClick={onLogout} disabled={logout.isPending} className="lk">
+        {me.data?.user.role === 'ADMIN' && <TextAction href="/admin">Administração</TextAction>}
+        <TextAction onClick={onLogout} disabled={logout.isPending}>
           Sair
-        </button>
+        </TextAction>
       </section>
     </div>
   );

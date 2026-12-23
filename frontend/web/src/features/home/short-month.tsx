@@ -1,8 +1,9 @@
-import Link from 'next/link';
 import type { FreeUntilMonthEnd } from '@fina/contracts';
 import { MarginRow } from '@/components/ui/margin-row';
 import { Money } from '@/components/ui/money';
 import { formatLongDay, formatMarginDate, plural } from '@/lib/format';
+import { TextAction } from '@/components/ui/text-action';
+import { SectionTitle } from '@/components/ui/section-title';
 
 /**
  * O mês não fecha (UC-141, negativo). Informa sem alarme e diz o que fazer.
@@ -27,7 +28,7 @@ export function ShortMonth({ free, base }: { free: FreeUntilMonthEnd; base: stri
 
   return (
     <MarginRow margin={`até ${formatMarginDate(until)}`}>
-      <h2 className="font-title text-[1.4rem] leading-tight tracking-tight md:text-[1.6rem]">
+      <SectionTitle>
         {before.length === 0 ? (
           income ? (
             <>Nada vence antes de cair: {income.name}.</>
@@ -41,7 +42,7 @@ export function ShortMonth({ free, base }: { free: FreeUntilMonthEnd; base: stri
             de <Money plain cents={beforeCents} className="proportional" />.
           </>
         )}
-      </h2>
+      </SectionTitle>
 
       <div className="text-muted-foreground mt-2 space-y-2">
         {income && (
@@ -71,13 +72,11 @@ export function ShortMonth({ free, base }: { free: FreeUntilMonthEnd; base: stri
       </div>
 
       <div className="mt-1.5 flex flex-col items-start">
-        <Link href={`${base}/planejamento`} className="lk font-[650] decoration-2">
+        <TextAction href={`${base}/planejamento`} tone="strong">
           Ver o que dá para adiar
-        </Link>
+        </TextAction>
         {savings > 0 && (
-          <Link href={`${base}/previsao#plano`} className="lk">
-            Mudar o plano de poupança
-          </Link>
+          <TextAction href={`${base}/previsao#plano`}>Mudar o plano de poupança</TextAction>
         )}
       </div>
     </MarginRow>

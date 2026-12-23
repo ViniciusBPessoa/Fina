@@ -20,7 +20,7 @@ export function EmptyState({
 }) {
   return (
     <div className={cn('max-w-prose py-4', className)}>
-      <p className="font-title text-[1.4rem] leading-tight tracking-tight">{title}</p>
+      <p className="type-group">{title}</p>
       <p className="text-muted-foreground mt-2">{description}</p>
       {action && <div className="mt-4">{action}</div>}
     </div>

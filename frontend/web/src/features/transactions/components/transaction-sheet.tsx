@@ -322,7 +322,7 @@ export function TransactionSheet({
                 return (
                   <label
                     key={tag.id}
-                    className="flex min-h-[44px] cursor-pointer items-center gap-2.5"
+                    className="flex min-h-target cursor-pointer items-center gap-2.5"
                   >
                     <input
                       type="checkbox"

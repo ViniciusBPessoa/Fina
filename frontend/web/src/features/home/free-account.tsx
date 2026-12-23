@@ -1,12 +1,13 @@
 'use client';
 
-import Link from 'next/link';
 import { useState } from 'react';
 import type { CreditCard, FreeEntry, FreeUntilMonthEnd } from '@fina/contracts';
 import { Line } from '@/components/ui/margin-row';
 import { Money, PlannedMoney } from '@/components/ui/money';
 import { formatLongDay, formatMarginDate, formatMonthLong } from '@/lib/format';
 import { cn } from '@/lib/utils';
+import { TextAction } from '@/components/ui/text-action';
+import { InState } from '@/components/ui/state';
 
 type Part = 'saldo' | 'contas' | 'cartao' | 'guardar';
 
@@ -24,7 +25,7 @@ export function FreeHeadline({ free, className }: { free: FreeUntilMonthEnd; cla
 
   return (
     <div className={className}>
-      <h1 className="font-title text-[2.1rem] leading-[1.18] tracking-[-0.018em] md:text-[3.2rem]">
+      <h1 className="type-headline">
         {short ? (
           <>
             Faltam{' '}
@@ -139,9 +140,7 @@ export function FreeAccount({
               <Money plain cents={details.savingsTargetCents - components.savingsRemainingCents} />
             }
           />
-          <Link href={`${base}/previsao#plano`} className="lk">
-            Ver o plano de poupança
-          </Link>
+          <TextAction href={`${base}/previsao#plano`}>Ver o plano de poupança</TextAction>
         </>
       ),
     });
@@ -167,7 +166,7 @@ export function FreeAccount({
   );
 
   return (
-    <div className="mt-5 text-[1.2rem] leading-[1.35] md:mt-7 md:text-[1.35rem]">
+    <div className="mt-5 type-verse leading-[1.35] md:mt-7">
       {verse(
         'saldo',
         <>Nas contas há {amount(components.balanceCents, 'saldo')}.</>,
@@ -182,9 +181,7 @@ export function FreeAccount({
           <p className="text-muted-foreground text-sm">
             A poupança e os investimentos ficam de fora.
           </p>
-          <Link href={`${base}/contas`} className="lk">
-            Ver as contas
-          </Link>
+          <TextAction href={`${base}/contas`}>Ver as contas</TextAction>
         </>,
       )}
 
@@ -209,12 +206,13 @@ export function FreeAccount({
 }
 
 function BillLine({ entry }: { entry: FreeEntry }) {
+  const estimate = entry.estimated ? 'estimated' : 'planned';
   return (
     <Line
       name={
-        <span className={cn(entry.overdue && 'overdue', entry.estimated && 'italic')}>
-          {entry.name}
-        </span>
+        <InState state={entry.overdue ? 'overdue' : 'planned'}>
+          <InState state={estimate}>{entry.name}</InState>
+        </InState>
       }
       note={
         entry.overdue
@@ -222,10 +220,10 @@ function BillLine({ entry }: { entry: FreeEntry }) {
           : `${formatMarginDate(entry.date)}${entry.estimated ? ', estimativa' : ''}`
       }
       value={
-        <span className={cn(entry.estimated && 'italic')}>
+        <InState state={estimate}>
           {entry.estimated && '≈ '}
           <PlannedMoney plain cents={entry.amountCents ?? 0} />
-        </span>
+        </InState>
       }
     />
   );
@@ -261,9 +259,7 @@ function CardLine({
           </>
         )}
       </p>
-      <Link href={href} className="lk">
-        Ver a fatura
-      </Link>
+      <TextAction href={href}>Ver a fatura</TextAction>
     </div>
   );
 }

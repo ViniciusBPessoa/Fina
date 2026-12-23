@@ -103,7 +103,7 @@ export function ContributionSheet({ wsId, goal, onClose }: Props) {
 
         {p && (
           <section>
-            <h3 className="font-title text-[1.2rem]">Como está indo</h3>
+            <h3 className="font-title type-lead">Como está indo</h3>
             <Line
               name="Ritmo atual"
               value={

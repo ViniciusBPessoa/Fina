@@ -54,7 +54,7 @@ export function Segmented<T extends string>({
             title={option.title}
             onClick={() => onChange(option.value)}
             className={cn(
-              'min-h-[44px] min-w-[44px] shrink-0 border-b-[3px] whitespace-nowrap',
+              'min-h-target min-w-target shrink-0 border-b-[3px] whitespace-nowrap',
               // O negrito é mais largo: a cópia invisível reserva o lugar, e a
               // linha não anda quando a escolha muda.
               'after:invisible after:block after:h-0 after:overflow-hidden after:font-bold after:content-[attr(data-label)]',

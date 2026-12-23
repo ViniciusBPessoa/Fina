@@ -1,12 +1,12 @@
 'use client';
 
-import Link from 'next/link';
 import { useState } from 'react';
 import { useForgotPassword } from '@/features/auth/api';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { TextAction } from '@/components/ui/text-action';
 
 export default function ForgotPasswordPage() {
   const forgot = useForgotPassword();
@@ -35,9 +35,7 @@ export default function ForgotPasswordPage() {
         <p className="text-muted-foreground">
           Sem servidor de e-mail configurado, peça o link ao administrador da instalação.
         </p>
-        <Link href="/login" className="lk">
-          Voltar para o login
-        </Link>
+        <TextAction href="/login">Voltar para o login</TextAction>
       </Card>
     );
   }
@@ -45,7 +43,7 @@ export default function ForgotPasswordPage() {
   return (
     <Card className="space-y-7">
       <div>
-        <h1 className="font-title text-[2rem] leading-[1.18] tracking-tight">Recuperar senha</h1>
+        <h1 className="type-entry">Recuperar senha</h1>
         <p className="text-muted-foreground mt-1">
           Enviaremos um link para você definir uma senha nova.
         </p>
@@ -66,9 +64,7 @@ export default function ForgotPasswordPage() {
         </Button>
       </form>
 
-      <Link href="/login" className="lk">
-        Voltar para o login
-      </Link>
+      <TextAction href="/login">Voltar para o login</TextAction>
     </Card>
   );
 }

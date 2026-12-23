@@ -32,10 +32,10 @@ const padding: Record<Variant, Record<Size, string>> = {
 
 /** Nenhum tamanho fica abaixo de 44px, que é o alvo do dedo. */
 const sizes: Record<Size, string> = {
-  sm: 'min-h-[44px] min-w-[44px] gap-1.5 text-sm',
-  md: 'min-h-[48px] gap-2',
-  lg: 'min-h-[54px] gap-2 text-lg',
-  icon: 'size-[44px]',
+  sm: 'min-h-target min-w-target gap-1.5 text-sm',
+  md: 'min-h-control gap-2',
+  lg: 'min-h-control-lg gap-2 text-lg',
+  icon: 'size-target',
 };
 
 /**
@@ -51,7 +51,7 @@ export function buttonClass({
   className,
 }: { variant?: Variant; size?: Size; className?: string } = {}): string {
   return cn(
-    'inline-flex shrink-0 items-center justify-center rounded-[2px] whitespace-nowrap',
+    'inline-flex shrink-0 items-center justify-center rounded-control whitespace-nowrap',
     'disabled:pointer-events-none disabled:opacity-45',
     '[&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0',
     variants[variant],

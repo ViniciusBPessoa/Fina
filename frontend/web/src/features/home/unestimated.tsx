@@ -8,6 +8,7 @@ import { MoneyInput } from '@/components/ui/money-input';
 import { useUpsertOverrides } from '@/features/planned/api';
 import { ApiError } from '@/lib/api-client';
 import { formatShortDate, plural } from '@/lib/format';
+import { TextAction } from '@/components/ui/text-action';
 
 /**
  * "1 conta ficou fora: Energia." O número grande não a contou, e dizer isso é a
@@ -82,16 +83,15 @@ export function Unestimated({
                     {formatShortDate(entry.date)}
                   </span>
                   {canEdit && (
-                    <button
-                      type="button"
-                      className="lk text-foreground"
+                    <TextAction
+                      className="text-foreground"
                       onClick={() => {
                         setCents(null);
                         setGiving(key);
                       }}
                     >
                       Dar um valor
-                    </button>
+                    </TextAction>
                   )}
                 </span>
               )}

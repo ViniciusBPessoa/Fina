@@ -15,7 +15,6 @@
  * continua existindo e abre daqui já preenchido.
  */
 
-import Link from 'next/link';
 import { useDeferredValue, useMemo, useRef, useState } from 'react';
 import type { Account } from '@fina/contracts';
 import { parseNotification, parseSentence } from '@fina/parsers';
@@ -47,6 +46,7 @@ import { ApiError } from '@/lib/api-client';
 import { currentMonth, formatLongDay, formatMonthLong } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { useWorkspace } from '@/providers/workspace-provider';
+import { TextAction } from '@/components/ui/text-action';
 
 type EntryType = 'INCOME' | 'EXPENSE' | 'TRANSFER';
 
@@ -119,11 +119,7 @@ export default function WritePage() {
                 ? 'Todo gasto sai de algum lugar. Diga quanto há na conta que você mais usa e volte aqui.'
                 : 'Quem convidou você pode mudar o seu papel para editar.'
             }
-            action={
-              <Link href={base} className="lk">
-                Ir para o Início
-              </Link>
-            }
+            action={<TextAction href={base}>Ir para o Início</TextAction>}
           />
         </MarginRow>
       </Column>
@@ -301,7 +297,7 @@ function Writer({ accounts }: { accounts: Account[] }) {
     }
   }
 
-  const word = 'tappable bg-transparent font-[650] min-h-[44px] max-w-full';
+  const word = 'tappable bg-transparent font-[650] min-h-target max-w-full';
 
   return (
     <Column className="md:pt-4">
@@ -321,12 +317,8 @@ function Writer({ accounts }: { accounts: Account[] }) {
               )}
             </p>
             <div className="flex flex-wrap gap-x-6">
-              <button type="button" className="lk" onClick={() => void onUndo()}>
-                Desfazer
-              </button>
-              <Link href={base} className="lk">
-                Voltar ao Início
-              </Link>
+              <TextAction onClick={() => void onUndo()}>Desfazer</TextAction>
+              <TextAction href={base}>Voltar ao Início</TextAction>
             </div>
           </div>
         )}
@@ -353,7 +345,7 @@ function Writer({ accounts }: { accounts: Account[] }) {
             autoComplete="off"
             enterKeyHint="done"
             autoFocus
-            className="border-foreground placeholder:text-muted-foreground w-full border-b-2 bg-transparent pt-1 pb-2 text-[1.35rem] md:text-[1.75rem]"
+            className="border-foreground placeholder:text-muted-foreground w-full border-b-2 bg-transparent pt-1 pb-2 type-field"
           />
 
           {text.trim() === '' ? (
@@ -368,7 +360,7 @@ function Writer({ accounts }: { accounts: Account[] }) {
             <p className="text-muted-foreground mt-6">Falta o valor.</p>
           ) : (
             <>
-              <p className="mt-6 text-[1.2rem] leading-[1.9] md:text-[1.35rem]">
+              <p className="mt-6 type-verse leading-[1.9]">
                 Entendi:{' '}
                 <Inline
                   label="Entrou ou saiu"
@@ -451,9 +443,9 @@ function Writer({ accounts }: { accounts: Account[] }) {
                 <p className="mt-4">
                   Se é o pagamento da fatura, registre nela: as compras já contaram, e um gasto novo
                   contaria de novo.{' '}
-                  <Link href={`${base}/cartoes/${invoiceCard.id}/faturas`} className="lk">
+                  <TextAction href={`${base}/cartoes/${invoiceCard.id}/faturas`}>
                     Ir para as faturas
-                  </Link>
+                  </TextAction>
                 </p>
               )}
 
@@ -462,9 +454,7 @@ function Writer({ accounts }: { accounts: Account[] }) {
                   {own.length < 2 ? (
                     <>
                       Falta cadastrar a conta para onde o dinheiro foi.{' '}
-                      <Link href={`${base}/contas`} className="lk">
-                        Ir para Contas
-                      </Link>
+                      <TextAction href={`${base}/contas`}>Ir para Contas</TextAction>
                     </>
                   ) : target ? (
                     'As duas contas são a mesma.'
@@ -477,7 +467,7 @@ function Writer({ accounts }: { accounts: Account[] }) {
               ) : (
                 <>
                   {planned ? (
-                    <p className="mt-5 text-[1.2rem] md:text-[1.35rem]">
+                    <p className="mt-5 type-verse">
                       É {planned.name}, {planned.overdue ? 'que venceu' : 'previsto para'}{' '}
                       {planned.overdue
                         ? `em ${formatLongDay(planned.date)}`
@@ -517,9 +507,9 @@ function Writer({ accounts }: { accounts: Account[] }) {
                       {pending ? 'Salvando…' : planned ? 'Sim, é esse' : 'Salvar'}
                     </Button>
                     {planned && (
-                      <button type="button" className="lk" onClick={() => setNotPlanned(true)}>
+                      <TextAction onClick={() => setNotPlanned(true)}>
                         Não, é {type === 'INCOME' ? 'outra entrada' : 'outro gasto'}
-                      </button>
+                      </TextAction>
                     )}
                   </div>
                 </>
@@ -534,9 +524,9 @@ function Writer({ accounts }: { accounts: Account[] }) {
           </Alert>
         )}
 
-        <button type="button" className="lk mt-8 text-sm" onClick={() => setFull(true)}>
+        <TextAction size="sm" className="mt-8" onClick={() => setFull(true)}>
           Abrir o formulário completo
-        </button>
+        </TextAction>
       </MarginRow>
 
       {full && (
@@ -629,10 +619,7 @@ function After({ free, effect }: { free: Free; effect: ReturnType<typeof freeAft
   const month = formatMonthLong(free.period.to.slice(0, 7)).split(' ')[0];
   return (
     <div className="mt-6">
-      <p
-        aria-live="polite"
-        className="font-title text-[1.55rem] leading-tight tracking-tight md:text-[2.1rem]"
-      >
+      <p aria-live="polite" className="type-result">
         {short ? (free.freeCents < 0 ? 'Vão faltar ' : 'Passam a faltar ') : 'Ficam '}
         <mark className={short ? 'marker-under' : 'marker'}>
           <Money plain cents={Math.abs(effect.freeCents)} className="proportional" />

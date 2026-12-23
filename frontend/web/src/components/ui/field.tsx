@@ -22,7 +22,7 @@ export interface FieldProps {
  * menor que 16px, porque abaixo disso o iPhone aproxima a tela ao tocar.
  */
 export const controlClass =
-  'border-input bg-transparent w-full min-h-[44px] rounded-none border-0 border-b-2 px-0 text-base ' +
+  'border-input bg-transparent w-full min-h-target rounded-none border-0 border-b-2 px-0 text-base ' +
   'placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50';
 
 export function Field({

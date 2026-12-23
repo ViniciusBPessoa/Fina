@@ -38,7 +38,7 @@ import { buttonClass } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Segmented } from '@/components/ui/segmented';
 import { SkeletonRows } from '@/components/ui/skeleton';
-import { Card, CardDescription, CardTitle } from '@/components/ui/card';
+import { Card, CardDescription } from '@/components/ui/card';
 import { Line } from '@/components/ui/margin-row';
 import { MonthNav } from '@/components/ui/month-nav';
 import { LoadError, failedToLoad } from '@/components/ui/load-error';
@@ -52,6 +52,10 @@ import {
   formatMonthShort,
 } from '@/lib/format';
 import { Money } from '@/components/ui/money';
+import { TextAction } from '@/components/ui/text-action';
+import { SectionTitle } from '@/components/ui/section-title';
+import { Page } from '@/components/ui/page';
+import { InState } from '@/components/ui/state';
 
 const ABAS = ['mudou', 'categoria', 'natureza', 'patrimonio', 'poupanca'] as const;
 const BASES = ['previous', 'average3'] as const;
@@ -98,7 +102,7 @@ export default function ReportsPage() {
   };
 
   return (
-    <div className="mx-auto max-w-[46rem] space-y-8">
+    <Page className="space-y-8">
       <PageHeader
         title="Relatórios"
         description="Para onde o dinheiro foi, e como isso mudou ao longo do tempo."
@@ -142,7 +146,7 @@ export default function ReportsPage() {
         <Card className="space-y-7">
           <div className="space-y-3">
             <div>
-              <CardTitle>O que mudou</CardTitle>
+              <SectionTitle>O que mudou</SectionTitle>
               <CardDescription className="mt-1">
                 {variation.data
                   ? base === 'previous'
@@ -183,7 +187,7 @@ export default function ReportsPage() {
             />
           ) : (
             <>
-              <p className="text-[1.2rem]">
+              <p className="type-lead">
                 No total,{' '}
                 <Money
                   plain
@@ -208,15 +212,17 @@ export default function ReportsPage() {
         <Card>
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <div>
-              <CardTitle>{dentro ? 'Dentro da categoria' : 'Despesas por categoria'}</CardTitle>
+              <SectionTitle>
+                {dentro ? 'Dentro da categoria' : 'Despesas por categoria'}
+              </SectionTitle>
               <CardDescription className="mt-1">
                 <Money cents={byCategory.data.totalCents} /> no período.
               </CardDescription>
             </div>
             {dentro && (
-              <button type="button" className="lk" onClick={() => void setState({ dentro: null })}>
+              <TextAction onClick={() => void setState({ dentro: null })}>
                 Voltar para todas
-              </button>
+              </TextAction>
             )}
           </div>
 
@@ -231,12 +237,12 @@ export default function ReportsPage() {
 
           {byCategory.data.topTransactions.length > 0 && (
             <div className="mt-12">
-              <CardTitle>As maiores despesas do período</CardTitle>
+              <SectionTitle>As maiores despesas do período</SectionTitle>
               <ul className="mt-3">
                 {byCategory.data.topTransactions.map((t) => (
                   <li key={t.id}>
                     <Line
-                      name={<span className="font-bold">{t.description}</span>}
+                      name={<InState state="confirmed">{t.description}</InState>}
                       note={formatDate(t.date)}
                       value={<Money cents={t.amountCents} className="font-bold" />}
                     />
@@ -250,7 +256,7 @@ export default function ReportsPage() {
 
       {aba === 'natureza' && byNature.data && (
         <Card>
-          <CardTitle>Fixo, variável e eventual</CardTitle>
+          <SectionTitle>Fixo, variável e eventual</SectionTitle>
           <CardDescription className="mt-1">
             <Money cents={byNature.data.totalCents} /> no período.
           </CardDescription>
@@ -284,7 +290,7 @@ export default function ReportsPage() {
       {aba === 'patrimonio' && netWorth.data && (
         <Card>
           <div>
-            <CardTitle>Patrimônio mês a mês</CardTitle>
+            <SectionTitle>Patrimônio mês a mês</SectionTitle>
             <CardDescription className="mt-1">
               {netWorth.data.changeCents >= 0 ? 'Cresceu ' : 'Caiu '}
               <Money cents={Math.abs(netWorth.data.changeCents)} /> no período.
@@ -304,7 +310,7 @@ export default function ReportsPage() {
       {aba === 'poupanca' && savings.data && (
         <Card>
           <div>
-            <CardTitle>Quanto você guardou</CardTitle>
+            <SectionTitle>Quanto você guardou</SectionTitle>
             <CardDescription className="mt-1">
               {savings.data.averagePercent === null
                 ? 'Sem renda registrada no período.'
@@ -340,6 +346,6 @@ export default function ReportsPage() {
           </ul>
         </Card>
       )}
-    </div>
+    </Page>
   );
 }

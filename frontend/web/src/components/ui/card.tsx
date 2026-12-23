@@ -30,30 +30,9 @@ export function CardHeader({
   );
 }
 
-export function CardTitle({ className, ...props }: React.HTMLAttributes<HTMLHeadingElement>) {
-  return (
-    <h2
-      className={cn(
-        'font-title text-[1.4rem] leading-tight tracking-tight md:text-[1.6rem]',
-        className,
-      )}
-      {...props}
-    />
-  );
-}
-
 export function CardDescription({
   className,
   ...props
 }: React.HTMLAttributes<HTMLParagraphElement>) {
   return <p className={cn('text-muted-foreground max-w-prose text-sm', className)} {...props} />;
 }
-
-/**
- * O link no canto da seção — "Ver tudo", "Ajustar".
- *
- * É uma constante e não um componente porque quem a usa é sempre um
- * `next/link`, e embrulhar o `Link` só para carregar uma classe daria um
- * componente a mais sem nada em troca.
- */
-export const cardLinkClass = 'lk text-sm';

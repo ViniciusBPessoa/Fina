@@ -33,9 +33,10 @@ import { ApiError } from '@/lib/api-client';
 import { cn } from '@/lib/utils';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Card, CardDescription, CardTitle } from '@/components/ui/card';
+import { Card, CardDescription } from '@/components/ui/card';
 import { Select } from '@/components/ui/select';
 import { useUploadImport } from './api';
+import { SectionTitle } from '@/components/ui/section-title';
 
 interface Props {
   wsId: string;
@@ -156,7 +157,7 @@ export function UploadForm({ wsId, accounts }: Props) {
 
   return (
     <Card>
-      <CardTitle>Enviar extrato</CardTitle>
+      <SectionTitle>Enviar extrato</SectionTitle>
       <CardDescription className="mt-1">
         OFX ou CSV, da conta ou da fatura do cartão. Nada é gravado antes de você revisar.
       </CardDescription>
@@ -235,7 +236,7 @@ export function UploadForm({ wsId, accounts }: Props) {
           <div className="space-y-4">
             {!preset && (
               <div>
-                <h3 className="font-title text-[1.2rem]">O que é cada coluna</h3>
+                <h3 className="font-title type-lead">O que é cada coluna</h3>
                 <p className="text-muted-foreground text-sm">
                   Preenchi o que reconheci. Confira com as primeiras linhas abaixo.
                 </p>

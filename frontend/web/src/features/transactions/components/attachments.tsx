@@ -18,6 +18,7 @@ import type { AttachmentListResponse } from '@fina/contracts';
 import { API_BASE, ApiError, api } from '@/lib/api-client';
 import { useState } from 'react';
 import { Alert } from '@/components/ui/alert';
+import { TextAction } from '@/components/ui/text-action';
 
 interface Props {
   wsId: string;
@@ -98,14 +99,14 @@ export function Attachments({ wsId, transactionId, canEdit }: Props) {
                   {formatBytes(attachment.sizeBytes)}
                 </span>
                 {canEdit && (
-                  <button
-                    type="button"
+                  <TextAction
                     aria-label={`Remover ${attachment.fileName}`}
                     onClick={() => remove.mutate(attachment.id)}
-                    className="lk text-danger text-sm"
+                    tone="danger"
+                    size="sm"
                   >
                     Remover
-                  </button>
+                  </TextAction>
                 )}
               </span>
             </li>
@@ -120,7 +121,7 @@ export function Attachments({ wsId, transactionId, canEdit }: Props) {
             accept="image/jpeg,image/png,image/webp,image/heic,application/pdf"
             onChange={(e) => void onFile(e.target.files?.[0] ?? null)}
             aria-label="Anexar comprovante"
-            className="min-h-[44px] w-full text-sm"
+            className="min-h-target w-full text-sm"
           />
           <p className="text-muted-foreground text-sm">
             Foto do cupom ou PDF da nota, até 10 MB. {upload.isPending && 'Enviando…'}

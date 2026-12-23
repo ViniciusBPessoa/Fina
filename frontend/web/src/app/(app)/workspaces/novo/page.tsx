@@ -8,6 +8,7 @@ import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { PageHeader } from '@/components/ui/page-header';
+import { Page } from '@/components/ui/page';
 
 /** UC-014. */
 export default function NewWorkspacePage() {
@@ -28,7 +29,7 @@ export default function NewWorkspacePage() {
   }
 
   return (
-    <div className="mx-auto max-w-[32rem] space-y-8">
+    <Page width="form" className="space-y-8">
       <PageHeader
         title="Novo espaço"
         description="Um espaço separa finanças que não se misturam, como as suas e as da casa. Ele já nasce com as categorias padrão."
@@ -48,6 +49,6 @@ export default function NewWorkspacePage() {
           {create.isPending ? 'Criando…' : 'Criar espaço'}
         </Button>
       </form>
-    </div>
+    </Page>
   );
 }

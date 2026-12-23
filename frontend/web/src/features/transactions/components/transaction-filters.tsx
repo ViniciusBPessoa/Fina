@@ -59,7 +59,7 @@ function Chip({
       type="button"
       onClick={onRemove}
       aria-label={`Remover filtro ${removeLabel ?? String(label)}`}
-      className="hover:decoration-foreground inline-flex min-h-[44px] items-center gap-1.5 font-bold decoration-transparent hover:line-through"
+      className="hover:decoration-foreground inline-flex min-h-target items-center gap-1.5 font-bold decoration-transparent hover:line-through"
     >
       {label}
       <X className="size-3.5" aria-hidden />

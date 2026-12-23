@@ -39,6 +39,7 @@ import { PageHeader } from '@/components/ui/page-header';
 import { Progress } from '@/components/ui/progress';
 import { addMonthsToKey, currentMonth, plural } from '@/lib/format';
 import { Money } from '@/components/ui/money';
+import { Page } from '@/components/ui/page';
 
 export default function BudgetsPage() {
   const ws = useWorkspace();
@@ -114,7 +115,7 @@ export default function BudgetsPage() {
   }
 
   return (
-    <div className="mx-auto max-w-[46rem] space-y-8">
+    <Page className="space-y-8">
       <PageHeader
         title="Orçamentos"
         description="Quanto você quer gastar em cada categoria neste mês."
@@ -145,7 +146,7 @@ export default function BudgetsPage() {
 
       {budgets.data && totalLimite > 0 && (
         <div>
-          <p className="text-[1.2rem] md:text-[1.35rem]">
+          <p className="type-verse">
             Gastou <Money plain cents={totalGasto} className="proportional" /> dos{' '}
             <Money plain cents={totalLimite} className="proportional" /> que planejou.{' '}
             {totalGasto > totalLimite ? 'Passou' : 'Ainda cabem'}{' '}
@@ -188,7 +189,7 @@ export default function BudgetsPage() {
             return (
               <li key={categoria.id} className="flex items-end gap-x-8">
                 <div className="min-w-0 flex-1">
-                  <p className="text-[1.1rem]">
+                  <p className="type-item">
                     {'parentName' in categoria && (
                       <span className="text-muted-foreground">{categoria.parentName}, </span>
                     )}
@@ -255,6 +256,6 @@ export default function BudgetsPage() {
           </p>
         </div>
       )}
-    </div>
+    </Page>
   );
 }

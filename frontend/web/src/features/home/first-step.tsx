@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import { useState } from 'react';
 import type { FreeUntilMonthEnd } from '@fina/contracts';
 import { today } from '@fina/utils';
@@ -10,6 +9,7 @@ import { MarginRow } from '@/components/ui/margin-row';
 import { MoneyInput } from '@/components/ui/money-input';
 import { useCreateAccount } from '@/features/accounts/api';
 import { ApiError } from '@/lib/api-client';
+import { TextAction } from '@/components/ui/text-action';
 
 /**
  * A conta nova: uma frase com duas lacunas, e o Fina já responde.
@@ -45,9 +45,7 @@ export function FirstStep({ wsId, base }: { wsId: string; base: string }) {
   return (
     <MarginRow margin="para começar">
       <form onSubmit={(event) => void onSubmit(event)}>
-        <h1 className="font-title text-[2.1rem] leading-[1.18] tracking-[-0.018em] md:text-[3.2rem]">
-          Quanto você tem na conta hoje?
-        </h1>
+        <h1 className="type-headline">Quanto você tem na conta hoje?</h1>
         <p className="text-muted-foreground mt-3 max-w-prose">
           Comece pela conta que você mais usa. Olhe o saldo no aplicativo do banco e copie aqui.
         </p>
@@ -64,7 +62,7 @@ export function FirstStep({ wsId, base }: { wsId: string; base: string }) {
               onChange={(event) => setName(event.target.value)}
               placeholder="Conta do dia a dia"
               maxLength={60}
-              className="border-input min-h-[44px] w-full border-b-2 bg-transparent"
+              className="border-input min-h-target w-full border-b-2 bg-transparent"
             />
           </div>
         </div>
@@ -87,9 +85,9 @@ export function FirstStep({ wsId, base }: { wsId: string; base: string }) {
           Com esta resposta o Fina já diz quanto está livre. Depois vêm o que você já sabe que vai
           pagar, o cartão, se usar, e quanto quer guardar. Cada uma deixa o número mais certo.
         </p>
-        <Link href={`${base}/contas`} className="lk mt-2">
+        <TextAction href={`${base}/contas`} className="mt-2">
           Prefiro cadastrar as contas uma a uma
-        </Link>
+        </TextAction>
       </form>
     </MarginRow>
   );
@@ -118,9 +116,7 @@ export function NextSteps({ free, base }: { free: FreeUntilMonthEnd; base: strin
       <ul>
         {steps.map((step) => (
           <li key={step.text}>
-            <Link href={step.href} className="lk">
-              {step.text}
-            </Link>
+            <TextAction href={step.href}>{step.text}</TextAction>
           </li>
         ))}
       </ul>

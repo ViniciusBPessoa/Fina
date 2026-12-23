@@ -30,7 +30,7 @@ import { Alert } from '@/components/ui/alert';
 import { BackLink } from '@/components/ui/back-link';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardDescription, CardTitle } from '@/components/ui/card';
+import { Card, CardDescription } from '@/components/ui/card';
 import { ConfirmDialog, Dialog } from '@/components/ui/dialog';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Input } from '@/components/ui/input';
@@ -43,6 +43,10 @@ import { Select } from '@/components/ui/select';
 import { SkeletonRows } from '@/components/ui/skeleton';
 import { formatDate, formatDayMonth, formatMonthLong, plural } from '@/lib/format';
 import { cn } from '@/lib/utils';
+import { TextAction } from '@/components/ui/text-action';
+import { SectionTitle } from '@/components/ui/section-title';
+import { Page } from '@/components/ui/page';
+import { InState } from '@/components/ui/state';
 
 export default function InvoicesPage() {
   const ws = useWorkspace();
@@ -70,7 +74,7 @@ export default function InvoicesPage() {
   const detail = useInvoice(ws.workspaceId, current);
 
   return (
-    <div className="mx-auto max-w-[62rem] space-y-8">
+    <Page width="wide" className="space-y-8">
       <div>
         <BackLink href={`/w/${ws.workspaceId}/cartoes`} label="Cartões" />
         <PageHeader
@@ -114,7 +118,7 @@ export default function InvoicesPage() {
           </div>
         </div>
       )}
-    </div>
+    </Page>
   );
 }
 
@@ -153,7 +157,7 @@ function InvoicePicker({
             type="button"
             onClick={() => onSelect(invoice.id)}
             aria-current={invoice.id === current ? 'true' : undefined}
-            className="group block min-h-[44px] w-full py-2 text-left"
+            className="group block min-h-target w-full py-2 text-left"
           >
             <span
               className={cn(
@@ -193,12 +197,12 @@ function InvoiceDetailView({
   return (
     <div className="space-y-12">
       <Card>
-        <CardTitle>
+        <SectionTitle>
           Fatura de {formatMonthLong(invoice.referenceMonth)}{' '}
           <Badge tone={SITUATION_TONE[invoice.situation]} className="text-base tracking-normal">
             {SITUATION_LABEL[invoice.situation]}
           </Badge>
-        </CardTitle>
+        </SectionTitle>
         <CardDescription className="mt-1">
           {/* O tempo do verbo segue o `status`, não a data: uma fatura que ainda
               não fechou mas cuja data já passou (o cron roda 00:10) não pode dizer
@@ -229,7 +233,7 @@ function InvoiceDetailView({
             </>
           )}
           <Line
-            className="border-foreground mt-2 border-t-2 pt-3 text-[1.2rem] font-bold"
+            className="border-foreground mt-2 border-t-2 pt-3 type-lead font-bold"
             name={paid ? 'Nada a pagar' : 'Falta pagar'}
             value={<Money cents={invoice.remainingCents} />}
           />
@@ -253,7 +257,7 @@ function InvoiceDetailView({
       </Card>
 
       <Card>
-        <CardTitle>Lançamentos</CardTitle>
+        <SectionTitle>Lançamentos</SectionTitle>
         <CardDescription className="mt-1 mb-3">
           {plural(invoice.transactions.length, 'lançamento', 'lançamentos')} nesta fatura.
         </CardDescription>
@@ -265,14 +269,14 @@ function InvoiceDetailView({
                 {formatDayMonth(t.date)}
               </span>
               <Line
-                name={<span className="font-bold">{t.description}</span>}
+                name={<InState state="confirmed">{t.description}</InState>}
                 note={t.categoryName}
                 value={
-                  <span className="font-bold">
+                  <InState state="confirmed">
                     {/* Estorno abate a fatura. Não é entrada, e não usa a cor dela. */}
                     {t.type === 'INCOME' && '− '}
                     <Money cents={t.amountCents} />
-                  </span>
+                  </InState>
                 }
               />
             </li>
@@ -282,7 +286,7 @@ function InvoiceDetailView({
 
       {invoice.payments.length > 0 && (
         <Card>
-          <CardTitle>Pagamentos</CardTitle>
+          <SectionTitle>Pagamentos</SectionTitle>
           <CardDescription className="mt-1 mb-3">
             Remover um pagamento reabre a fatura.
           </CardDescription>
@@ -296,22 +300,22 @@ function InvoiceDetailView({
                 <div>
                   <Line
                     name={
-                      <span className={cn(payment.status !== 'PENDING' && 'font-bold')}>
+                      <InState state={payment.status === 'PENDING' ? 'planned' : 'confirmed'}>
                         {payment.accountName}
-                      </span>
+                      </InState>
                     }
                     note={payment.status === 'PENDING' ? 'agendado' : undefined}
                     value={<Money cents={payment.amountCents} />}
                   />
                   {ws.canEdit && (
-                    <button
-                      type="button"
+                    <TextAction
                       aria-label={`Remover o pagamento de ${formatDayMonth(payment.date)}`}
                       onClick={() => setRemoving(payment)}
-                      className="lk text-danger text-sm"
+                      tone="danger"
+                      size="sm"
                     >
                       Remover
-                    </button>
+                    </TextAction>
                   )}
                 </div>
               </li>

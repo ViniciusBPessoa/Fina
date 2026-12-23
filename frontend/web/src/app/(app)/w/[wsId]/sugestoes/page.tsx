@@ -30,7 +30,6 @@
  */
 
 import { useState } from 'react';
-import Link from 'next/link';
 import type {
   CreatePlannedItemInput,
   RecurringSuggestionDto,
@@ -43,7 +42,7 @@ import { useDismissSuggestion, useSuggestions } from '@/features/suggestions/api
 import { useCreatePlannedItem } from '@/features/planned/api';
 import { useCreateRule } from '@/features/imports/api';
 import { Alert } from '@/components/ui/alert';
-import { Card, CardDescription, CardTitle } from '@/components/ui/card';
+import { Card, CardDescription } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { LoadError } from '@/components/ui/load-error';
 import { Line } from '@/components/ui/margin-row';
@@ -51,6 +50,9 @@ import { PageHeader } from '@/components/ui/page-header';
 import { SkeletonRows } from '@/components/ui/skeleton';
 import { WEEKDAY_LABEL, formatDate, plural } from '@/lib/format';
 import { Money, PlannedMoney } from '@/components/ui/money';
+import { TextAction } from '@/components/ui/text-action';
+import { SectionTitle } from '@/components/ui/section-title';
+import { Page } from '@/components/ui/page';
 
 export default function SuggestionsPage() {
   const ws = useWorkspace();
@@ -126,7 +128,7 @@ export default function SuggestionsPage() {
   };
 
   return (
-    <div className="mx-auto max-w-[46rem] space-y-8">
+    <Page className="space-y-8">
       <PageHeader
         title="Sugestões"
         description="O que os seus lançamentos já mostram e o seu planejamento ainda não sabe."
@@ -157,7 +159,7 @@ export default function SuggestionsPage() {
         <div className="space-y-14">
           {data!.recurring.length > 0 && (
             <section className="space-y-8">
-              <SectionTitle
+              <Intro
                 title="Parece cobrança recorrente"
                 description="Se repete no histórico e não tem lançamento previsto. Criar o previsto faz a previsão passar a contar com ela."
               />
@@ -180,7 +182,7 @@ export default function SuggestionsPage() {
 
           {data!.rules.length > 0 && (
             <section className="space-y-8">
-              <SectionTitle
+              <Intro
                 title="Regras que o seu histórico já ensinou"
                 description="Você categorizou estas descrições à mão. A regra passa a sugerir a categoria nas próximas importações: sugerir, nunca decidir."
               />
@@ -203,7 +205,7 @@ export default function SuggestionsPage() {
 
           {data!.stalePlanned.length > 0 && (
             <section className="space-y-8">
-              <SectionTitle
+              <Intro
                 title="Previstos que pararam de acontecer"
                 description="Continuam reservando dinheiro na previsão todo mês. Se já acabaram, apagar ou pausar faz a sobra prevista voltar a bater."
               />
@@ -231,14 +233,14 @@ export default function SuggestionsPage() {
           </p>
         </div>
       )}
-    </div>
+    </Page>
   );
 }
 
-function SectionTitle({ title, description }: { title: string; description: string }) {
+function Intro({ title, description }: { title: string; description: string }) {
   return (
     <div>
-      <CardTitle>{title}</CardTitle>
+      <SectionTitle>{title}</SectionTitle>
       <CardDescription className="mt-1 text-base">{description}</CardDescription>
     </div>
   );
@@ -279,14 +281,14 @@ function RecurringCard({
     <article>
       <Line
         className="py-0"
-        name={<span className="text-[1.2rem]">{suggestion.label}</span>}
+        name={<span className="type-lead">{suggestion.label}</span>}
         value={
           <span className="block text-right">
             <Money
               cents={suggestion.amountCents}
               currency={ws.currency}
               signed={suggestion.type === 'INCOME' ? 'INCOME' : undefined}
-              className="text-[1.2rem]"
+              className="type-lead"
             />
             {suggestion.variable && (
               <span className="text-muted-foreground block text-sm">
@@ -317,17 +319,12 @@ function RecurringCard({
 
       {ws.canEdit && (
         <div className="flex flex-wrap gap-x-6">
-          <button
-            type="button"
-            className="lk font-[650] decoration-2"
-            onClick={onAccept}
-            disabled={busy}
-          >
+          <TextAction tone="strong" onClick={onAccept} disabled={busy}>
             Pôr no planejamento
-          </button>
-          <button type="button" className="lk" onClick={onDismiss} disabled={busy}>
+          </TextAction>
+          <TextAction onClick={onDismiss} disabled={busy}>
             Não se repete
-          </button>
+          </TextAction>
         </div>
       )}
     </article>
@@ -349,7 +346,7 @@ function RuleCard({
 
   return (
     <article>
-      <h3 className="text-[1.2rem]">
+      <h3 className="type-lead">
         “{suggestion.pattern}” é <strong>{suggestion.categoryName}</strong>
       </h3>
       <p className="text-muted-foreground text-sm">
@@ -362,17 +359,12 @@ function RuleCard({
 
       {ws.canEdit && (
         <div className="flex flex-wrap gap-x-6">
-          <button
-            type="button"
-            className="lk font-[650] decoration-2"
-            onClick={onAccept}
-            disabled={busy}
-          >
+          <TextAction tone="strong" onClick={onAccept} disabled={busy}>
             Criar regra
-          </button>
-          <button type="button" className="lk" onClick={onDismiss} disabled={busy}>
+          </TextAction>
+          <TextAction onClick={onDismiss} disabled={busy}>
             Não criar
-          </button>
+          </TextAction>
         </div>
       )}
     </article>
@@ -396,7 +388,7 @@ function StaleCard({
     <article>
       <Line
         className="py-0"
-        name={<span className="text-[1.2rem]">{stale.name}</span>}
+        name={<span className="type-lead">{stale.name}</span>}
         note={
           <>
             {plural(stale.missed, 'ocorrência venceu', 'ocorrências venceram')} sem virar
@@ -406,12 +398,10 @@ function StaleCard({
         value={<PlannedMoney cents={stale.amountCents} currency={currency} />}
       />
       <div className="flex flex-wrap gap-x-6">
-        <Link href={`/w/${wsId}/planejamento`} className="lk">
-          Abrir no planejamento
-        </Link>
-        <button type="button" className="lk" onClick={onDismiss} disabled={busy}>
+        <TextAction href={`/w/${wsId}/planejamento`}>Abrir no planejamento</TextAction>
+        <TextAction onClick={onDismiss} disabled={busy}>
           Está certo assim
-        </button>
+        </TextAction>
       </div>
     </article>
   );

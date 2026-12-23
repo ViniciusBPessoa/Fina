@@ -25,7 +25,7 @@ import { Alert } from '@/components/ui/alert';
 import { BackLink } from '@/components/ui/back-link';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardDescription, CardTitle } from '@/components/ui/card';
+import { Card, CardDescription } from '@/components/ui/card';
 import { formatDayMonth, plural } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
@@ -33,6 +33,9 @@ import { LoadError } from '@/components/ui/load-error';
 import { PageHeader } from '@/components/ui/page-header';
 import { Select } from '@/components/ui/select';
 import { Money } from '@/components/ui/money';
+import { TextAction } from '@/components/ui/text-action';
+import { SectionTitle } from '@/components/ui/section-title';
+import { Page } from '@/components/ui/page';
 /** O que a pessoa mudou na grade e ainda não gravou. */
 interface Draft {
   selected?: boolean;
@@ -112,7 +115,7 @@ export default function ImportReviewPage() {
   const working = status === 'QUEUED' || status === 'PARSING';
 
   return (
-    <div className="mx-auto max-w-[58rem] space-y-8">
+    <Page width="list" className="space-y-8">
       <div>
         <BackLink href={`/w/${ws.workspaceId}/importar`} label="Importar" />
         <PageHeader
@@ -170,7 +173,7 @@ export default function ImportReviewPage() {
           <Card>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <CardTitle>Confira antes de gravar</CardTitle>
+                <SectionTitle>Confira antes de gravar</SectionTitle>
                 <CardDescription className="mt-1">
                   {plural(batch.data.rowsTotal, 'lançamento lido', 'lançamentos lidos')}:{' '}
                   {batch.data.rowsDuplicated > 0
@@ -223,7 +226,7 @@ export default function ImportReviewPage() {
                   key={row.id}
                   className="grid grid-cols-[44px_minmax(0,1fr)] md:grid-cols-[44px_minmax(0,1fr)_16rem] md:gap-x-8"
                 >
-                  <label className="grid size-[44px] cursor-pointer place-items-start pt-1.5">
+                  <label className="grid size-target cursor-pointer place-items-start pt-1.5">
                     <input
                       type="checkbox"
                       checked={value.selected}
@@ -274,7 +277,7 @@ export default function ImportReviewPage() {
           </ul>
         </>
       )}
-    </div>
+    </Page>
   );
 }
 
@@ -303,9 +306,7 @@ function RowFlags({
       {row.suggestedPlannedItemId && plannedAccepted && (
         <p>
           Confirma o previsto “{row.suggestedPlannedItemName}”.{' '}
-          <button type="button" onClick={onRefusePlanned} className="lk">
-            Não é
-          </button>
+          <TextAction onClick={onRefusePlanned}>Não é</TextAction>
         </p>
       )}
     </div>
@@ -322,7 +323,7 @@ function RowFlags({
 function ProgressCard() {
   return (
     <Card>
-      <CardTitle>Lendo o arquivo</CardTitle>
+      <SectionTitle>Lendo o arquivo</SectionTitle>
       <CardDescription className="mt-1">
         Isto acontece no servidor: pode fechar a aba e voltar depois.
       </CardDescription>

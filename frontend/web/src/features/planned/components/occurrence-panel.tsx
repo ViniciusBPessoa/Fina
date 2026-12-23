@@ -32,6 +32,7 @@ import {
   useUpsertOverrides,
 } from '../api';
 import { occurrenceState } from './occurrence-state';
+import { TextAction } from '@/components/ui/text-action';
 
 type Mode = 'menu' | 'confirm' | 'link' | 'adjust' | 'postpone';
 
@@ -71,7 +72,7 @@ export function OccurrencePanel({
                       occurrence.occurrenceDate === chosen ? null : occurrence.occurrenceDate,
                     )
                   }
-                  className="flex min-h-[44px] w-full items-center justify-between gap-6 text-left hover:underline hover:underline-offset-4"
+                  className="flex min-h-target w-full items-center justify-between gap-6 text-left hover:underline hover:underline-offset-4"
                 >
                   <span className={state.className}>{formatMarginDate(occurrence.date)}</span>
                   <span>
@@ -161,9 +162,7 @@ function Detail({
   };
 
   const word = (label: string, next: Mode) => (
-    <button type="button" className="lk" onClick={() => setMode(next)}>
-      {label}
-    </button>
+    <TextAction onClick={() => setMode(next)}>{label}</TextAction>
   );
 
   return (
@@ -209,27 +208,23 @@ function Detail({
             Já virou lançamento. Para mudar o valor, edite o lançamento no Extrato.
           </p>
           {occurrence.transactionId && (
-            <button
-              type="button"
-              className="lk"
+            <TextAction
               disabled={busy}
               onClick={() => void run(() => unlink.mutateAsync(occurrence.transactionId!))}
             >
               Desligar do lançamento, que continua no Extrato
-            </button>
+            </TextAction>
           )}
         </>
       )}
 
       {canEdit && occurrence.status === 'SKIPPED' && (
-        <button
-          type="button"
-          className="lk"
+        <TextAction
           disabled={busy}
           onClick={() => void saveOverride('ADJUSTED', { amountCents: null })}
         >
           Desfazer, vai acontecer sim
-        </button>
+        </TextAction>
       )}
 
       {canEdit && mode === 'adjust' && (
@@ -258,24 +253,15 @@ function Detail({
 
       {canEdit && pendingState && (mode === 'menu' || (varies && mode === 'adjust')) && (
         <div className="mt-1 flex flex-col items-start">
-          <button
-            type="button"
-            className="lk font-[650] decoration-2"
-            onClick={() => setMode('confirm')}
-          >
+          <TextAction tone="strong" onClick={() => setMode('confirm')}>
             Confirmar que aconteceu
-          </button>
+          </TextAction>
           {word('Já lancei', 'link')}
           {!varies && word('Ajustar só desta vez', 'adjust')}
           {word('Adiar', 'postpone')}
-          <button
-            type="button"
-            className="lk"
-            disabled={busy}
-            onClick={() => void saveOverride('SKIPPED')}
-          >
+          <TextAction disabled={busy} onClick={() => void saveOverride('SKIPPED')}>
             Não vai acontecer
-          </button>
+          </TextAction>
         </div>
       )}
 
@@ -409,9 +395,7 @@ function LinkList({
       <ul>
         {options.map((tx) => (
           <li key={tx.id}>
-            <button
-              type="button"
-              className="lk"
+            <TextAction
               disabled={link.isPending}
               onClick={async () => {
                 setError(null);
@@ -431,13 +415,13 @@ function LinkList({
                 {tx.description}, {formatMarginDate(tx.date)},{' '}
                 <Money plain cents={tx.amountCents} />
               </span>
-            </button>
+            </TextAction>
           </li>
         ))}
       </ul>
-      <button type="button" className="lk text-muted-foreground" onClick={onBack}>
+      <TextAction className="text-muted-foreground" onClick={onBack}>
         Voltar
-      </button>
+      </TextAction>
     </div>
   );
 }

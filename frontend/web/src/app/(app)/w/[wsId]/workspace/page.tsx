@@ -34,12 +34,15 @@ import {
 import { useWorkspace } from '@/providers/workspace-provider';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Card, CardDescription, CardTitle } from '@/components/ui/card';
+import { Card, CardDescription } from '@/components/ui/card';
 import { LoadError, failedToLoad } from '@/components/ui/load-error';
 import { PageHeader } from '@/components/ui/page-header';
 import { SkeletonRows } from '@/components/ui/skeleton';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
+import { TextAction } from '@/components/ui/text-action';
+import { SectionTitle } from '@/components/ui/section-title';
+import { Page } from '@/components/ui/page';
 
 const ROLE_LABEL: Record<WorkspaceRole, string> = {
   OWNER: 'Responsável',
@@ -60,7 +63,7 @@ export default function WorkspaceSettingsPage() {
     setError(err instanceof ApiError ? err.message : 'Algo deu errado.');
 
   return (
-    <div className="mx-auto max-w-[46rem] space-y-14">
+    <Page className="space-y-14">
       <PageHeader
         title={ws.name}
         description="Renomear o espaço, quem tem acesso a ele e o que cada um pode fazer."
@@ -78,7 +81,7 @@ export default function WorkspaceSettingsPage() {
 
       <Card className="space-y-4">
         <div>
-          <CardTitle>Membros</CardTitle>
+          <SectionTitle>Membros</SectionTitle>
           {/* Enquanto a lista não chega, a frase NÃO conta pessoas. Contava, e
               dizia "0 pessoas com acesso." num espaço que tem gente — é a
               mesma mentira do "R$ 0,00 gastos" dos orçamentos: afirmar zero é
@@ -113,7 +116,7 @@ export default function WorkspaceSettingsPage() {
       {ws.canManage && <InviteCard onError={report} invitations={invitations.data ?? []} />}
 
       <DangerZone onError={report} onLeft={() => router.replace('/')} />
-    </div>
+    </Page>
   );
 }
 
@@ -136,7 +139,7 @@ function RenameCard({ onError }: { onError: (e: unknown) => void }) {
 
   return (
     <Card className="space-y-4">
-      <CardTitle>Nome</CardTitle>
+      <SectionTitle>Nome</SectionTitle>
       <form onSubmit={onSubmit} className="flex items-end gap-5">
         <div className="flex-1">
           <Input
@@ -223,14 +226,14 @@ function MemberRow({
         </Select>
 
         {!isSelf && ws.canManage && (
-          <button
-            type="button"
-            className="lk text-danger text-sm"
+          <TextAction
+            tone="danger"
+            size="sm"
             aria-label={`Remover ${member.name}`}
             onClick={onRemove}
           >
             Remover
-          </button>
+          </TextAction>
         )}
       </div>
     </li>
@@ -268,7 +271,7 @@ function InviteCard({
   return (
     <Card className="space-y-4">
       <div>
-        <CardTitle>Convidar</CardTitle>
+        <SectionTitle>Convidar</SectionTitle>
         <CardDescription className="mt-1">
           O convite vale por 48 horas e só pode ser usado uma vez.
         </CardDescription>
@@ -325,9 +328,10 @@ function InviteCard({
                   {new Date(inv.expiresAt).toLocaleDateString('pt-BR')}
                 </p>
               </div>
-              <button
-                type="button"
-                className="lk text-danger shrink-0 text-sm"
+              <TextAction
+                tone="danger"
+                size="sm"
+                className="shrink-0"
                 aria-label={`Cancelar convite de ${inv.email}`}
                 onClick={async () => {
                   try {
@@ -338,7 +342,7 @@ function InviteCard({
                 }}
               >
                 Cancelar
-              </button>
+              </TextAction>
             </li>
           ))}
         </ul>
@@ -355,7 +359,7 @@ function DangerZone({ onError, onLeft }: { onError: (e: unknown) => void; onLeft
 
   return (
     <Card className="space-y-6">
-      <CardTitle>Sair ou apagar</CardTitle>
+      <SectionTitle>Sair ou apagar</SectionTitle>
 
       <div className="flex flex-wrap items-baseline justify-between gap-x-6">
         <div>
