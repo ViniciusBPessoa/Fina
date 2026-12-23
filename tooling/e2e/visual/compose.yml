@@ -1,0 +1,33 @@
+# A pilha DESCARTÁVEL que grava as respostas das capturas (ver gravar.mjs).
+#
+# Nome de projeto, portas e volume próprios: não enxerga o banco `fina` nem os
+# contêineres `fina-*`. O banco mora na memória e some com o `down`.
+name: fina-visual
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: visual
+      POSTGRES_PASSWORD: visual
+      POSTGRES_DB: visual
+    ports:
+      - '127.0.0.1:5533:5432'
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U visual -h 127.0.0.1']
+      interval: 1s
+      timeout: 3s
+      retries: 40
+
+  nats:
+    image: nats:2.10-alpine
+    command: ['-js', '-m', '8222']
+    ports:
+      - '127.0.0.1:4333:4222'
+    healthcheck:
+      test: ['CMD', 'wget', '-qO-', 'http://localhost:8222/healthz']
+      interval: 1s
+      timeout: 3s
+      retries: 40

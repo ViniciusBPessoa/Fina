@@ -33,3 +33,7 @@ Thumbs.db
 # Playwright (etapa 10)
 tooling/e2e/test-results/
 tooling/e2e/playwright-report/
+
+# A base das capturas: 18 MB de PNG que dependem da máquina. Ela se refaz a partir
+# de qualquer commit com `visual:atualizar`, porque as respostas estão gravadas.
+tooling/e2e/visual/base*/

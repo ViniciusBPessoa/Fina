@@ -28,7 +28,8 @@
     "prepare": "husky",
     "backup": "bash scripts/backup.sh",
     "restore": "bash scripts/restore.sh",
-    "e2e": "pnpm --filter @fina/e2e run e2e"
+    "e2e": "pnpm --filter @fina/e2e run e2e",
+    "visual": "pnpm --filter @fina/e2e run visual"
   },
   "devDependencies": {
     "@fina/eslint-config": "workspace:*",
