@@ -5,7 +5,7 @@ import type { FreeUntilMonthEnd } from '@fina/contracts';
 import { today } from '@fina/utils';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { MarginRow } from '@/components/ui/margin-row';
+import { Input } from '@/components/ui/input';
 import { MoneyInput } from '@/components/ui/money-input';
 import { useCreateAccount } from '@/features/accounts/api';
 import { ApiError } from '@/lib/api-client';
@@ -43,8 +43,9 @@ export function FirstStep({ wsId, base }: { wsId: string; base: string }) {
   }
 
   return (
-    <MarginRow margin="para começar">
-      <form onSubmit={(event) => void onSubmit(event)}>
+    // O rio antes de haver dinheiro: o contorno do lugar onde o livre vai ficar.
+    <section className="border-input border-2 px-5 py-8 desk:px-12 desk:py-12">
+      <form onSubmit={(event) => void onSubmit(event)} className="max-w-2xl">
         <h1 className="type-headline">Quanto você tem na conta hoje?</h1>
         <p className="text-muted-foreground mt-3 max-w-prose">
           Comece pela conta que você mais usa. Olhe o saldo no aplicativo do banco e copie aqui.
@@ -52,19 +53,13 @@ export function FirstStep({ wsId, base }: { wsId: string; base: string }) {
 
         <div className="mt-6 grid max-w-xl gap-x-8 gap-y-5 sm:grid-cols-2">
           <MoneyInput label="Tenho" valueCents={cents} onValueChange={setCents} autoFocus />
-          <div>
-            <label htmlFor="primeira-conta" className="text-muted-foreground block text-sm">
-              Em qual banco
-            </label>
-            <input
-              id="primeira-conta"
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-              placeholder="Conta do dia a dia"
-              maxLength={60}
-              className="border-input min-h-target w-full border-b-2 bg-transparent"
-            />
-          </div>
+          <Input
+            label="Em qual banco"
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            placeholder="Conta do dia a dia"
+            maxLength={60}
+          />
         </div>
         {error && (
           <Alert tone="error" className="mt-4">
@@ -89,7 +84,7 @@ export function FirstStep({ wsId, base }: { wsId: string; base: string }) {
           Prefiro cadastrar as contas uma a uma
         </TextAction>
       </form>
-    </MarginRow>
+    </section>
   );
 }
 
@@ -112,7 +107,10 @@ export function NextSteps({ free, base }: { free: FreeUntilMonthEnd; base: strin
   if (steps.length < 2) return null;
 
   return (
-    <MarginRow margin="para o número ficar mais certo">
+    <section aria-labelledby="mais-certo">
+      <h2 id="mais-certo" className="text-lg font-[650]">
+        Para o número ficar mais certo
+      </h2>
       <ul>
         {steps.map((step) => (
           <li key={step.text}>
@@ -120,6 +118,6 @@ export function NextSteps({ free, base }: { free: FreeUntilMonthEnd; base: strin
           </li>
         ))}
       </ul>
-    </MarginRow>
+    </section>
   );
 }

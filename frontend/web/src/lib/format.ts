@@ -262,6 +262,16 @@ export function formatLongDay(date: ISODate): string {
 }
 
 /**
+ * `10 de janeiro` ou `10 jan`, sem o ano, para o que está a poucos meses: em
+ * dezembro, "10 de janeiro" é o mês que vem para qualquer pessoa.
+ */
+export function formatNearDay(date: ISODate, style: 'long' | 'short' = 'long'): string {
+  const { month, day } = partsOf(date);
+  const long = `${day} de ${formatMonthLong(date.slice(0, 7)).split(' ')[0]}`;
+  return style === 'long' ? long : `${day} ${MONTHS_SHORT[month - 1]}`;
+}
+
+/**
  * `qua, 23 dez`: a data na margem de uma linha. O ano só aparece longe daqui: em
  * dezembro, "10 jan" é o mês que vem para qualquer pessoa.
  */
