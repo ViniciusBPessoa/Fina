@@ -32,6 +32,7 @@
 | 23    | **Etapa 12**                 | Paleta Ardósia, tema, Início, importação por banco          |
 | 24    | **Livre até o fim do mês**   | O cálculo, o que entra nele e o que não conta duas vezes    |
 | 25    | **Calma**                    | O visual recomeçado em cima do livre                        |
+| 26    | **Grafite**                  | O rio do mês, a navegação fixa e a cor com significado      |
 
 ---
 
@@ -1148,76 +1149,41 @@ HTTP → RequestId → helmet → cookie-parser
 
 ### 11.1 Sistema visual
 
-O Fina não guarda dinheiro, ele ajuda a decidir. A interface é uma página
-escrita, e não um painel de banco: a letra faz o trabalho que caixas, ícones e
-cores faziam. Um componente novo sai daqui; nenhum escreve cor por conta própria.
+O desenho (tese, cor, letra, estados, peças e proibições) mora em
+[DESIGN.md](../DESIGN.md). Aqui fica só como o código o sustenta.
 
-- **O livre é o único destaque.** O marca-texto (`--marker`) aparece no "Livre até
-  o fim do mês" (§24), no logo e em mais nada. É o único fundo colorido do app.
-- **O estado se lê na letra**, e por isso sobrevive à escala de cinza:
-
-  | Como está escrito               | O que significa                           |
-  | ------------------------------- | ----------------------------------------- |
-  | **negrito**                     | já aconteceu                              |
-  | normal                          | previsto                                  |
-  | _itálico_, com "≈"              | estimativa; sem valor nenhum, "a estimar" |
-  | sublinhado ondulado (`overdue`) | passou da data, ou espera alguém          |
-  | riscado                         | não vai acontecer                         |
-
-- **Cor de dinheiro é só de dinheiro.** Entrada é `--income`, sempre com o sinal
-  "+"; saída é tinta, com "−". Atraso é `--warning`, erro é `--danger`, e sucesso
-  não tem cor: tem um sinal de visto. Ação também não: é uma palavra sublinhada
-  (`lk`), e só a principal de cada tela é um bloco de tinta.
-- **Tokens** em `globals.css`, em hexadecimal, com o claro e o escuro declarados
-  um depois do outro. O escuro é escolhido, e não invertido. Todo par de texto e
-  fundo tem pelo menos 4,5:1 nos dois.
-- **Sem caixa.** Não há cartão, sombra, pílula nem ícone em círculo. O que separa
-  uma seção da outra é espaço. O fio grosso (`border-foreground border-t-2`) só
-  aparece em cima de uma soma, como numa conta escrita à mão.
-- **O tempo na margem.** O Início, a tela de lançar e o Extrato põem a data numa
-  coluna à esquerda (`MarginRow`) e o texto ao lado. No celular a margem vira a
-  linha de cima, ou uma coluna estreita nas listas.
-- **Tipografia:** Literata, servida de `src/app/fonts` (licença OFL na mesma
-  pasta), com algarismos tabulares no documento inteiro. `proportional` desliga
-  isso dentro de uma frase. O corpo é de 18px.
+- **Tokens** em `globals.css`, em hexadecimal, com o claro e o escuro declarados um
+  depois do outro. Nenhum componente escreve cor.
+- **O chão** (`ground` com `ground-free`, `ground-credit`…) redefine os tokens de
+  texto, botão, linha, foco e tarja dentro de um bloco de cor. O componente que está
+  em cima não precisa saber disso.
 - **Utilitários** são declarados com `@utility`: no Tailwind v4 só eles aceitam
-  prefixo (`md:`, `hover:`). Uma classe comum com prefixo não gera CSS, sem
-  aviso.
-- **Tema:** claro, escuro ou o do sistema, em "Tudo" ou em Configurações. A
-  escolha e o modo de valores ocultos são aplicados no `<html>` por um script em
-  linha ANTES da primeira pintura, para a tela não piscar no tema errado.
-- **Valores ocultos:** todo dinheiro passa por `<Money>`, que marca o elemento
-  com `data-money`; "Ocultar valores" liga `data-privacy` no `<html>` e uma regra
-  de CSS esconde o valor. `formatCents` solto na tela vaza.
-- **A casca** tem três destinos no topo (Início, Extrato e Planejamento) e
-  **Tudo**, que abre a lista completa em quatro colunas: _Dia a dia_, _Para a
-  frente_, _Para trás_ e _Arrumar_. No celular fica só "Tudo". Embaixo, em toda
-  tela de um espaço, a linha "Escreva o que gastou ou recebeu" leva ao UC-144.
-- **Toque:** todo alvo tem 44px, e nada depende de passar o mouse nem de duplo
-  clique.
-- **O logo** é um "F" feito de três linhas de uma conta, com a última grifada.
-  `components/brand.tsx`, `app/icon.svg`, os PNGs de `public/` e o `offline.html`
-  têm o mesmo desenho. Quem mudar um muda todos, e sobe o `VERSION` do `sw.js`.
-- **Escala:** o texto diz o que é (`type-section`, `type-verse`), e o tamanho mora
-  em `globals.css`, junto com as larguras de tela (`<Page width>`), o alvo de toque
-  (`min-h-target`), o raio e a sombra. Nome novo de medida entra também na lista de
+  prefixo (`md:`, `hover:`). Uma classe comum com prefixo não gera CSS, sem aviso.
+- **O rio** é separado em três: `river.ts` faz a conta e a geometria, sem React e com
+  teste; `river-map.tsx` desenha o do computador, e `river-bank.tsx`, o do celular.
+  O caminho até hoje vem de `GET /accounts/:id/balance-history`, somado conta a conta.
+- **Duas formas, uma montada:** `useWide` escolhe entre o desenho do computador e o do
+  celular no ponto `desk` (1100px). Os dois na página duplicariam os formulários.
+- **Tema:** claro, escuro ou o do sistema, em "Tudo" ou em Configurações. A escolha e
+  o modo de valores ocultos são aplicados no `<html>` por um script em linha ANTES da
+  primeira pintura, para a tela não piscar no tema errado.
+- **Valores ocultos:** todo dinheiro passa por `<Money>`, que marca o elemento com
+  `data-money`; "Ocultar valores" liga `data-privacy` no `<html>` e uma regra de CSS
+  esconde o valor. `formatCents` solto na tela vaza, e forma proporcional ao valor
+  também: por isso existe `blindRiver`.
+- **Escala:** o texto diz o que é (`type-section`, `type-verse`), e o tamanho mora em
+  `globals.css`, junto com as larguras de tela (`<Page width>`), o alvo de toque
+  (`min-h-target`) e o raio. Nome novo de medida entra também na lista de
   `lib/utils.ts`, senão o `cn` não resolve conflito com ele.
 - **Painéis:** `Dialog`, `Sheet` e "Tudo" usam `useModal`: o foco entra no primeiro
   campo, dá a volta lá dentro e volta para quem abriu, e o fundo não rola. Com um
   painel aberto os atalhos de uma tecla não valem.
 - **Título da aba:** cada rota tem um `layout.tsx` com `titled('…')`, porque as
-  páginas são de cliente e não podem exportar `metadata`. O primeiro Tab de toda
-  tela é "Pular para o conteúdo".
-- **Capturas:** `pnpm visual` compara as telas com a base (ver `COMANDOS.md`).
-- **Peças** em `components/ui/`: `TextAction` (a ação escrita como palavra, link ou
-  botão), `SectionTitle`, `InState` (o nome ou valor no estado em que está; os
-  estados e as formas moram em `state.tsx`), `Page`, `MarginRow`, `Line`, `Card`
-  (uma seção; o nome ficou de quando era cartão), `Button`, `Badge` (uma palavra, sem fundo),
-  `Alert`, `Field`, a moldura comum dos campos, `Sheet`, `Dialog`, `Stat`,
-  `PageHeader`, `BackLink`, `MonthNav`, `Segmented`, `Progress`, `Skeleton`,
-  `LoadError` e `EmptyState`.
+  páginas são de cliente e não podem exportar `metadata`. O primeiro Tab de toda tela
+  é "Pular para o conteúdo".
 - **Falha não é vazio.** Tela que não carregou mostra `LoadError` com "Tentar de
   novo". "Nada lançado ainda" só aparece quando a API respondeu que não há nada.
+- **Capturas e medidas:** `pnpm visual` (ver `COMANDOS.md`).
 
 ---
 
@@ -1830,8 +1796,8 @@ Fora da soma, para a tela poder explicar o número:
 
 A interface da etapa 12 parecia banco digital, e o Fina não guarda dinheiro. O
 visual recomeçou em cima de uma pergunta só, "quanto posso gastar até o fim do
-mês", escolhido entre três protótipos. O sistema que resultou está na §11.1; aqui
-fica o que mudou de comportamento.
+mês", escolhido entre três protótipos. O visual desta etapa foi trocado pelo da §26;
+aqui fica o que mudou de comportamento, e continua valendo.
 
 - **O Início deixou de ser painel.** Ele responde à pergunta, abre a conta, trata o
   que atrasou ("Já pagou?") e lista o que vem e o que já foi. Saldo por conta,
@@ -1856,3 +1822,24 @@ fica o que mudou de comportamento.
   resumo não traz. A tela diz isso em vez de chutar.
 - Se neste mês voltou da poupança mais do que foi guardado, a prévia de "guardei"
   pode mostrar mais livre do que a API devolve ao salvar.
+
+---
+
+## 26. Grafite: o rio do mês
+
+A Calma acertou a pergunta e errou a forma: virou uma página de texto, e as telas
+secundárias ficaram quase iguais. O desenho novo saiu da junção de dois protótipos e
+está em [DESIGN.md](../DESIGN.md). Nenhum cálculo, rota da API ou permissão mudou.
+
+- **O Início mostra a conta como um rio.** O que sai se desprende no dia em que sai, e
+  o que chega ao fim é o livre.
+- **A navegação ficou sempre à vista,** e inclui Lançar. Ele tomou o lugar da
+  linha "Escreva o que gastou ou recebeu", que ficava no pé de toda tela.
+- **Uma pergunta de atraso por vez.** As outras esperam em fila, e continuam com
+  confirmar, "já lancei", "não vai acontecer" e desfazer.
+- **O saldo de cada conta saiu do Início.** Ficou a soma, que leva a Contas.
+- **O Início pede mais dados à API:** o histórico de saldo de cada conta do cálculo e a
+  maior entrada do mês. Se o histórico falha, o livre aparece mesmo assim.
+- **Defeito antigo corrigido:** com "movimento reduzido" no sistema, a regra que
+  encurtava as transições acabava criando uma em cada elemento, e toda mudança de
+  largura mostrava um quadro com a medida antiga.
