@@ -8,7 +8,8 @@
  * trabalhar, o diálogo é para parar e decidir.
  */
 
-import { useEffect } from 'react';
+import { useRef } from 'react';
+import { useModal } from '@/lib/use-modal';
 import { cn } from '@/lib/utils';
 import { Button } from './button';
 
@@ -22,14 +23,8 @@ interface DialogProps {
 }
 
 export function Dialog({ open, onClose, title, children, footer, className }: DialogProps) {
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
-    };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [open, onClose]);
+  const panel = useRef<HTMLDivElement>(null);
+  useModal(open, onClose, panel);
 
   if (!open) return null;
 
@@ -52,15 +47,23 @@ export function Dialog({ open, onClose, title, children, footer, className }: Di
         tabIndex={-1}
       />
       <div
+        ref={panel}
+        tabIndex={-1}
         className={cn(
-          'bg-background border-foreground animate-open relative z-10 max-h-full w-full max-w-lg overflow-y-auto border-2 p-6 sm:p-8',
+          'bg-background border-foreground animate-open rounded-panel shadow-float relative z-10 max-h-full w-full max-w-lg overflow-y-auto border-2 p-6 sm:p-8',
           className,
         )}
       >
-        <h2 className="font-title text-[1.4rem] leading-tight tracking-tight">{title}</h2>
-        {children && <div className="text-muted-foreground mt-3 space-y-3">{children}</div>}
+        <h2 className="type-group">{title}</h2>
+        {children && (
+          <div data-modal-content className="text-muted-foreground mt-3 space-y-3">
+            {children}
+          </div>
+        )}
         {footer && (
-          <div className="mt-7 flex flex-wrap items-center justify-end gap-3">{footer}</div>
+          <div data-modal-footer className="mt-7 flex flex-wrap items-center justify-end gap-3">
+            {footer}
+          </div>
         )}
       </div>
     </div>

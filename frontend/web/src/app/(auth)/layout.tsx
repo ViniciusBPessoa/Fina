@@ -10,7 +10,7 @@ import { Brand } from '@/components/brand';
  */
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="mx-auto flex min-h-dvh max-w-[28rem] flex-col px-5 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))]">
+    <div className="mx-auto flex min-h-dvh max-w-entry flex-col px-5 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))]">
       <Brand />
       <main className="mt-14 md:mt-24">{children}</main>
       <p className="text-muted-foreground mt-auto pt-20 text-sm">

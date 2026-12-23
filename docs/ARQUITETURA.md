@@ -1198,8 +1198,21 @@ cores faziam. Um componente novo sai daqui; nenhum escreve cor por conta própri
 - **O logo** é um "F" feito de três linhas de uma conta, com a última grifada.
   `components/brand.tsx`, `app/icon.svg`, os PNGs de `public/` e o `offline.html`
   têm o mesmo desenho. Quem mudar um muda todos, e sobe o `VERSION` do `sw.js`.
-- **Peças** em `components/ui/`: `MarginRow`, `Line`, `Card` (uma seção; o nome
-  ficou de quando era cartão), `Button`, `Badge` (uma palavra, sem fundo),
+- **Escala:** o texto diz o que é (`type-section`, `type-verse`), e o tamanho mora
+  em `globals.css`, junto com as larguras de tela (`<Page width>`), o alvo de toque
+  (`min-h-target`), o raio e a sombra. Nome novo de medida entra também na lista de
+  `lib/utils.ts`, senão o `cn` não resolve conflito com ele.
+- **Painéis:** `Dialog`, `Sheet` e "Tudo" usam `useModal`: o foco entra no primeiro
+  campo, dá a volta lá dentro e volta para quem abriu, e o fundo não rola. Com um
+  painel aberto os atalhos de uma tecla não valem.
+- **Título da aba:** cada rota tem um `layout.tsx` com `titled('…')`, porque as
+  páginas são de cliente e não podem exportar `metadata`. O primeiro Tab de toda
+  tela é "Pular para o conteúdo".
+- **Capturas:** `pnpm visual` compara as telas com a base (ver `COMANDOS.md`).
+- **Peças** em `components/ui/`: `TextAction` (a ação escrita como palavra, link ou
+  botão), `SectionTitle`, `InState` (o nome ou valor no estado em que está; os
+  estados e as formas moram em `state.tsx`), `Page`, `MarginRow`, `Line`, `Card`
+  (uma seção; o nome ficou de quando era cartão), `Button`, `Badge` (uma palavra, sem fundo),
   `Alert`, `Field`, a moldura comum dos campos, `Sheet`, `Dialog`, `Stat`,
   `PageHeader`, `BackLink`, `MonthNav`, `Segmented`, `Progress`, `Skeleton`,
   `LoadError` e `EmptyState`.

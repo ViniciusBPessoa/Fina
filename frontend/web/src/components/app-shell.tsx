@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Brand } from '@/components/brand';
+import { TextAction } from '@/components/ui/text-action';
+import { useModal } from '@/lib/use-modal';
 import { cn } from '@/lib/utils';
 
 /**
@@ -77,12 +79,18 @@ export function AppShell({
 
   return (
     <div className="flex min-h-dvh flex-col">
+      <a
+        href="#conteudo"
+        className="bg-primary text-primary-foreground sr-only z-80 p-4 focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
+      >
+        Pular para o conteúdo
+      </a>
       <header className="flex items-center justify-between gap-4 px-5 py-2 md:px-8 md:py-5">
         <div className="flex min-w-0 items-center gap-4">
           <Link
             href="/"
             aria-label="Fina, ir para o início"
-            className="flex min-h-[44px] items-center"
+            className="flex min-h-target items-center"
           >
             <Brand />
           </Link>
@@ -104,9 +112,9 @@ export function AppShell({
             </Link>
           ))}
           {unread > 0 && (
-            <Link href="/notificacoes" className="lk text-sm">
+            <TextAction href="/notificacoes" size="sm">
               {unread === 1 ? '1 aviso' : `${unread > 99 ? '99+' : unread} avisos`}
-            </Link>
+            </TextAction>
           )}
           <button
             type="button"
@@ -121,8 +129,11 @@ export function AppShell({
       </header>
 
       <main
+        id="conteudo"
+        tabIndex={-1}
         className={cn(
-          'mx-auto w-full max-w-[74rem] flex-1 px-5 pt-3 pb-16 md:px-8 md:pt-6',
+          'outline-none',
+          'mx-auto w-full max-w-shell flex-1 px-5 pt-3 pb-16 md:px-8 md:pt-6',
           // espaço para a linha de escrever não cobrir o fim da página
           showWrite && 'pb-40',
         )}
@@ -163,33 +174,7 @@ function Everything({
 }) {
   const panel = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    const back = document.activeElement as HTMLElement | null;
-    panel.current?.querySelector<HTMLElement>('button, a[href]')?.focus();
-
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
-      if (event.key !== 'Tab') return;
-      // O menu cobre a tela: o Tab dá a volta aqui dentro, em vez de continuar
-      // pelos links que estão atrás e ninguém vê.
-      const stops = [
-        ...(panel.current?.querySelectorAll<HTMLElement>('button:not(:disabled), a[href]') ?? []),
-      ];
-      const edge = event.shiftKey ? stops[0] : stops.at(-1);
-      if (document.activeElement !== edge) return;
-      event.preventDefault();
-      (event.shiftKey ? stops.at(-1) : stops[0])?.focus();
-    };
-    document.addEventListener('keydown', onKey);
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-
-    return () => {
-      document.removeEventListener('keydown', onKey);
-      document.body.style.overflow = previous;
-      back?.focus();
-    };
-  }, [onClose]);
+  useModal(true, onClose, panel);
 
   return (
     <div
@@ -197,18 +182,17 @@ function Everything({
       role="dialog"
       aria-modal="true"
       aria-label="Tudo"
+      tabIndex={-1}
       className="bg-background animate-fade-in fixed inset-0 z-60 overflow-y-auto px-5 py-2 pb-16 md:px-8 md:py-5"
     >
       <div className="flex justify-end">
-        <button type="button" onClick={onClose} className="lk">
-          Fechar
-        </button>
+        <TextAction onClick={onClose}>Fechar</TextAction>
       </div>
 
       {nav.length > 0 && (
         <nav
           aria-label="Todos os destinos"
-          className="mx-auto mt-3 grid max-w-[74rem] gap-x-10 gap-y-6 sm:grid-cols-2 md:mt-[7vh] lg:grid-cols-4"
+          className="mx-auto mt-3 grid max-w-shell gap-x-10 gap-y-6 sm:grid-cols-2 md:mt-[7vh] lg:grid-cols-4"
         >
           {nav.map((group) => (
             <section key={group.label}>
@@ -237,7 +221,7 @@ function Everything({
         </nav>
       )}
 
-      {footer && <div className="mx-auto mt-8 max-w-[74rem] md:mt-[7vh]">{footer}</div>}
+      {footer && <div className="mx-auto mt-8 max-w-shell md:mt-[7vh]">{footer}</div>}
     </div>
   );
 }
