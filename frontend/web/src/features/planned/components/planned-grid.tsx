@@ -320,7 +320,7 @@ function Cell({
           signed={item.type === 'INCOME' && state !== 'skipped' ? 'INCOME' : undefined}
         />
       </span>
-      {note && <span className="text-muted-foreground block text-sm">{note}</span>}
+      {note && <span className="text-muted-foreground mt-1 block text-sm">{note}</span>}
     </button>
   );
 }

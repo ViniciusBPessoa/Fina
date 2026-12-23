@@ -17,12 +17,12 @@ export interface FieldProps {
 }
 
 /**
- * As classes do controle em si, compartilhadas por input, select e textarea: uma
- * linha onde se escreve, e não uma caixa. A letra é a do corpo do texto, e nunca
- * menor que 16px, porque abaixo disso o iPhone aproxima a tela ao tocar.
+ * As classes do controle em si, compartilhadas por input, select e textarea. O
+ * contorno tem 3:1 com o fundo, e a letra é a do corpo do texto, nunca menor que
+ * 16px, porque abaixo disso o iPhone aproxima a tela ao tocar.
  */
 export const controlClass =
-  'border-input bg-transparent w-full min-h-target rounded-none border-0 border-b-2 px-0 text-base ' +
+  'border-input bg-card text-card-foreground w-full min-h-control rounded-control border px-3 text-base ' +
   'placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50';
 
 export function Field({

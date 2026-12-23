@@ -345,7 +345,7 @@ function Writer({ accounts }: { accounts: Account[] }) {
             autoComplete="off"
             enterKeyHint="done"
             autoFocus
-            className="border-foreground placeholder:text-muted-foreground w-full border-b-2 bg-transparent pt-1 pb-2 type-field"
+            className="border-input bg-card placeholder:text-muted-foreground w-full rounded-control border px-3 py-2 type-field"
           />
 
           {text.trim() === '' ? (

@@ -28,14 +28,14 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
     <Field id={inputId} label={label} error={error} hint={hint} className={className}>
       <div className="relative">
         {Icon && (
-          <Icon className="text-muted-foreground pointer-events-none absolute top-1/2 left-0 size-4 -translate-y-1/2" />
+          <Icon className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" />
         )}
         <input
           ref={ref}
           id={inputId}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy(inputId, error, hint)}
-          className={cn(controlClass, Icon && 'pl-7', error && 'border-danger')}
+          className={cn(controlClass, Icon && 'pl-9', error && 'border-danger')}
           {...props}
         />
       </div>

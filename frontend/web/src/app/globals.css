@@ -5,21 +5,20 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  /* A `--font-literata` é injetada pelo next/font no <html> (app/layout.tsx). O
+  /* A `--font-encode` é injetada pelo next/font no <html> (app/layout.tsx). O
      resto da pilha é o que aparece nos milissegundos antes de a fonte chegar. */
-  --font-sans: var(--font-literata), Georgia, 'Times New Roman', serif;
+  --font-sans: var(--font-encode), system-ui, 'Segoe UI', sans-serif;
 
-  /* A letra faz o trabalho, então ela é grande. O corpo é de 18px (`html`,
-     abaixo) e os dois degraus de baixo sobem junto: 14,4px e 16,2px. */
-  --text-xs: 0.8rem;
+  --text-xs: 0.8125rem;
   --text-xs--line-height: 1.4;
-  --text-sm: 0.9rem;
-  --text-sm--line-height: 1.45;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.4;
 
-  /* Peso do título: a Literata tem o eixo contínuo, e 480 é o ponto em que o
-     título se destaca pelo tamanho sem competir com o negrito, que aqui quer
-     dizer "já aconteceu". */
-  --font-weight-title: 480;
+  --font-weight-title: 650;
+
+  /* A tela larga do Fina começa aqui: antes disso o rio e os quadros não cabem
+     lado a lado, e vale o desenho do celular. */
+  --breakpoint-desk: 68.75rem;
 
   /* As larguras de uma tela (`<Page width>`) e dos painéis. */
   --container-entry: 28rem;
@@ -30,7 +29,7 @@
   --container-chart: 56rem;
   --container-list: 58rem;
   --container-wide: 62rem;
-  --container-shell: 74rem;
+  --container-shell: 90rem;
   --container-sheet: 34rem;
 
   /* O alvo do dedo e as alturas de botão. Em px: não encolhem com a letra. */
@@ -38,90 +37,106 @@
   --spacing-control: 48px;
   --spacing-control-lg: 54px;
 
-  /* Botão tem 2px; painel não tem raio nem sombra. */
-  --radius-control: 2px;
+  /* Peça que se toca tem 3px; painel não tem raio nem sombra. */
+  --radius-control: 3px;
   --radius-panel: 0px;
   --shadow-float: 0 0 #0000;
 }
 
 /* ---------------------------------------------------------------- a paleta
  *
- * "Calma": tinta sobre fundo, um marca-texto e mais nada. Cada cor tem um papel
- * só, e a maior parte da tela não usa nenhuma:
+ * Grafite (DESIGN.md). O cinza faz a estrutura, e a cor só responde a uma
+ * pergunta: de quem é este dinheiro?
  *
- *   tinta      #1e2126  texto e ação (o botão é tinta cheia)
- *   quieto     #5f6672  o que se lê depois
- *   marca-texto #ffe26a  SÓ o livre até o fim do mês
- *   entrada    #0f55b3  dinheiro que entra, sempre com "+"
- *   atraso     #8a3b00  o que passou da data, sempre com o sublinhado ondulado
- *   erro       #a1152f  o que falhou e o que apaga, sempre com a palavra
+ *   verde        é seu: o livre, o que sobra, o que entra (com "+")
+ *   verde claro  é seu, mas guardado
+ *   índigo       é do cartão
+ *   grafite      é de quem você ainda vai pagar
+ *   amarelo      espera a sua confirmação, e mais nada
+ *   vermelho     falta dinheiro, ou algo falhou
  *
- * Saída não tem cor: é tinta, com "−". Assim entrada e saída se distinguem em
- * escala de cinza pelo sinal, e cor de dinheiro não vira cor de sucesso.
- *
- * Todo par de texto e fundo tem pelo menos 4,5:1 nos dois temas. Nenhum
- * componente escreve hex direto.
+ * Todo par de texto e fundo tem pelo menos 4,5:1 nos dois temas, e todo
+ * contorno de controle, 3:1. Nenhum componente escreve hex direto.
  */
 :root {
-  --background: #ffffff;
-  --foreground: #1e2126;
+  --background: #eff0f1;
+  --foreground: #262627;
 
-  /* Não há superfície por cima da página: o "cartão" é a própria página. */
-  --card: var(--background);
+  --card: #fdfeff;
   --card-foreground: var(--foreground);
 
   /* A tarja: o lugar do que ainda não chegou ou está escondido. */
-  --muted: #e6e8ec;
-  --muted-foreground: #5f6672;
+  --muted: #d9dadb;
+  --muted-foreground: #525254;
 
-  --border: #d8dbe0;
-  --input: var(--foreground);
+  --border: #cdcecf;
+  --input: #7b7b7c;
 
-  --primary: #1e2126;
+  --primary: #1f2023;
   --primary-foreground: #ffffff;
 
-  --accent: #f1f2f4;
+  --accent: #e5e6e7;
   --accent-foreground: var(--foreground);
   --ring: var(--foreground);
 
-  --marker: #ffe26a;
-  --marker-foreground: #1e2126;
+  /* De quem é o dinheiro. O segundo de cada par é o texto em cima. */
+  --free: #006e57;
+  --free-foreground: #ffffff;
+  --saved: #9fd3c4;
+  --saved-foreground: #16211e;
+  --credit: #4553a5;
+  --credit-foreground: #ffffff;
+  --due: #59595b;
+  --due-foreground: #ffffff;
+  --river: #c9cbcd;
 
-  --income: #0f55b3;
-  --warning: #8a3b00;
-  --danger: #a1152f;
+  --wait: #ffd23f;
+  --wait-foreground: #2b2203;
+
+  --income: #006e57;
+  --warning: #83420c;
+  --danger: #9c2b2e;
   --danger-foreground: #ffffff;
 
   /* A faixa entre o pior e o melhor caso, e o traço do esperado. */
-  --forecast-band: #d8dbe0;
+  --forecast-band: #cdcecf;
   --forecast-line: var(--foreground);
 }
 
-/* O escuro é ESCOLHIDO, não invertido: o marca-texto escurece para não acender
-   a tela, e as cores sobem de claridade até passar no contraste. */
+/* O escuro é ESCOLHIDO, não invertido: o verde e o índigo sobem só até o texto
+   branco ainda passar em cima deles. */
 .dark {
-  --background: #17191d;
-  --foreground: #eceef1;
+  --background: #1d1e1f;
+  --foreground: #ebecee;
 
-  --muted: #30343b;
-  --muted-foreground: #a2a8b3;
+  --card: #141416;
 
-  --border: #363a42;
+  --muted: #3a3b3d;
+  --muted-foreground: #b7b9ba;
 
-  --primary: #eceef1;
-  --primary-foreground: #17191d;
+  --border: #414243;
+  --input: #828385;
 
-  --accent: #22252b;
+  --primary: #eceded;
+  --primary-foreground: #1a1b1c;
 
-  --marker: #d8b941;
-  --marker-foreground: #17191d;
+  --accent: #2c2d2e;
 
-  --income: #8fbcff;
-  --warning: #f0a873;
-  --danger: #ff9ba8;
-  --danger-foreground: #17191d;
+  --free: #147a66;
+  --saved: #8fcdbb;
+  --credit: #5a69c4;
+  --due: #adafb0;
+  --due-foreground: #1a1b1c;
+  --river: #4b4d4f;
 
-  --forecast-band: #3d424b;
+  --wait: #ffd550;
+
+  --income: #7fd6c0;
+  --warning: #f2ad78;
+  --danger: #ff9d95;
+  --danger-foreground: #1a1b1c;
+
+  --forecast-band: #414243;
 }
 
 @theme inline {
@@ -138,8 +153,14 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-ring: var(--ring);
-  --color-marker: var(--marker);
-  --color-marker-foreground: var(--marker-foreground);
+  --color-free: var(--free);
+  --color-free-foreground: var(--free-foreground);
+  --color-saved: var(--saved);
+  --color-credit: var(--credit);
+  --color-due: var(--due);
+  --color-river: var(--river);
+  --color-wait: var(--wait);
+  --color-wait-foreground: var(--wait-foreground);
   --color-income: var(--income);
   --color-warning: var(--warning);
   --color-danger: var(--danger);
@@ -156,20 +177,24 @@
   /* Em porcentagem, e não em px: quem aumentou a letra no navegador continua
      com a letra aumentada aqui. */
   html {
-    font-size: 112.5%;
+    font-size: 100%;
+    /* A altura do topo fixo, para o que gruda abaixo dele. */
+    --header: 0px;
+
+    @variant desk {
+      --header: 4.5rem;
+    }
   }
 
   body {
     background-color: var(--background);
     color: var(--foreground);
     font-family: var(--font-sans);
-    font-optical-sizing: auto;
     line-height: 1.5;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
-    /* A Literata usa, por padrão, algarismos de texto (com altura de minúscula)
-       e de largura variável. Coluna de dinheiro precisa do contrário. */
+    /* Coluna de dinheiro só alinha com algarismos da mesma largura. */
     font-variant-numeric: lining-nums tabular-nums;
   }
 
@@ -195,15 +220,13 @@
     outline-offset: 3px;
   }
 
-  /* No campo o traço de baixo engrossa: um anel em volta desenharia a caixa que
-     ele não tem. */
+  /* No campo o anel fica no contorno: afastado, ele cobriria o rótulo. */
   :where(
     input:not([type='checkbox'], [type='radio'], [type='file']),
     select,
     textarea
   ):focus-visible {
-    outline: 0;
-    box-shadow: 0 3px 0 var(--ring);
+    outline-offset: -1px;
   }
 
   :where(input[type='checkbox'], input[type='radio']) {
@@ -240,13 +263,16 @@
   }
 
   /* Quem pediu menos movimento no sistema recebe menos movimento. As
-     transições daqui são enfeite; nenhuma informação depende delas. */
+     transições daqui são enfeite; nenhuma informação depende delas.
+
+     Zero, e não 0,01ms: a propriedade de partida é `all`, e qualquer duração
+     faria uma transição de cada largura que muda, com um quadro da medida antiga. */
   @media (prefers-reduced-motion: reduce) {
     *,
     *::before,
     *::after {
       animation-duration: 0.01ms !important;
-      transition-duration: 0.01ms !important;
+      transition-duration: 0s !important;
     }
   }
 }
@@ -263,25 +289,35 @@
  * diz o que o texto É ("título de seção"), e não de que tamanho ele sai.
  */
 
+/* O livre, no bloco dele: o maior número do app, e só um por tela. */
+@utility type-free {
+  font-size: clamp(2.5rem, 14vw, 4.125rem);
+  font-weight: 750;
+  font-stretch: 94%;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+
 @utility type-headline {
   font-weight: var(--font-weight-title);
-  font-size: 2.1rem;
-  line-height: 1.18;
-  letter-spacing: -0.018em;
+  font-size: 2rem;
+  line-height: 1.12;
+  letter-spacing: -0.015em;
 
   @variant md {
-    font-size: 3.2rem;
+    font-size: 2.75rem;
   }
 }
 
 @utility type-page {
   font-weight: var(--font-weight-title);
-  font-size: 1.8rem;
-  line-height: 1.18;
-  letter-spacing: -0.018em;
+  font-size: 1.625rem;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  font-stretch: 106%;
 
   @variant md {
-    font-size: 2.4rem;
+    font-size: 2.25rem;
   }
 }
 
@@ -398,18 +434,61 @@
   }
 }
 
-/* O marca-texto do livre. O único fundo colorido do app. */
+/* O livre dentro de uma frase. Fora do quadro dele, ele é letra e não bloco. */
 @utility marker {
-  background: linear-gradient(var(--marker), var(--marker)) 0 62% / 100% 74% no-repeat;
-  color: var(--marker-foreground);
-  padding-inline: 0.14em;
-  margin-inline: -0.04em;
+  background: none;
+  color: var(--income);
+  font-weight: 700;
 }
 
-/* Negativo: o marca-texto não preenche, só sublinha. Nada de vermelho. */
+/* O mesmo lugar quando falta. */
 @utility marker-under {
-  background: linear-gradient(var(--marker), var(--marker)) 0 92% / 100% 13% no-repeat;
-  color: inherit;
+  background: none;
+  color: var(--danger);
+  font-weight: 700;
+}
+
+/* ------------------------------------------------------------------ o chão
+ *
+ * Um bloco de cor troca os papéis de tudo que está em cima dele: texto, botão,
+ * linha, foco e a tarja dos valores ocultos. Um componente não precisa saber
+ * onde está para continuar legível.
+ */
+@utility ground-free {
+  --foreground: var(--free-foreground);
+  --ground: var(--free);
+}
+@utility ground-saved {
+  --foreground: var(--saved-foreground);
+  --ground: var(--saved);
+}
+@utility ground-credit {
+  --foreground: var(--credit-foreground);
+  --ground: var(--credit);
+}
+@utility ground-due {
+  --foreground: var(--due-foreground);
+  --ground: var(--due);
+}
+@utility ground-wait {
+  --foreground: var(--wait-foreground);
+  --ground: var(--wait);
+}
+@utility ground {
+  --background: var(--ground);
+  --muted-foreground: var(--foreground);
+  --muted: color-mix(in srgb, var(--foreground) 24%, var(--ground));
+  --accent: color-mix(in srgb, var(--foreground) 12%, var(--ground));
+  --border: color-mix(in srgb, var(--foreground) 45%, var(--ground));
+  --input: var(--foreground);
+  --ring: var(--foreground);
+  --income: var(--foreground);
+  --warning: var(--foreground);
+  --danger: var(--foreground);
+  --primary: var(--foreground);
+  --primary-foreground: var(--ground);
+  background-color: var(--ground);
+  color: var(--foreground);
 }
 
 /* Passou da data. O sublinhado ondulado diz o mesmo que a cor. */

@@ -51,8 +51,8 @@ export function LoadError({
           continuam guardados.
         </p>
         <Button
-          variant="outline"
-          className="text-foreground"
+          variant="secondary"
+          className="text-foreground mt-3"
           disabled={retrying}
           onClick={() => failed.forEach((query) => void query.refetch())}
         >
