@@ -37,13 +37,13 @@ jobs:
       TEST_DATABASE_URL: postgresql://fina:fina@localhost:5432/fina_test
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 11
+      # Sem `version`: ela já está em `packageManager`, no package.json, e a ação
+      # se recusa a rodar quando a encontra nos dois lugares.
+      - uses: pnpm/action-setup@v6
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: pnpm
