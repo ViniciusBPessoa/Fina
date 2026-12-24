@@ -286,12 +286,8 @@ Cálculo na leitura, como o resto das Sugestões; nada de tabela nova.
 
 ## Criptografia
 
-É a próxima conversa. O que ela precisa saber está em
-[`docs/PLANO-UX.md` §6](./docs/PLANO-UX.md#6-para-a-conversa-da-criptografia):
-onde está o dado sensível (descrições, anexos em `data/uploads`, `ImportRow`,
-`AuditLog`), o que já é seguro (argon2, refresh token por hash, cookie
-`httpOnly`), os pontos de decisão (volume × coluna × ponta a ponta) e o backup,
-que hoje gera dump em claro.
+É a próxima conversa: o que cifrar, onde e com que chave. O que já protege a conta
+está na §13 de [`docs/ARQUITETURA.md`](./docs/ARQUITETURA.md).
 
 Itens desta lista que dependem dela: **4** (texto do push sem valor) e o
 **assistente com IA**, se um dia for feito.

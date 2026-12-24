@@ -1,7 +1,7 @@
 # Comandos
 
 Cola de bolso: o que digitar para subir e para derrubar. Tudo a partir da raiz
-do projeto (`C:\Users\Pichau\Desktop\Faculdade\Projects\Fina`).
+do projeto.
 
 A explicação de cada coisa está no [README](README.md); aqui só os comandos.
 

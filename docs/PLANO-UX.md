@@ -160,17 +160,6 @@ com o degradê da marca, menos bordas e mais espaço.
 
 ## 6. Para a conversa da criptografia
 
-O que ela vai encontrar, para não começar do zero:
-
-- **Onde está o dado sensível:** `Transaction.description`/`notes`, nomes de
-  contas e metas, anexos em `data/uploads` (extratos e comprovantes, em
-  claro no disco), `ImportRow` (linhas cruas de extrato), `AuditLog` (antes e
-  depois de toda mutação — guarda cópias dos campos).
-- **O que já é seguro:** senhas com argon2; refresh token opaco guardado por
-  hash; cookie `httpOnly`.
-- **Pontos de decisão:** criptografia em repouso do volume (LUKS/BitLocker) ×
-  por coluna (pgcrypto ou na aplicação) × de ponta a ponta por espaço (chave
-  derivada da senha dos membros — impede busca e relatórios no servidor);
-  backup (`pnpm backup`) hoje gera dump em claro.
-- **Transporte:** HTTP dentro de casa; para acesso externo, HTTPS por túnel
-  (ver 3.3).
+Fica para uma etapa própria. O que já protege a conta: senhas com argon2, refresh
+token opaco guardado por hash e cookie `httpOnly`. O resto está na §13 de
+[`ARQUITETURA.md`](./ARQUITETURA.md).
