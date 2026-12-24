@@ -26,5 +26,11 @@ tooling/e2e
 .git
 .github
 *.log
-.env
-.env.local
+**/*.tsbuildinfo
+**/coverage
+
+# Segredos e anotações da máquina, em qualquer pasta. O exemplo pode entrar.
+**/.env
+**/.env.*
+!**/.env.example
+*.local.md

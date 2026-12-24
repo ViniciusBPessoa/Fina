@@ -21,6 +21,7 @@ coverage/
 
 # dados locais (uploads e backups nunca vão para o git)
 data/
+*.dump
 
 # prisma
 backend/packages/db/src/generated/
@@ -33,6 +34,9 @@ Thumbs.db
 # Playwright (etapa 10)
 tooling/e2e/test-results/
 tooling/e2e/playwright-report/
+
+# anotações que ficam só nesta máquina
+*.local.md
 
 # A base das capturas: 18 MB de PNG que dependem da máquina. Ela se refaz a partir
 # de qualquer commit com `visual:atualizar`, porque as respostas estão gravadas.
