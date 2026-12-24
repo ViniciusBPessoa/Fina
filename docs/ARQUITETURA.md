@@ -331,16 +331,18 @@ Fina/
 │       │   │   ├── (auth)/           # login, register, forgot-password, invite/[token]
 │       │   │   └── (app)/
 │       │   │       ├── w/[wsId]/     # layout autenticado + seletor de workspace
-│       │   │       │   ├── dashboard/  transacoes/  contas/  cartoes/[id]/faturas/
+│       │   │       │   ├── page.tsx          # Início: o livre até o fim do mês
+│       │   │       │   ├── lancar/  transacoes/  contas/  cartoes/[id]/faturas/
 │       │   │       │   ├── categorias/  orcamentos/  metas/  planejamento/  previsao/
-│       │   │       │   ├── relatorios/  importar/  notificacoes/
+│       │   │       │   ├── relatorios/  fecho/  sugestoes/  importar/
 │       │   │       │   └── workspace/        # membros, convites, exportar, config
+│       │   │       ├── notificacoes/  workspaces/novo/
 │       │   │       ├── configuracoes/        # perfil, senha, sessões
 │       │   │       └── admin/                # role=ADMIN
-│       │   ├── components/           # UI genérica (shadcn) — sem regra de negócio
+│       │   ├── components/           # UI genérica — sem regra de negócio
 │       │   ├── features/             # uma pasta por área (§4.7)
-│       │   ├── lib/                  # api-client, sse, money, dates, query-keys
-│       │   ├── providers/            # QueryClient, tema, workspace atual
+│       │   ├── lib/                  # api-client, format, query-keys, use-modal, page-title
+│       │   ├── providers/            # QueryClient, tema, ocultar valores, workspace atual
 │       │   └── middleware.ts         # redireciona para /login se não há cookie
 │       ├── next.config.ts            # rewrites /api/* → API_INTERNAL_URL
 │       └── package.json
@@ -351,27 +353,26 @@ Fina/
 │   │   │   └── src/
 │   │   │       ├── common/           # guards (Jwt, WorkspaceMember, Role),
 │   │   │       │                     # interceptors (RequestId, Idempotency), filters, pipes
-│   │   │       ├── events/           # OutboxRelay, SseGateway
-│   │   │       ├── modules/          # auth users workspaces invitations accounts categories
-│   │   │       │                     # tags transactions credit-cards budgets goals
-│   │   │       │                     # planned-items forecast savings-plan imports attachments
-│   │   │       │                     # reports notifications audit admin export health
+│   │   │       ├── events/           # OutboxRelay, NATS
+│   │   │       ├── modules/          # admin auth finance health imports invitations me
+│   │   │       │                     # notifications system workspaces
 │   │   │       └── main.ts
 │   │   │
 │   │   └── worker/                   # @fina/worker — NestJS híbrido, só /health em :3002
 │   │       └── src/
 │   │           ├── consumers/        # import, notification, budget-alert
 │   │           ├── jobs/             # planned-items (autoConfirm + lembretes), forecast-alerts,
-│   │           │                     # invoices (close + due-soon), outbox-fallback, cleanup
+│   │           │                     # invoices (close + due-soon), outbox-fallback, cleanup,
+│   │           │                     # catch-up (o que venceu com o servidor desligado)
 │   │           ├── mail/             # Nodemailer + templates
 │   │           └── main.ts
 │   │
 │   └── packages/
 │       ├── core/                     # @fina/core — APLICAÇÃO. Casos de uso e queries.
 │       │   └── src/
-│       │       ├── transactions/  accounts/  invoices/  planned/  goals/  budgets/  imports/
-│       │       ├── queries/          # leituras e relatórios (sem escrita)
-│       │       └── shared/           # Ctx, audit(), outbox(), helpers de transação
+│       │       ├── finance/          # contas, lançamentos, faturas, previstos, metas, relatórios
+│       │       ├── auth/  workspaces/  notifications/  system/
+│       │       └── ctx.ts  audit.ts  outbox.ts  transaction.ts  idempotency.ts
 │       ├── domain/                   # @fina/domain — DOMÍNIO. Funções puras, sem I/O.
 │       │   └── src/                  # resolveInvoice, splitInstallments, computeBalance,
 │       │                             # expandOccurrences, estimateVariable, computeForecast,
@@ -384,16 +385,17 @@ Fina/
 ├── shared/
 │   ├── contracts/                    # @fina/contracts — Zod de request/response, DTOs, enums
 │   ├── utils/                        # @fina/utils — money.ts, dates.ts (puros, sem dependência)
-│   └── parsers/                      # @fina/parsers — OFX e CSV (usados pelo front e pelo worker)
+│   └── parsers/                      # @fina/parsers — OFX, CSV, notificação e frase (front e worker)
 │
 ├── tooling/
+│   ├── e2e/                          # Playwright: roteiro multiusuário, capturas e teclado
 │   ├── eslint-config/                # inclui a regra de fronteira da §4.3
 │   └── tsconfig/
 │
 ├── docker/       (api.Dockerfile, worker.Dockerfile, web.Dockerfile)
-├── scripts/      (backup.sh, restore.sh)
+├── scripts/      (backup.sh, restore.sh, demo.ts)
 ├── data/         (gitignored: uploads/, backups/)
-├── docs/ARQUITETURA.md
+├── docs/         (ARQUITETURA.md, PLANO-DE-IMPLEMENTACAO.md, PLANO-UX.md)
 ├── docker-compose.yml  .env.example  turbo.json  pnpm-workspace.yaml  package.json
 ```
 
@@ -1374,13 +1376,14 @@ NATS não precisa de backup: é transporte. Após restore, o relay republica a `
 
 ## 14. Testes
 
-| Nível        | Onde                                           | Cobre                                                                                                                                                                                                                                                                                                                                                                                            |
-| ------------ | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Unit         | `domain`, `shared/*`, `events`                 | `resolveInvoice` (dia 31, fevereiro, dia de fechamento), `splitInstallments` (resto na primeira), `computeInvoice` (parcial, estorno, remanescente, pagamento `PENDING` não conta), `expandOccurrences` (dia 31, overrides, adiada, já realizada, `ONCE`), `estimateVariable`, `computeForecast` (cenários, parcelas, faturas), `savingsPlan` (prioridade, prazo vencido), parsers, `importHash` |
-| Unit         | `core` com Prisma mockado; consumers do worker | audit + outbox na mesma transação; idempotência de consumer                                                                                                                                                                                                                                                                                                                                      |
-| Integração   | Testcontainers (Postgres + NATS)               | isolamento entre workspaces; import ponta a ponta; outbox só publica após commit; cron com lock em 2 réplicas; pagamento parcial carrega saldo; confirmação de ocorrência duas vezes → `409`; saldo ignora transação anterior à `initialBalanceDate`                                                                                                                                             |
-| Arquitetura  | ESLint (`boundaries`) no CI                    | nenhum import de `backend/**` dentro de `frontend/**`; nenhum `PrismaClient` fora de `core`; `domain` sem I/O                                                                                                                                                                                                                                                                                    |
-| E2E (fase 2) | Playwright                                     | registro → convite → segundo usuário → transação compartilhada                                                                                                                                                                                                                                                                                                                                   |
+| Nível       | Onde                                          | Cobre                                                                                                                                                                                                                                                                                                                                                                                            |
+| ----------- | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Unit        | `domain`, `shared/*`, `events`                | `resolveInvoice` (dia 31, fevereiro, dia de fechamento), `splitInstallments` (resto na primeira), `computeInvoice` (parcial, estorno, remanescente, pagamento `PENDING` não conta), `expandOccurrences` (dia 31, overrides, adiada, já realizada, `ONCE`), `estimateVariable`, `computeForecast` (cenários, parcelas, faturas), `savingsPlan` (prioridade, prazo vencido), parsers, `importHash` |
+| Unit        | `worker`, `db`, `frontend/web`                | mensagens de aviso, tarefas agendadas e recuperação ao ligar; client do Prisma; o efeito de um lançamento no livre, antes de salvar                                                                                                                                                                                                                                                              |
+| Integração  | `core`, contra Postgres real (`fina_test`)    | isolamento entre workspaces; import ponta a ponta; outbox só publica após commit; cron com lock em 2 réplicas; pagamento parcial carrega saldo; confirmação de ocorrência duas vezes → `409`; saldo ignora transação anterior à `initialBalanceDate`                                                                                                                                             |
+| Arquitetura | ESLint (`boundaries`) no CI                   | nenhum import de `backend/**` dentro de `frontend/**`; nenhum `PrismaClient` fora de `core`; `domain` sem I/O                                                                                                                                                                                                                                                                                    |
+| E2E         | Playwright (`pnpm e2e`)                       | registro → convite → segundo usuário → transação compartilhada                                                                                                                                                                                                                                                                                                                                   |
+| Visual      | Playwright (`pnpm visual`), sem API nem banco | captura de cada tela em 390 e 1440 px, claro e escuro; foco, painéis e atalhos no teclado                                                                                                                                                                                                                                                                                                        |
 
 Cada caso de uso da §7 marcado como crítico (§7.16) tem pelo menos um teste de integração nomeado com o ID (`UC-069 pagamento parcial carrega saldo`), para que a rastreabilidade entre documento e suíte seja direta.
 

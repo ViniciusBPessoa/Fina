@@ -30,7 +30,7 @@ Se for usar o modo Docker completo, o Node e o pnpm não são necessários.
 ```bash
 git clone <url-do-repositorio> fina
 cd fina
-cp .env.example .env
+cp .env.example .env          # e troque o JWT_SECRET: com o de exemplo a API não sobe
 docker compose --profile full up -d
 ```
 
@@ -144,7 +144,7 @@ sozinho.
 
 ### Administração
 
-Quem tem o papel `ADMIN` encontra em **Administração**, no menu do usuário:
+Quem tem o papel `ADMIN` encontra em **Administração**, dentro de **Tudo**:
 
 - quem usa o sistema, com último acesso — e **nenhum dado financeiro**;
 - desativar uma conta, o que derruba as sessões abertas na hora;
@@ -161,7 +161,7 @@ um.
 ### E-mail
 
 Sem `SMTP_HOST` configurado, o Fina não envia e-mail e **isso não quebra nada**:
-tudo continua chegando pelo sino dentro da aplicação, e o link de redefinição de
+tudo continua chegando pelos avisos dentro da aplicação, e o link de redefinição de
 senha pode ser gerado pela tela de administração.
 
 Em desenvolvimento, o Mailpit em <http://localhost:8025> recebe tudo.
@@ -216,12 +216,13 @@ pnpm typecheck
 pnpm lint
 pnpm build
 pnpm e2e          # fluxo multiusuário no browser, com a aplicação rodando
+pnpm visual       # capturas e teclado, sem banco nem API (ver COMANDOS.md)
 ```
 
 A arquitetura, as decisões e o porquê de cada uma estão em
 [docs/ARQUITETURA.md](docs/ARQUITETURA.md). O caminho que foi percorrido para
 construir, etapa por etapa, com o que foi feito diferente do planejado e por
 quê, está em [docs/PLANO-DE-IMPLEMENTACAO.md](docs/PLANO-DE-IMPLEMENTACAO.md).
-A repaginação da etapa 12 está em [docs/PLANO-UX.md](docs/PLANO-UX.md), e o que
+O visual de hoje está na §11.1 da arquitetura. A repaginação da etapa 12 está em [docs/PLANO-UX.md](docs/PLANO-UX.md), e o que
 ficou para depois — um furo a corrigir, as funções novas em ordem e o que não
 fazer agora — em [SUGESTOES.md](SUGESTOES.md).

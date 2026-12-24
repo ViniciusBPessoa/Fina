@@ -68,12 +68,11 @@ roda dentro do contêiner.
 
 ---
 
-## Atenção: o projeto Age ocupa as mesmas portas
+## Quando outra aplicação ocupa as mesmas portas
 
-Os contêineres `age-*` (de `Projects/crowd-counting`) usam a **3000** e a
-**5432**, que são as mesmas do Fina. Com eles de pé, o `docker compose up` do
-Fina falha com _port is already allocated_ — e, pior, um `localhost:3000` pode
-responder o app errado.
+O Fina usa a **3000**, a **3001** e a **5432**. Com outra aplicação nelas, o
+`docker compose up` falha com _port is already allocated_ — e, pior, um
+`localhost:3000` pode responder o app errado.
 
 Para ver de quem são as portas agora:
 
@@ -81,11 +80,11 @@ Para ver de quem são as portas agora:
 docker ps --format "{{.Names}}\t{{.Ports}}"
 ```
 
-Pare só os dois que colidem, e depois devolva:
+Pare só o que colide, e depois devolva:
 
 ```bash
-docker stop age-web-prod-1 age-postgres-1     # libera 3000 e 5432
-docker start age-web-prod-1 age-postgres-1    # devolve quando terminar com o Fina
+docker stop <nome>
+docker start <nome>
 ```
 
 ---
@@ -131,11 +130,11 @@ taskkill /PID <pid> /F
 
 | Sintoma                               | Quase sempre é                                                                 |
 | ------------------------------------- | ------------------------------------------------------------------------------ |
-| `port is already allocated`           | o Age ocupando 3000 ou 5432 — ver a seção acima                                |
+| `port is already allocated`           | outra aplicação ocupando 3000, 3001 ou 5432 — ver a seção acima                |
 | `Can't reach database server`         | Docker Desktop caiu. `docker ps` para confirmar                                |
 | `table ... does not exist` nos testes | falta `pnpm db:migrate` — e o banco de teste precisa da migração também        |
 | `EPERM` no `pnpm build`               | o `pnpm dev` está rodando e o Windows travou a DLL do Prisma. Pare o dev antes |
-| `localhost:3000` abre outro app       | é o Age. O Fina não subiu                                                      |
+| `localhost:3000` abre outro app       | é outra aplicação na porta. O Fina não subiu                                   |
 
 ---
 
@@ -160,10 +159,24 @@ pnpm --filter @fina/e2e run visual:gravar           # pilha própria (fina-visua
 
 ---
 
+## O banco dos testes de integração
+
+A integração usa um banco separado, o `fina_test`, e apaga as tabelas dele a cada
+teste. Uma vez só, com a infraestrutura de pé:
+
+```bash
+docker exec fina-db createdb -U fina fina_test
+DATABASE_URL=postgresql://fina:fina@localhost:5432/fina_test pnpm --filter @fina/db exec prisma migrate deploy
+```
+
+Para usar outro endereço, defina `TEST_DATABASE_URL`.
+
+---
+
 ## O resto
 
 ```bash
-pnpm test          # testes de unidade e integração
+pnpm test          # unidade e integração (a integração usa o banco fina_test)
 pnpm lint          # ESLint, inclusive as regras de camada
 pnpm typecheck     # tsc em todos os pacotes
 pnpm e2e           # Playwright (precisa da aplicação no ar)
