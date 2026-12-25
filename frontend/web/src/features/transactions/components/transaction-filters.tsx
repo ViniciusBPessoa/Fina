@@ -3,20 +3,22 @@
 /**
  * A barra de filtros (UC-055). Tudo aqui escreve na URL, não em estado local.
  *
- * A busca e o período ficam sempre à mão, porque são o que quase todo mundo usa;
- * o resto abre num botão; e o que está filtrando aparece escrito, cada palavra
- * com o seu × para tirar só aquela. Sem isso um recorte aplicado fica invisível:
+ * No computador os campos ficam todos à vista, na coluna ao lado da lista. No
+ * celular só a busca fica à mão, e o resto abre num botão: antes eles ocupavam a
+ * primeira tela inteira, e o extrato só começava depois de rolar. O que está
+ * filtrando aparece escrito, cada palavra com o seu × para tirar só aquela. Sem isso um recorte aplicado fica invisível:
  * um `<select>` mostrando "Alimentação" não se distingue de um mostrando "Todas"
  * sem lê-lo.
  *
- * O painel já nasce aberto quando se chega com filtros na URL — um recorte
- * colado de um link não pode ficar escondido atrás de um botão.
+ * O painel do celular já nasce aberto quando se chega com filtros na URL — um
+ * recorte colado de um link não pode ficar escondido atrás de um botão.
  */
 
 import { useState } from 'react';
 import { X } from 'lucide-react';
 import type { Account, Category, Tag } from '@fina/contracts';
 import { formatDate } from '@/lib/format';
+import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
@@ -70,17 +72,10 @@ function Chip({
 export function TransactionFilters({ filters, accounts, categories, tags }: FiltersProps) {
   const { state, setFilter, clear, thisMonth, activeCount } = filters;
 
-  // Os filtros "avançados" são os que ficam escondidos. A busca e as datas
-  // não contam: elas estão sempre visíveis, e ver o painel abrir por causa
-  // delas seria movimento sem motivo.
-  const advancedActive =
-    [state.accountId, state.categoryId, state.tagId, state.type, state.status].some(
-      (v) => v !== null && v !== '',
-    ) ||
-    state.minCents !== null ||
-    state.maxCents !== null;
-
-  const [open, setOpen] = useState(advancedActive);
+  const [open, setOpen] = useState(
+    // A busca não conta: ela está sempre visível.
+    () => activeCount > (state.q ? 1 : 0),
+  );
 
   const accountName = accounts.find((a) => a.id === state.accountId)?.name;
   const categoryName = categories.find((c) => c.id === state.categoryId)?.name;
@@ -88,136 +83,137 @@ export function TransactionFilters({ filters, accounts, categories, tags }: Filt
 
   return (
     <div>
-      {/* A busca ganha a linha inteira no celular.
-          Numa tela de 390px, ela e os dois campos de data na mesma linha
-          somavam mais que a largura disponível, e o `flex-1` da busca a
-          espremia até sumir: o rótulo "Buscar" saía por cima do "De" e o
-          campo ficava com trinta pixels. */}
-      <div className="space-y-3 sm:flex sm:flex-wrap sm:items-end sm:gap-x-7 sm:gap-y-3 sm:space-y-0">
-        <div className="min-w-0 sm:max-w-80 sm:flex-1">
+      <div className="flex items-end gap-4">
+        <div className="min-w-0 flex-1">
           <SearchBox value={state.q ?? ''} onChange={(q) => setFilter({ q })} />
         </div>
-
-        {/* Os dois campos de data dividem a linha ao meio no celular, e os
-            dois botões ficam na linha de baixo. Numa única linha que envolve,
-            os botões não encolhem e as datas encolhiam até virar dois
-            quadradinhos de trinta pixels. */}
-        <div className="grid grid-cols-2 gap-5 sm:flex sm:items-end">
-          <Input
-            label="De"
-            type="date"
-            value={state.from ?? ''}
-            onChange={(e) => setFilter({ from: e.target.value || null })}
-            className="min-w-0 sm:w-[9.5rem]"
-          />
-          <Input
-            label="Até"
-            type="date"
-            value={state.to ?? ''}
-            onChange={(e) => setFilter({ to: e.target.value || null })}
-            className="min-w-0 sm:w-[9.5rem]"
-          />
-        </div>
-
-        <div className="flex gap-6">
-          <Button variant="outline" onClick={thisMonth}>
-            Este mês
-          </Button>
-
-          <Button variant="outline" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
-            {open ? 'Menos filtros' : 'Mais filtros'}
-          </Button>
-        </div>
+        <Button
+          variant="outline"
+          className="desk:hidden"
+          onClick={() => setOpen((v) => !v)}
+          aria-expanded={open}
+        >
+          {open ? 'Menos filtros' : 'Filtros'}
+        </Button>
       </div>
 
-      {open && (
-        <div className="animate-open mt-5 grid gap-x-7 gap-y-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div
+        className={cn(
+          'animate-open mt-4 grid grid-cols-2 gap-x-4 gap-y-3.5',
+          !open && 'max-desk:hidden',
+        )}
+      >
+        <Input
+          label="De"
+          type="date"
+          value={state.from ?? ''}
+          onChange={(e) => setFilter({ from: e.target.value || null })}
+          className="min-w-0"
+        />
+        <Input
+          label="Até"
+          type="date"
+          value={state.to ?? ''}
+          onChange={(e) => setFilter({ to: e.target.value || null })}
+          className="min-w-0"
+        />
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={thisMonth}
+          className="col-span-2 -my-2 justify-self-start"
+        >
+          Este mês
+        </Button>
+        <Select
+          label="Conta"
+          className="col-span-2"
+          value={state.accountId ?? ''}
+          onChange={(e) => setFilter({ accountId: e.target.value || null })}
+        >
+          <option value="">Todas</option>
+          {accounts.map((account) => (
+            <option key={account.id} value={account.id}>
+              {account.name}
+            </option>
+          ))}
+        </Select>
+
+        <Select
+          label="Categoria"
+          className="col-span-2"
+          value={state.categoryId ?? ''}
+          onChange={(e) => setFilter({ categoryId: e.target.value || null })}
+        >
+          <option value="">Todas</option>
+          {categories.map((category) => (
+            <option key={category.id} value={category.id}>
+              {category.parentId ? '— ' : ''}
+              {category.name}
+            </option>
+          ))}
+        </Select>
+
+        <Select
+          label="Tipo"
+          value={state.type ?? ''}
+          onChange={(e) => setFilter({ type: e.target.value || null })}
+        >
+          <option value="">Todos</option>
+          <option value="EXPENSE">Despesa</option>
+          <option value="INCOME">Receita</option>
+          <option value="TRANSFER">Transferência</option>
+        </Select>
+
+        <Select
+          label="Situação"
+          value={state.status ?? ''}
+          onChange={(e) => setFilter({ status: e.target.value || null })}
+        >
+          <option value="">Todas</option>
+          <option value="CLEARED">Efetivado</option>
+          <option value="PENDING">Pendente</option>
+        </Select>
+
+        {tags.length > 0 && (
           <Select
-            label="Conta"
-            value={state.accountId ?? ''}
-            onChange={(e) => setFilter({ accountId: e.target.value || null })}
+            label="Etiqueta"
+            className="col-span-2"
+            value={state.tagId ?? ''}
+            onChange={(e) => setFilter({ tagId: e.target.value || null })}
           >
             <option value="">Todas</option>
-            {accounts.map((account) => (
-              <option key={account.id} value={account.id}>
-                {account.name}
+            {tags.map((tag) => (
+              <option key={tag.id} value={tag.id}>
+                {tag.name}
               </option>
             ))}
           </Select>
+        )}
 
-          <Select
-            label="Categoria"
-            value={state.categoryId ?? ''}
-            onChange={(e) => setFilter({ categoryId: e.target.value || null })}
-          >
-            <option value="">Todas</option>
-            {categories.map((category) => (
-              <option key={category.id} value={category.id}>
-                {category.parentId ? '— ' : ''}
-                {category.name}
-              </option>
-            ))}
-          </Select>
+        <MoneyInput
+          label="Valor mínimo"
+          valueCents={state.minCents}
+          onValueChange={(cents) => setFilter({ minCents: cents })}
+        />
+        <MoneyInput
+          label="Valor máximo"
+          valueCents={state.maxCents}
+          onValueChange={(cents) => setFilter({ maxCents: cents })}
+        />
 
-          <Select
-            label="Tipo"
-            value={state.type ?? ''}
-            onChange={(e) => setFilter({ type: e.target.value || null })}
-          >
-            <option value="">Todos</option>
-            <option value="EXPENSE">Despesa</option>
-            <option value="INCOME">Receita</option>
-            <option value="TRANSFER">Transferência</option>
-          </Select>
-
-          <Select
-            label="Situação"
-            value={state.status ?? ''}
-            onChange={(e) => setFilter({ status: e.target.value || null })}
-          >
-            <option value="">Todas</option>
-            <option value="CLEARED">Efetivado</option>
-            <option value="PENDING">Pendente</option>
-          </Select>
-
-          {tags.length > 0 && (
-            <Select
-              label="Etiqueta"
-              value={state.tagId ?? ''}
-              onChange={(e) => setFilter({ tagId: e.target.value || null })}
-            >
-              <option value="">Todas</option>
-              {tags.map((tag) => (
-                <option key={tag.id} value={tag.id}>
-                  {tag.name}
-                </option>
-              ))}
-            </Select>
-          )}
-
-          <MoneyInput
-            label="Valor mínimo"
-            valueCents={state.minCents}
-            onValueChange={(cents) => setFilter({ minCents: cents })}
-          />
-          <MoneyInput
-            label="Valor máximo"
-            valueCents={state.maxCents}
-            onValueChange={(cents) => setFilter({ maxCents: cents })}
-          />
-
-          <Select
-            label="Ordenar por"
-            value={state.sort}
-            onChange={(e) => setFilter({ sort: e.target.value })}
-          >
-            <option value="date:desc">Mais recentes primeiro</option>
-            <option value="date:asc">Mais antigos primeiro</option>
-            <option value="amount:desc">Maior valor</option>
-            <option value="amount:asc">Menor valor</option>
-          </Select>
-        </div>
-      )}
+        <Select
+          label="Ordenar por"
+          className="col-span-2"
+          value={state.sort}
+          onChange={(e) => setFilter({ sort: e.target.value })}
+        >
+          <option value="date:desc">Mais recentes primeiro</option>
+          <option value="date:asc">Mais antigos primeiro</option>
+          <option value="amount:desc">Maior valor</option>
+          <option value="amount:asc">Menor valor</option>
+        </Select>
+      </div>
 
       {activeCount > 0 && (
         <div className="mt-3 flex flex-wrap items-center gap-x-5">

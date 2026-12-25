@@ -49,7 +49,6 @@ import {
 } from '@/features/transactions/components/paste-notification';
 import { useTransactionFilters } from '@/features/transactions/hooks/use-transaction-filters';
 import { TextAction } from '@/components/ui/text-action';
-import { Page } from '@/components/ui/page';
 
 export default function TransactionsPage() {
   const ws = useWorkspace();
@@ -136,9 +135,18 @@ export default function TransactionsPage() {
 
   const summary = list.data?.summary;
   const meta = list.data?.meta;
+  const cardIds = useMemo(
+    () =>
+      new Set(
+        (accounts.data?.accounts ?? [])
+          .filter((account) => account.type === 'CREDIT_CARD')
+          .map((account) => account.id),
+      ),
+    [accounts.data],
+  );
 
   return (
-    <Page width="list" className="space-y-6">
+    <div className="space-y-5 desk:space-y-7">
       <PageHeader
         title="Extrato"
         description={
@@ -146,25 +154,25 @@ export default function TransactionsPage() {
             // Os totais do RECORTE inteiro, e não da página visível.
             <>
               {summary.count === 1 ? 'Um lançamento' : `${summary.count} lançamentos`}. Entraram{' '}
-              <Money cents={summary.incomeCents} currency={ws.currency} signed="INCOME" /> e saíram{' '}
+              <Money plain cents={summary.incomeCents} signed="INCOME" className="font-semibold" />{' '}
+              e saíram{' '}
               <Money
+                plain
                 cents={summary.expenseCents}
-                currency={ws.currency}
                 signed="EXPENSE"
-                className="text-foreground"
+                className="text-foreground font-semibold"
               />
               : {summary.netCents < 0 ? 'faltaram' : 'sobraram'}{' '}
               <Money
+                plain
                 cents={Math.abs(summary.netCents)}
-                currency={ws.currency}
-                className="text-foreground"
+                className="text-foreground font-semibold"
               />
               .
               {summary.transferCents > 0 && (
                 <>
                   {' '}
-                  Fora disso, <Money cents={summary.transferCents} currency={ws.currency} /> mudaram
-                  de conta.
+                  Fora disso, <Money plain cents={summary.transferCents} /> mudaram de conta.
                 </>
               )}
             </>
@@ -174,7 +182,8 @@ export default function TransactionsPage() {
         }
         actions={
           <>
-            <Button onClick={() => openNew()} disabled={!ws.canEdit}>
+            {/* No celular, Lançar já está na barra de baixo. */}
+            <Button onClick={() => openNew()} disabled={!ws.canEdit} className="max-desk:hidden">
               Novo lançamento
             </Button>
             <Button variant="outline" onClick={() => setPasteOpen(true)} disabled={!ws.canEdit}>
@@ -187,117 +196,131 @@ export default function TransactionsPage() {
       {error && <Alert tone="error">{error}</Alert>}
       <LoadError queries={[list, accounts, categories, tags]} what="o extrato" />
 
-      <TransactionFilters
-        filters={filters}
-        accounts={accounts.data?.accounts ?? []}
-        categories={categories.data ?? []}
-        tags={tags.data ?? []}
-      />
+      <div className="desk:grid desk:grid-cols-[19.5rem_minmax(0,1fr)] desk:items-start desk:gap-x-10">
+        <aside
+          aria-label="Filtros"
+          className="desk:sticky desk:top-(--header) desk:-mx-1 desk:max-h-[calc(100dvh-var(--header))] desk:overflow-y-auto desk:px-1 desk:pb-6"
+        >
+          <TransactionFilters
+            filters={filters}
+            accounts={accounts.data?.accounts ?? []}
+            categories={categories.data ?? []}
+            tags={tags.data ?? []}
+          />
+        </aside>
 
-      {selected.size > 0 && (
-        <BulkBar
-          wsId={ws.workspaceId}
-          ids={[...selected]}
-          onDone={() => setSelected(new Set())}
-          onError={report}
-        />
-      )}
+        <div className="mt-5 min-w-0 space-y-6 desk:mt-0">
+          {selected.size > 0 && (
+            <BulkBar
+              wsId={ws.workspaceId}
+              ids={[...selected]}
+              onDone={() => setSelected(new Set())}
+              onError={report}
+            />
+          )}
 
-      {list.isPending && (
-        <div>
-          <p className="sr-only" role="status">
-            Carregando lançamentos…
-          </p>
-          <SkeletonRows rows={8} />
-        </div>
-      )}
+          {list.isPending && (
+            <div>
+              <p className="sr-only" role="status">
+                Carregando lançamentos…
+              </p>
+              <SkeletonRows rows={8} />
+            </div>
+          )}
 
-      {list.data && transactions.length === 0 && (
-        <EmptyState
-          title={filters.activeCount > 0 ? 'Nada com esses filtros' : 'Nenhum lançamento ainda'}
-          description={
-            filters.activeCount > 0
-              ? 'Tente afrouxar o período ou limpar os filtros.'
-              : 'Registre a primeira receita ou despesa. É a partir daqui que o saldo passa a contar a sua história.'
-          }
-          action={
-            filters.activeCount > 0 ? (
-              <Button variant="outline" onClick={filters.clear}>
-                Limpar filtros
+          {list.data && transactions.length === 0 && (
+            <EmptyState
+              title={filters.activeCount > 0 ? 'Nada com esses filtros' : 'Nenhum lançamento ainda'}
+              description={
+                filters.activeCount > 0
+                  ? 'Tente afrouxar o período ou limpar os filtros.'
+                  : 'Registre a primeira receita ou despesa. É a partir daqui que o saldo passa a contar a sua história.'
+              }
+              action={
+                filters.activeCount > 0 ? (
+                  <Button variant="outline" onClick={filters.clear}>
+                    Limpar filtros
+                  </Button>
+                ) : (
+                  ws.canEdit && <Button onClick={() => openNew()}>Lançar</Button>
+                )
+              }
+            />
+          )}
+
+          {transactions.length > 0 && (
+            <TransactionTable
+              transactions={transactions}
+              canEdit={ws.canEdit}
+              grouped={filters.state.sort.startsWith('date')}
+              cut={{
+                start: (meta?.page ?? 1) > 1,
+                end: meta !== undefined && meta.page < meta.totalPages,
+              }}
+              cardIds={cardIds}
+              selected={selected}
+              onToggleSelect={(id) =>
+                setSelected((current) => {
+                  const next = new Set(current);
+                  if (next.has(id)) next.delete(id);
+                  else next.add(id);
+                  return next;
+                })
+              }
+              onToggleAll={() =>
+                setSelected((current) =>
+                  current.size === transactions.length
+                    ? new Set()
+                    : new Set(transactions.map((t) => t.id)),
+                )
+              }
+              onClearSelection={() => setSelected(new Set())}
+              onToggleStatus={toggleStatus}
+              onOpen={(transaction) => {
+                if (!ws.canEdit) return;
+                setEditing(transaction);
+                setSheetOpen(true);
+              }}
+              onMenu={setMenuFor}
+            />
+          )}
+
+          {filters.endsToday && list.data && (
+            <div>
+              <p className="text-muted-foreground">
+                O extrato vai até hoje, sem as próximas parcelas do cartão.
+              </p>
+              <TextAction onClick={() => filters.setFilter({ futuros: '1' })}>
+                Mostrar também o que é futuro
+              </TextAction>
+            </div>
+          )}
+
+          {meta && meta.totalPages > 1 && (
+            <div className="flex items-center gap-6">
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={meta.page <= 1}
+                onClick={() => filters.setFilter({ page: meta.page - 1 })}
+              >
+                Anterior
               </Button>
-            ) : (
-              ws.canEdit && <Button onClick={() => openNew()}>Lançar</Button>
-            )
-          }
-        />
-      )}
-
-      {transactions.length > 0 && (
-        <TransactionTable
-          transactions={transactions}
-          canEdit={ws.canEdit}
-          grouped={filters.state.sort.startsWith('date')}
-          selected={selected}
-          onToggleSelect={(id) =>
-            setSelected((current) => {
-              const next = new Set(current);
-              if (next.has(id)) next.delete(id);
-              else next.add(id);
-              return next;
-            })
-          }
-          onToggleAll={() =>
-            setSelected((current) =>
-              current.size === transactions.length
-                ? new Set()
-                : new Set(transactions.map((t) => t.id)),
-            )
-          }
-          onClearSelection={() => setSelected(new Set())}
-          onToggleStatus={toggleStatus}
-          onOpen={(transaction) => {
-            if (!ws.canEdit) return;
-            setEditing(transaction);
-            setSheetOpen(true);
-          }}
-          onMenu={setMenuFor}
-        />
-      )}
-
-      {filters.endsToday && list.data && (
-        <div>
-          <p className="text-muted-foreground">
-            O extrato vai até hoje, sem as próximas parcelas do cartão.
-          </p>
-          <TextAction onClick={() => filters.setFilter({ futuros: '1' })}>
-            Mostrar também o que é futuro
-          </TextAction>
+              <span className="text-muted-foreground">
+                Página {meta.page} de {meta.totalPages}
+              </span>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={meta.page >= meta.totalPages}
+                onClick={() => filters.setFilter({ page: meta.page + 1 })}
+              >
+                Próxima
+              </Button>
+            </div>
+          )}
         </div>
-      )}
-
-      {meta && meta.totalPages > 1 && (
-        <div className="flex items-center gap-6">
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={meta.page <= 1}
-            onClick={() => filters.setFilter({ page: meta.page - 1 })}
-          >
-            Anterior
-          </Button>
-          <span className="text-muted-foreground">
-            Página {meta.page} de {meta.totalPages}
-          </span>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={meta.page >= meta.totalPages}
-            onClick={() => filters.setFilter({ page: meta.page + 1 })}
-          >
-            Próxima
-          </Button>
-        </div>
-      )}
+      </div>
 
       {sheetOpen && (
         <TransactionSheet
@@ -409,7 +432,7 @@ export default function TransactionsPage() {
           setDeleting(null);
         }}
       />
-    </Page>
+    </div>
   );
 }
 

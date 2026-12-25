@@ -1,44 +1,39 @@
 'use client';
 
 /**
- * O extrato (UC-050, UC-054, UC-055).
+ * O extrato (UC-050, UC-054, UC-055), um dia depois do outro.
  *
- * A mesma coluna do Início: a data na margem, o lançamento ao lado. A data só é
- * escrita na primeira linha de cada dia, e o dia que muda ganha um respiro.
- *
- *  · **O estado se lê na letra.** Efetivado é negrito, pendente é redondo com a
- *    palavra embaixo, que é também o botão de "já caiu". Efetivado virar
- *    pendente é raro, e mora nas ações da linha.
- *  · **A rolagem é a da página**, e continua virtualizada
- *    (`useWindowVirtualizer`), porque a mesma lista recebe o resultado de uma
- *    importação de extrato.
+ *  · **O dia abre a lista dele**, com quanto entrou ou saiu naquele dia. No
+ *    computador ele fica na margem; no celular, em cima.
+ *  · **O estado é símbolo e palavra.** Só o pendente leva um, que é também o botão
+ *    de "já caiu": quase tudo no extrato já aconteceu. Efetivado virar pendente é
+ *    raro, e mora nas ações da linha.
  *  · **Selecionar é um modo**, ligado por uma palavra. As caixas não ocupam a
  *    lista de quem só veio ler, e existem no celular também.
+ *
+ * Sem virtualização: a página tem no máximo cinquenta linhas, e com todas na tela
+ * a busca do navegador as encontra.
  */
 
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { useWindowVirtualizer } from '@tanstack/react-virtual';
+import { useState } from 'react';
 import { MoreHorizontal } from 'lucide-react';
 import type { Transaction } from '@fina/contracts';
 import { Money } from '@/components/ui/money';
+import { StateIcon } from '@/components/ui/state-mark';
+import { TextAction } from '@/components/ui/text-action';
 import { formatMarginDate } from '@/lib/format';
 import { cn } from '@/lib/utils';
-import { TextAction } from '@/components/ui/text-action';
-import { STATES } from '@/components/ui/state';
-
-/**
- * O chute inicial da altura. A de verdade é medida: no celular a categoria e a
- * conta podem ocupar duas ou três linhas.
- */
-const ROW_HEIGHT = 68;
-/** O respiro entre um dia e o outro. */
-const DAY_GAP = 14;
+import { groupByDay } from '../days';
 
 interface TransactionTableProps {
   transactions: Transaction[];
   canEdit: boolean;
   /** Agrupar por dia — só faz sentido quando a ordem é por data. */
   grouped?: boolean;
+  /** A página começa ou termina no meio da lista: o dia da ponta pode estar cortado. */
+  cut: { start: boolean; end: boolean };
+  /** Quais contas são cartão: a compra nele não saiu do saldo. */
+  cardIds: ReadonlySet<string>;
   selected: Set<string>;
   onToggleSelect: (id: string) => void;
   onToggleAll: () => void;
@@ -52,6 +47,8 @@ export function TransactionTable({
   transactions,
   canEdit,
   grouped = true,
+  cut,
+  cardIds,
   selected,
   onToggleSelect,
   onToggleAll,
@@ -60,32 +57,24 @@ export function TransactionTable({
   onOpen,
   onMenu,
 }: TransactionTableProps) {
-  const listRef = useRef<HTMLDivElement>(null);
-  const [scrollMargin, setScrollMargin] = useState(0);
   const [selecting, setSelecting] = useState(false);
-
-  // A lista começa abaixo do cabeçalho e dos filtros; o virtualizador precisa
-  // saber onde, já que mede a rolagem da janela inteira.
-  useLayoutEffect(() => {
-    setScrollMargin(listRef.current?.offsetTop ?? 0);
-  }, [transactions.length, selecting]);
-
-  /** Sem agrupar (ordem por valor), toda linha traz a própria data. */
-  const opensDay = useMemo(
-    () => transactions.map((t, i) => !grouped || i === 0 || t.date !== transactions[i - 1]!.date),
-    [transactions, grouped],
-  );
-  const gapBefore = (index: number) => grouped && index > 0 && opensDay[index];
-
-  const virtualizer = useWindowVirtualizer({
-    count: transactions.length,
-    estimateSize: (index) => ROW_HEIGHT + (gapBefore(index) ? DAY_GAP : 0),
-    getItemKey: (index) => transactions[index]?.id ?? index,
-    overscan: 10,
-    scrollMargin,
-  });
-
   const allSelected = transactions.length > 0 && selected.size === transactions.length;
+
+  const row = (transaction: Transaction, date?: string) => (
+    <Row
+      key={transaction.id}
+      transaction={transaction}
+      date={date}
+      canEdit={canEdit}
+      onCard={cardIds.has(transaction.accountId)}
+      selecting={selecting}
+      selected={selected.has(transaction.id)}
+      onToggleSelect={onToggleSelect}
+      onToggleStatus={onToggleStatus}
+      onOpen={onOpen}
+      onMenu={onMenu}
+    />
+  );
 
   return (
     <div>
@@ -108,159 +97,139 @@ export function TransactionTable({
         </div>
       )}
 
-      <div ref={listRef} style={{ height: virtualizer.getTotalSize(), position: 'relative' }}>
-        {virtualizer.getVirtualItems().map((virtual) => {
-          const transaction = transactions[virtual.index]!;
-          return (
-            <Row
-              key={transaction.id}
-              measure={virtualizer.measureElement}
-              index={virtual.index}
-              transaction={transaction}
-              canEdit={canEdit}
-              showDate={opensDay[virtual.index]!}
-              selecting={selecting}
-              selected={selected.has(transaction.id)}
-              onToggleSelect={onToggleSelect}
-              onToggleStatus={onToggleStatus}
-              onOpen={onOpen}
-              onMenu={onMenu}
-              style={{
-                paddingTop: gapBefore(virtual.index) ? DAY_GAP : 0,
-                transform: `translateY(${virtual.start - virtualizer.options.scrollMargin}px)`,
-              }}
-            />
-          );
-        })}
-      </div>
+      {grouped ? (
+        groupByDay(transactions, cut).map((day) => (
+          <section
+            key={day.date}
+            aria-label={formatMarginDate(day.date)}
+            className="border-foreground border-t-2 pb-4 desk:grid desk:grid-cols-[8.5rem_minmax(0,1fr)] desk:gap-x-8 desk:pb-5"
+          >
+            <h2 className="flex items-baseline justify-between gap-4 pt-2 font-[650] desk:block desk:pt-2.5">
+              {formatMarginDate(day.date)}
+              {day.netCents !== null && (
+                <span className="text-muted-foreground block text-sm font-normal">
+                  <Money
+                    plain
+                    cents={Math.abs(day.netCents)}
+                    signed={day.netCents < 0 ? 'EXPENSE' : 'INCOME'}
+                  />{' '}
+                  no dia
+                </span>
+              )}
+            </h2>
+            <ul>{day.transactions.map((transaction) => row(transaction))}</ul>
+          </section>
+        ))
+      ) : (
+        <ul className="border-foreground border-t-2">
+          {transactions.map((transaction) => row(transaction, formatMarginDate(transaction.date)))}
+        </ul>
+      )}
     </div>
   );
 }
 
 function Row({
   transaction,
+  date,
   canEdit,
-  showDate,
+  onCard,
   selecting,
   selected,
   onToggleSelect,
   onToggleStatus,
   onOpen,
   onMenu,
-  measure,
-  index,
-  style,
 }: {
   transaction: Transaction;
+  /** Escrita na linha quando a lista não está em ordem de data. */
+  date?: string;
   canEdit: boolean;
-  showDate: boolean;
+  onCard: boolean;
   selecting: boolean;
   selected: boolean;
   onToggleSelect: (id: string) => void;
   onToggleStatus: (transaction: Transaction) => void;
   onOpen: (transaction: Transaction) => void;
   onMenu: (transaction: Transaction) => void;
-  /** O virtualizador lê a altura do elemento e descobre a linha por `data-index`. */
-  measure: (element: HTMLElement | null) => void;
-  index: number;
-  style: React.CSSProperties;
 }) {
-  const pending = transaction.status === 'PENDING';
-  const written = STATES[pending ? 'planned' : 'confirmed'].className;
-  const installment =
-    transaction.installmentNumber && transaction.installmentCount
-      ? `${transaction.installmentNumber} de ${transaction.installmentCount}`
-      : null;
-
-  const subtitle = [
+  const details = [
+    date,
     transaction.type === 'TRANSFER'
       ? `${transaction.accountName} para ${transaction.toAccountName ?? 'outra conta'}`
       : `${transaction.categoryName ?? 'Sem categoria'}, ${transaction.accountName}`,
-    installment && `parcela ${installment}`,
+    transaction.installmentNumber &&
+      transaction.installmentCount &&
+      `parcela ${transaction.installmentNumber} de ${transaction.installmentCount}`,
     transaction.isAdjustment && 'ajuste de saldo',
     ...transaction.tags.map((tag) => tag.name),
   ]
     .filter(Boolean)
     .join(', ');
 
-  const date = formatMarginDate(transaction.date);
-  const [weekday, day] = date.includes(', ') ? date.split(', ') : [null, date];
-
   return (
-    <div
-      ref={measure}
-      data-index={index}
-      className="absolute top-0 left-0 grid w-full grid-cols-[3.2rem_minmax(0,1fr)] gap-x-3 md:grid-cols-[8rem_minmax(0,1fr)] md:gap-x-9"
-      style={style}
+    <li
+      className={cn(
+        'border-border flex items-start gap-x-2 border-b last:border-b-0',
+        selected && 'bg-accent',
+      )}
     >
-      <p
-        className={cn(
-          'text-muted-foreground pt-[0.65rem] text-sm leading-tight md:text-right',
-          !showDate && 'sr-only',
-        )}
-      >
-        {weekday && <span className="hidden md:inline">{weekday}, </span>}
-        {day}
-      </p>
-
-      <div className={cn('col-start-2 flex min-w-0 items-start gap-x-2', selected && 'bg-accent')}>
-        {selecting && (
-          <label className="grid size-target shrink-0 cursor-pointer place-items-center">
-            <input
-              type="checkbox"
-              checked={selected}
-              onChange={() => onToggleSelect(transaction.id)}
-              aria-label={`Selecionar ${transaction.description}`}
-            />
-          </label>
-        )}
-
-        <button
-          type="button"
-          onClick={() => onOpen(transaction)}
-          className="group min-w-0 flex-1 py-1.5 text-left"
-        >
-          <span
-            className={cn(
-              'block break-words decoration-1 underline-offset-4 group-hover:underline',
-              written,
-            )}
-          >
-            {transaction.description}
-          </span>
-          <span className="text-muted-foreground block text-sm break-words">{subtitle}</span>
-        </button>
-
-        <span className="flex shrink-0 flex-col items-end py-1.5">
-          <Money
-            plain
-            cents={transaction.amountCents}
-            signed={transaction.type}
-            className={cn(written)}
+      {selecting && (
+        <label className="grid size-target shrink-0 cursor-pointer place-items-center">
+          <input
+            type="checkbox"
+            checked={selected}
+            onChange={() => onToggleSelect(transaction.id)}
+            aria-label={`Selecionar ${transaction.description}`}
           />
-          {pending && (
-            <button
-              type="button"
-              disabled={!canEdit}
-              onClick={() => onToggleStatus(transaction)}
-              // A área do dedo passa da palavra: são 44px, sem empurrar a linha.
-              className="text-muted-foreground relative text-sm underline underline-offset-4 after:absolute after:-inset-x-3 after:-inset-y-3"
-              aria-label={`${transaction.description}: marcar como efetivado`}
-            >
-              pendente, já caiu?
-            </button>
-          )}
-        </span>
+        </label>
+      )}
 
-        <button
-          type="button"
-          className="text-muted-foreground hover:text-foreground -mr-2 grid size-target shrink-0 place-items-center"
-          onClick={() => onMenu(transaction)}
-          aria-label={`Ações de ${transaction.description}`}
-        >
-          <MoreHorizontal className="size-5" />
-        </button>
-      </div>
-    </div>
+      <button
+        type="button"
+        onClick={() => onOpen(transaction)}
+        className="group min-h-target min-w-0 flex-1 py-2.5 text-left desk:grid desk:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] desk:items-baseline desk:gap-x-6"
+      >
+        <span className="block break-words underline-offset-4 group-hover:underline">
+          {transaction.description}
+        </span>
+        <span className="text-muted-foreground block text-sm break-words">
+          {onCard && (
+            <span aria-hidden className="bg-credit mr-1.5 inline-block size-3 translate-y-px" />
+          )}
+          {details}
+        </span>
+      </button>
+
+      <span className="flex shrink-0 flex-col items-end py-2.5 desk:min-w-28">
+        <Money
+          plain
+          cents={transaction.amountCents}
+          signed={transaction.type}
+          className="font-semibold"
+        />
+        {transaction.status === 'PENDING' && (
+          <button
+            type="button"
+            disabled={!canEdit}
+            onClick={() => onToggleStatus(transaction)}
+            className="text-muted-foreground -mb-2.5 inline-flex min-h-target items-center gap-1.5 text-sm underline underline-offset-4"
+            aria-label={`${transaction.description}: marcar como efetivado`}
+          >
+            <StateIcon state="planned" />
+            pendente, já caiu?
+          </button>
+        )}
+      </span>
+
+      <button
+        type="button"
+        className="text-muted-foreground hover:text-foreground -mr-2 grid size-target shrink-0 place-items-center"
+        onClick={() => onMenu(transaction)}
+        aria-label={`Ações de ${transaction.description}`}
+      >
+        <MoreHorizontal className="size-5" />
+      </button>
+    </li>
   );
 }
