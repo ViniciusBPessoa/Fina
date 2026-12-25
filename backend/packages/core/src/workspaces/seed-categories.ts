@@ -5,7 +5,7 @@
  * dentro da transação de quem chamou: um workspace nunca existe sem categorias.
  */
 
-import type { DefaultCategory, PrismaTx } from '@fina/db';
+import type { DefaultCategory, Prisma, PrismaTx } from '@fina/db';
 import { uuidv7 } from '@fina/utils';
 
 export async function seedCategories(
@@ -13,41 +13,28 @@ export async function seedCategories(
   workspaceId: string,
   catalog: readonly DefaultCategory[],
 ): Promise<number> {
-  let created = 0;
+  const rows: Prisma.CategoryCreateManyInput[] = [];
 
-  const insert = async (
-    category: DefaultCategory,
-    parentId: string | null,
-    sortOrder: number,
-  ): Promise<void> => {
+  const add = (category: DefaultCategory, parentId: string | null, sortOrder: number): void => {
     const id = uuidv7();
-    await tx.category.create({
-      data: {
-        id,
-        workspaceId,
-        parentId,
-        name: category.name,
-        type: category.type,
-        nature: category.nature ?? null,
-        essential: category.essential ?? false,
-        isSystem: category.isSystem ?? false,
-        sortOrder,
-      },
+    rows.push({
+      id,
+      workspaceId,
+      parentId,
+      name: category.name,
+      type: category.type,
+      nature: category.nature ?? null,
+      essential: category.essential ?? false,
+      isSystem: category.isSystem ?? false,
+      sortOrder,
     });
-    created += 1;
-
-    // As filhas precisam do id da mãe, então a inserção é sequencial de
-    // propósito — são ~48 linhas, uma vez na vida do workspace.
-    let childOrder = 0;
-    for (const child of category.children ?? []) {
-      await insert(child, id, childOrder++);
-    }
+    category.children?.forEach((child, index) => add(child, id, index));
   };
+  catalog.forEach((category, index) => add(category, null, index));
 
-  let order = 0;
-  for (const category of catalog) {
-    await insert(category, null, order++);
-  }
-
-  return created;
+  // Uma ida ao banco, e não uma por categoria: são ~48, e com a máquina ocupada
+  // elas passavam do tempo da transação e o cadastro falhava. O id da mãe nasce
+  // aqui, então as filhas não precisam esperar por ela.
+  const { count } = await tx.category.createMany({ data: rows });
+  return count;
 }
