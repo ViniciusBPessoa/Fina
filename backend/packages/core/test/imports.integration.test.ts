@@ -227,6 +227,142 @@ describe('UC-110 — duplicata é aviso, não bloqueio', () => {
   });
 });
 
+describe('UC-110 — o que foi lançado à mão não entra de novo', () => {
+  const MAPA = JSON.stringify({ date: 'Data', amount: 'Valor', description: 'Descricao' });
+  const csv = (...linhas: string[]) => ['Data;Valor;Descricao', ...linhas].join('\n');
+  const IFOOD = csv('04/11/2026;-54,90;IFOOD *IFOOD');
+
+  const lancar = (s: Scenario, over: Partial<Parameters<typeof createTransaction>[1]> = {}) =>
+    createTransaction(s.ctx, {
+      type: 'EXPENSE',
+      status: 'CLEARED',
+      date: '2026-11-03',
+      amountCents: 5_490,
+      description: 'Ifood',
+      accountId: s.accountId,
+      categoryId: s.expenseCategoryId,
+      tagIds: [],
+      ...over,
+    });
+
+  const vivos = () => prisma.transaction.count({ where: { deletedAt: null } });
+
+  it('a linha vem desmarcada, diz qual é, e confirmar não cria outro', async () => {
+    const s = await scenario();
+    const { id } = await lancar(s);
+
+    const { importId, result } = await upload(s, IFOOD, 'CSV', MAPA);
+    expect(result).toMatchObject({ rowsNew: 0, rowsDuplicated: 1 });
+
+    const [linha] = (await getImport(prisma, s.workspaceId, importId)).rows;
+    expect(linha).toMatchObject({
+      duplicateOf: id,
+      duplicate: { description: 'Ifood', date: '2026-11-03' },
+      selected: false,
+    });
+
+    expect((await commitImport(s.ctx, importId)).created).toBe(0);
+    expect(await vivos()).toBe(1);
+    const lancamento = await prisma.transaction.findUnique({ where: { id } });
+    expect(lancamento!.importHash).not.toBeNull();
+    // Ele não nasceu da importação, e continua dizendo isso.
+    expect(lancamento!.importBatchId).toBeNull();
+  });
+
+  it('reimportar reconhece o lançamento mesmo depois de ele mudar de data', async () => {
+    const s = await scenario();
+    const { id } = await lancar(s);
+    const primeira = await upload(s, IFOOD, 'CSV', MAPA);
+    await commitImport(s.ctx, primeira.importId);
+    await prisma.transaction.update({
+      where: { id },
+      data: { date: new Date('2026-10-01'), description: 'Jantar' },
+    });
+
+    const segunda = await upload(s, IFOOD, 'CSV', MAPA);
+    const [linha] = (await getImport(prisma, s.workspaceId, segunda.importId)).rows;
+    expect(linha!.duplicateOf).toBe(id);
+  });
+
+  it('um lançamento responde por uma linha: a segunda compra igual é nova', async () => {
+    const s = await scenario();
+    await lancar(s);
+
+    const { importId, result } = await upload(
+      s,
+      csv('04/11/2026;-54,90;IFOOD *IFOOD', '04/11/2026;-54,90;IFOOD *IFOOD'),
+      'CSV',
+      MAPA,
+    );
+    expect(result).toMatchObject({ rowsNew: 1, rowsDuplicated: 1 });
+
+    await commitImport(s.ctx, importId);
+    expect(await vivos()).toBe(2);
+  });
+
+  it('marcada de volta, a linha entra: a decisão é da pessoa', async () => {
+    const s = await scenario();
+    const { id } = await lancar(s);
+    const { importId } = await upload(s, IFOOD, 'CSV', MAPA);
+    const [linha] = (await getImport(prisma, s.workspaceId, importId)).rows;
+
+    await updateImportRows(s.ctx, importId, { rows: [{ id: linha!.id, selected: true }] });
+    expect((await commitImport(s.ctx, importId)).created).toBe(1);
+    expect(await vivos()).toBe(2);
+    expect((await prisma.transaction.findUnique({ where: { id } }))!.importHash).toBeNull();
+  });
+
+  it('outro valor, outra conta ou uma data distante continuam novos', async () => {
+    const s = await scenario();
+    const { id: carteira } = await createAccount(s.ctx, {
+      name: 'Carteira',
+      type: 'CASH',
+      initialBalanceCents: 0,
+      initialBalanceDate: '2026-01-01',
+      currency: 'BRL',
+      includeInTotal: true,
+    });
+    await lancar(s, { amountCents: 5_500 });
+    await lancar(s, { accountId: carteira });
+    await lancar(s, { date: '2026-10-20' });
+
+    const { result } = await upload(s, IFOOD, 'CSV', MAPA);
+    expect(result).toMatchObject({ rowsNew: 1, rowsDuplicated: 0 });
+  });
+
+  it('a transferência é reconhecida nos extratos das duas contas', async () => {
+    const s = await scenario();
+    const { id: poupanca } = await createAccount(s.ctx, {
+      name: 'Poupança',
+      type: 'SAVINGS',
+      initialBalanceCents: 0,
+      initialBalanceDate: '2026-01-01',
+      currency: 'BRL',
+      includeInTotal: true,
+    });
+    const { id } = await lancar(s, {
+      type: 'TRANSFER',
+      toAccountId: poupanca,
+      categoryId: null,
+      amountCents: 20_000,
+      description: 'Guardar',
+    });
+
+    const pontas = [
+      { ...s, conteudo: csv('03/11/2026;-200,00;APLICACAO POUPANCA') },
+      { ...s, accountId: poupanca, conteudo: csv('03/11/2026;200,00;DEPOSITO') },
+    ];
+    // Duas voltas: a segunda é a reimportação dos dois arquivos.
+    for (const { conteudo, ...conta } of [...pontas, ...pontas]) {
+      const { importId } = await upload(conta, conteudo, 'CSV', MAPA);
+      const [linha] = (await getImport(prisma, s.workspaceId, importId)).rows;
+      expect(linha!.duplicateOf).toBe(id);
+      await commitImport(s.ctx, importId);
+    }
+    expect(await vivos()).toBe(1);
+  });
+});
+
 // ------------------------------------------------------------------- §8.4
 
 describe('§8.4 — o externalId é a unicidade FORTE', () => {

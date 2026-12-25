@@ -79,6 +79,9 @@ export default function ImportReviewPage() {
   // Derivado direto, sem memo: é uma contagem sobre algumas centenas de itens
   // que muda a cada clique, e memoizá-la custaria mais do que recalculá-la.
   const selectedCount = rows.filter((row) => valueOf(row).selected).length;
+  // Nada novo também se conclui: é o que faz o Fina lembrar que essas linhas são
+  // os lançamentos que já existem.
+  const onlyKnown = selectedCount === 0 && rows.some((row) => row.duplicateOf);
 
   const patch = (id: string, change: Draft) =>
     setDrafts((current) => ({ ...current, [id]: { ...current[id], ...change } }));
@@ -203,15 +206,21 @@ export default function ImportReviewPage() {
               <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2">
                 <Button
                   onClick={() => void confirm()}
-                  disabled={selectedCount === 0 || commit.isPending || saveRows.isPending}
+                  disabled={
+                    (selectedCount === 0 && !onlyKnown) || commit.isPending || saveRows.isPending
+                  }
                 >
                   {commit.isPending
                     ? 'Gravando…'
-                    : `Confirmar ${plural(selectedCount, 'lançamento', 'lançamentos')}`}
+                    : onlyKnown
+                      ? 'Concluir sem lançar nada'
+                      : `Confirmar ${plural(selectedCount, 'lançamento', 'lançamentos')}`}
                 </Button>
-                <span className="text-muted-foreground text-sm">
-                  Tudo de uma vez: ou grava os {selectedCount}, ou nenhum.
-                </span>
+                {selectedCount > 0 && (
+                  <span className="text-muted-foreground text-sm">
+                    Tudo de uma vez: ou grava os {selectedCount}, ou nenhum.
+                  </span>
+                )}
               </div>
             )}
           </Card>
@@ -300,7 +309,12 @@ function RowFlags({
   return (
     <div className="text-sm">
       {row.duplicateOf && (
-        <p className="text-warning">Parece já estar no extrato. Desmarquei por via das dúvidas.</p>
+        <p className="text-warning">
+          {row.duplicate
+            ? `Parece já lançado: ${row.duplicate.description}, ${formatDayMonth(row.duplicate.date)}.`
+            : 'Parece já estar no extrato.'}{' '}
+          Desmarquei para não contar duas vezes.
+        </p>
       )}
       {row.wasDeletedBefore && <p>Você já apagou um lançamento igual a este.</p>}
       {row.suggestedPlannedItemId && plannedAccepted && (

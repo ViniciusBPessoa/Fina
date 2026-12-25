@@ -12,6 +12,7 @@ import {
   amountTolerance,
   importHash,
   likelyTransactions,
+  matchLaunched,
   matchPlannedOccurrence,
   ruleFor,
   suggestRules,
@@ -439,5 +440,70 @@ describe('suggestRules', () => {
     );
 
     expect(prova.matched).toHaveLength(s!.hits);
+  });
+});
+
+describe('matchLaunched — o que já foi lançado à mão (UC-110)', () => {
+  const linha = (over: Partial<Parameters<typeof matchLaunched>[0][number]> = {}) => ({
+    date: '2026-11-04',
+    amountCents: 5_490,
+    type: 'EXPENSE' as const,
+    description: 'IFOOD *IFOOD',
+    ...over,
+  });
+  const lancado = (id: string, over: Partial<ReturnType<typeof linha>> = {}) => ({
+    id,
+    ...linha({ date: '2026-11-03', description: 'Ifood', ...over }),
+  });
+
+  it('reconhece a compra que o banco escreve de outro jeito, um dia depois', () => {
+    expect([...matchLaunched([linha()], [lancado('a')])]).toEqual([[0, 'a']]);
+  });
+
+  it('a descrição não é exigida', () => {
+    const almoco = lancado('a', { description: 'Almoço com a Júlia' });
+    expect(matchLaunched([linha()], [almoco]).get(0)).toBe('a');
+  });
+
+  it('valor diferente, direção diferente ou mais de três dias não casam', () => {
+    expect(matchLaunched([linha()], [lancado('a', { amountCents: 5_491 })]).size).toBe(0);
+    expect(matchLaunched([linha()], [lancado('a', { type: 'INCOME' })]).size).toBe(0);
+    expect(matchLaunched([linha()], [lancado('a', { date: '2026-10-31' })]).size).toBe(0);
+    expect(matchLaunched([linha()], [lancado('a', { date: '2026-11-01' })]).size).toBe(1);
+  });
+
+  it('um lançamento responde por uma linha só', () => {
+    const casadas = matchLaunched([linha(), linha()], [lancado('a')]);
+    expect([...casadas]).toEqual([[0, 'a']]);
+  });
+
+  it('a linha parecida ganha da que veio antes no arquivo', () => {
+    const casadas = matchLaunched(
+      [linha({ description: 'PADARIA DO ZE' }), linha()],
+      [lancado('a')],
+    );
+    expect([...casadas]).toEqual([[1, 'a']]);
+  });
+
+  it('com nomes que não ajudam, vale a data mais perto', () => {
+    const casadas = matchLaunched(
+      [linha()],
+      [
+        lancado('longe', { description: 'Almoço', date: '2026-11-02' }),
+        lancado('perto', { description: 'Jantar', date: '2026-11-04' }),
+      ],
+    );
+    expect(casadas.get(0)).toBe('perto');
+  });
+
+  it('número em comum não faz dois nomes parecidos', () => {
+    const casadas = matchLaunched(
+      [linha({ description: 'PIX 123456' })],
+      [
+        lancado('numero', { description: 'Boleto 123456', date: '2026-11-02' }),
+        lancado('perto', { description: 'Aluguel', date: '2026-11-04' }),
+      ],
+    );
+    expect(casadas.get(0)).toBe('perto');
   });
 });

@@ -79,6 +79,8 @@ export const importRowSchema = z.object({
    * desmarcada e a pessoa remarca se as duas compras forem de verdade.
    */
   duplicateOf: z.string().nullable(),
+  /** Como o lançamento parecido está escrito, para a pessoa reconhecê-lo. */
+  duplicate: z.object({ description: z.string(), date: z.string() }).nullable(),
   /** UC-111: o hash bate com algo APAGADO. Avisa e deixa importar. */
   wasDeletedBefore: z.boolean(),
 

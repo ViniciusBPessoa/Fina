@@ -46,6 +46,84 @@ export function importHash(input: {
   return createHash('sha256').update(parts.join('|')).digest('hex').slice(0, 32);
 }
 
+// ------------------------------------------ casar com o que já foi lançado
+
+/** Uma linha do extrato, ou um lançamento do Fina visto pela mesma conta. */
+export interface StatementEntry {
+  date: ISODate;
+  amountCents: number;
+  /** Entrou ou saiu DESTA conta. Uma transferência é um dos dois. */
+  type: 'INCOME' | 'EXPENSE';
+  description: string;
+}
+
+/**
+ * Quantos dias o banco pode levar para mostrar a compra: a notificação chega na
+ * hora, e o extrato às vezes traz o dia da compensação.
+ */
+export const LAUNCHED_WINDOW_DAYS = 3;
+
+/** As palavras que identificam alguém: sem número e sem as curtas demais. */
+function nameWords(description: string): string[] {
+  return descriptionKey(description)
+    .split(' ')
+    .filter((word) => word.length >= 3 && !/\d/.test(word));
+}
+
+/**
+ * UC-110: quais linhas do extrato já foram lançadas de outro jeito, à mão, por
+ * uma notificação colada ou ao confirmar um previsto.
+ *
+ * O `importHash` não as acha: a pessoa escreve "Ifood" e o banco, "IFOOD
+ * *IFOOD". O que não muda é o valor, e por isso ele precisa ser EXATO. A
+ * descrição só desempata: exigi-la deixaria passar o "almoço" que o banco chama
+ * pelo nome do restaurante.
+ *
+ * Cada lançamento responde por uma linha só. Duas corridas de mesmo valor e um
+ * lançamento são uma repetida e uma nova. Os pares são escolhidos do mais
+ * parecido para o menos no arquivo inteiro, e não linha a linha: senão a primeira
+ * linha levaria o lançamento que era da segunda.
+ *
+ * Devolve, por posição em `rows`, o id do lançamento.
+ */
+export function matchLaunched(
+  rows: readonly StatementEntry[],
+  launched: ReadonlyArray<StatementEntry & { id: string }>,
+): Map<number, string> {
+  const keyOf = (entry: StatementEntry) => `${entry.type}:${entry.amountCents}`;
+  const byAmount = new Map<string, Array<StatementEntry & { id: string }>>();
+  for (const entry of launched) {
+    const key = keyOf(entry);
+    byAmount.set(key, [...(byAmount.get(key) ?? []), entry]);
+  }
+
+  const pairs = rows.flatMap((row, index) => {
+    const words = new Set(nameWords(row.description));
+    return (byAmount.get(keyOf(row)) ?? []).flatMap((entry) => {
+      const days = daysBetween(row.date, entry.date);
+      if (days > LAUNCHED_WINDOW_DAYS) return [];
+      const alike = nameWords(entry.description).some((word) => words.has(word));
+      return [{ index, id: entry.id, alike, days }];
+    });
+  });
+  pairs.sort(
+    (a, b) =>
+      Number(b.alike) - Number(a.alike) ||
+      a.days - b.days ||
+      a.index - b.index ||
+      a.id.localeCompare(b.id),
+  );
+
+  const matched = new Map<number, string>();
+  const taken = new Set<string>();
+  for (const { index, id } of pairs) {
+    if (matched.has(index) || taken.has(id)) continue;
+    matched.set(index, id);
+    taken.add(id);
+  }
+  return matched;
+}
+
 // ------------------------------------------------- casar com o previsto
 
 export interface MatchCandidate {

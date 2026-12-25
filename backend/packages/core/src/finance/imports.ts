@@ -22,8 +22,10 @@ import type {
   UpdateImportRowsInput,
 } from '@fina/contracts';
 import {
+  LAUNCHED_WINDOW_DAYS,
   MATCH_WINDOW_DAYS,
   importHash,
+  matchLaunched,
   matchPlannedOccurrence,
   type MatchCandidate,
 } from '@fina/domain';
@@ -305,13 +307,14 @@ async function buildRows(
     }),
   );
 
-  // As três consultas de contexto, feitas UMA vez para o arquivo inteiro —
+  // As consultas de contexto, feitas UMA vez para o arquivo inteiro —
   // não uma por linha. Um extrato de 400 linhas faria 1.200 idas ao banco.
-  const [existing, rules, candidates] = await Promise.all([
+  const [existing, recognized, rules, candidates] = await Promise.all([
     prisma.transaction.findMany({
       where: { workspaceId: batch.workspaceId, importHash: { in: hashes } },
       select: { id: true, importHash: true, deletedAt: true },
     }),
+    recognizedRows(prisma, batch),
     ruleSpecs(prisma, batch.workspaceId),
     plannedCandidates(prisma, batch.workspaceId, parsed.rows),
   ]);
@@ -327,6 +330,35 @@ async function buildRows(
     }
   }
 
+  // A linha que uma importação anterior já reconheceu como lançada à mão. O
+  // lançamento vivo com o hash, se houver, continua valendo primeiro.
+  for (const row of recognized) {
+    const current = byHash.get(row.importHash);
+    if (!current || current.deleted) {
+      byHash.set(row.importHash, { id: row.duplicateOf, deleted: false });
+    }
+  }
+
+  // UC-110: o que sobrou sem par pode ter sido lançado de outro jeito.
+  const unmatched = parsed.rows.flatMap((row, index) => {
+    const match = byHash.get(hashes[index]!);
+    return match && !match.deleted ? [] : [{ row, index }];
+  });
+  const launched = await launchedByHand(
+    prisma,
+    batch,
+    unmatched.map(({ row }) => row),
+    new Set(recognized.map((row) => row.duplicateOf)),
+  );
+  const byHand = new Map(
+    [
+      ...matchLaunched(
+        unmatched.map(({ row }) => row),
+        launched,
+      ),
+    ].map(([position, id]) => [unmatched[position]!.index, id]),
+  );
+
   const hits = new Map<string, number>();
   let rowsNew = 0;
   let rowsDuplicated = 0;
@@ -339,8 +371,8 @@ async function buildRows(
     // UC-110 e UC-111: duplicata VIVA desmarca a linha; hash de transação
     // APAGADA só avisa, e a linha continua marcada — foi apagada de propósito
     // e reimportá-la é justamente o que a pessoa quer.
-    const duplicate = match && !match.deleted ? match.id : null;
-    const wasDeletedBefore = match?.deleted ?? false;
+    const duplicate = match && !match.deleted ? match.id : (byHand.get(index) ?? null);
+    const wasDeletedBefore = duplicate === null && (match?.deleted ?? false);
 
     const suggestion = suggestCategory(row.description, rules);
     if (suggestion) hits.set(suggestion.ruleId, (hits.get(suggestion.ruleId) ?? 0) + 1);
@@ -387,6 +419,104 @@ async function buildRows(
   }
 
   return { rowsTotal: total, rowsNew, rowsDuplicated };
+}
+
+/**
+ * As linhas DESTA conta que uma importação confirmada reconheceu como um
+ * lançamento que já existia.
+ *
+ * Servem para reimportar o mesmo arquivo, e também para uma transferência: ela é
+ * um lançamento só e aparece no extrato das duas contas, então o `importHash`
+ * dela guarda no máximo um dos lados.
+ */
+async function recognizedRows(
+  prisma: PrismaClient,
+  batch: { workspaceId: string; accountId: string },
+): Promise<Array<{ importHash: string; duplicateOf: string }>> {
+  const rows = await prisma.importRow.findMany({
+    where: {
+      selected: false,
+      duplicateOf: { not: null },
+      importBatch: {
+        workspaceId: batch.workspaceId,
+        accountId: batch.accountId,
+        status: 'COMMITTED',
+      },
+    },
+    select: { importHash: true, duplicateOf: true },
+  });
+
+  const alive = await prisma.transaction.findMany({
+    where: { id: { in: rows.map((row) => row.duplicateOf!) }, deletedAt: null },
+    select: { id: true },
+  });
+  const ids = new Set(alive.map((row) => row.id));
+  return rows.flatMap(({ importHash, duplicateOf }) =>
+    duplicateOf && ids.has(duplicateOf) ? [{ importHash, duplicateOf }] : [],
+  );
+}
+
+/**
+ * Os lançamentos do período que nenhum extrato desta conta explicou ainda: os
+ * digitados, os colados de uma notificação e os confirmados de um previsto.
+ *
+ * Transferência entra pelos dois lados, com a direção vista desta conta: "guardei
+ * 200" sai da corrente e entra na poupança, e o banco mostra cada ponta no seu
+ * extrato. O que veio de uma importação desta conta fica de fora: ali uma linha
+ * igual é outra compra.
+ */
+async function launchedByHand(
+  prisma: PrismaClient,
+  batch: { workspaceId: string; accountId: string },
+  rows: readonly ParsedRow[],
+  recognized: ReadonlySet<string>,
+) {
+  if (rows.length === 0) return [];
+  const dates = rows.map((row) => row.date).sort();
+
+  const transactions = await prisma.transaction.findMany({
+    where: {
+      workspaceId: batch.workspaceId,
+      deletedAt: null,
+      isAdjustment: false,
+      date: {
+        gte: toDbDate(addDays(dates[0]!, -LAUNCHED_WINDOW_DAYS)),
+        lte: toDbDate(addDays(dates[dates.length - 1]!, LAUNCHED_WINDOW_DAYS)),
+      },
+      OR: [
+        { accountId: batch.accountId, importHash: null },
+        // Com hash, só a transferência reconhecida pelo extrato da OUTRA conta.
+        {
+          type: 'TRANSFER',
+          importBatchId: null,
+          OR: [{ accountId: batch.accountId }, { toAccountId: batch.accountId }],
+        },
+      ],
+    },
+    select: {
+      id: true,
+      date: true,
+      amountCents: true,
+      type: true,
+      description: true,
+      accountId: true,
+    },
+  });
+
+  return transactions
+    .filter((transaction) => !recognized.has(transaction.id))
+    .map((transaction) => ({
+      id: transaction.id,
+      date: fromDbDate(transaction.date),
+      amountCents: transaction.amountCents,
+      description: transaction.description,
+      type:
+        transaction.type === 'TRANSFER'
+          ? transaction.accountId === batch.accountId
+            ? ('EXPENSE' as const)
+            : ('INCOME' as const)
+          : transaction.type,
+    }));
 }
 
 /**
@@ -517,6 +647,14 @@ export async function getImport(
     },
   });
 
+  const duplicates = await prisma.transaction.findMany({
+    where: { workspaceId, id: { in: rows.flatMap((row) => row.duplicateOf ?? []) } },
+    select: { id: true, description: true, date: true },
+  });
+  const duplicateById = new Map(
+    duplicates.map(({ id, description, date }) => [id, { description, date: fromDbDate(date) }]),
+  );
+
   return {
     id: batch.id,
     accountId: batch.accountId,
@@ -547,6 +685,7 @@ export async function getImport(
       suggestedPlannedItemName: row.suggestedPlannedItem?.name ?? null,
       suggestedPlannedDate: row.suggestedPlannedDate ? fromDbDate(row.suggestedPlannedDate) : null,
       duplicateOf: row.duplicateOf,
+      duplicate: (row.duplicateOf && duplicateById.get(row.duplicateOf)) || null,
       wasDeletedBefore: row.wasDeletedBefore,
       selected: row.selected,
       transactionId: row.transactionId,
@@ -733,6 +872,8 @@ export async function commitImport(ctx: Ctx, importId: string): Promise<CommitIm
         }
       }
 
+      await stampRecognized(tx, importId);
+
       await tx.importBatch.update({
         where: { id: importId },
         data: { status: 'COMMITTED', finishedAt: new Date() },
@@ -750,6 +891,27 @@ export async function commitImport(ctx: Ctx, importId: string): Promise<CommitIm
     },
     { timeout: COMMIT_TIMEOUT_MS },
   );
+}
+
+/**
+ * O lançamento feito à mão que ficou desmarcado na revisão passa a ter o hash da
+ * linha dele. A próxima importação o reconhece pelo caminho de sempre, mesmo que a
+ * data ou a descrição mudem depois.
+ *
+ * Só o hash. `importBatchId` continua vazio, porque o lançamento não nasceu desta
+ * importação.
+ */
+async function stampRecognized(tx: PrismaTx, importId: string): Promise<void> {
+  const rows = await tx.importRow.findMany({
+    where: { importBatchId: importId, selected: false, duplicateOf: { not: null } },
+    select: { importHash: true, duplicateOf: true },
+  });
+  for (const row of rows) {
+    await tx.transaction.updateMany({
+      where: { id: row.duplicateOf!, importHash: null, deletedAt: null },
+      data: { importHash: row.importHash },
+    });
+  }
 }
 
 /** UC-115. O arquivo em disco é removido depois, pelo cron de limpeza. */
