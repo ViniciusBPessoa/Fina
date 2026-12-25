@@ -15,23 +15,19 @@
 import { useMemo, useState } from 'react';
 import { parseAsString, parseAsStringLiteral, useQueryStates } from 'nuqs';
 import type { PlannedItem, PlannedVsActual } from '@fina/contracts';
+import type { ItemActions } from '@/features/planned/components/item-panel';
 import { useWorkspace } from '@/providers/workspace-provider';
 import { ApiError } from '@/lib/api-client';
 import {
-  AMOUNT_MODE_LABEL,
-  CERTAINTY_LABEL,
-  FREQUENCY_LABEL,
   addMonthsToKey,
   currentMonth,
   formatDate,
   formatMonthLong,
   monthBounds,
   monthSequence,
-  plural,
 } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { Alert } from '@/components/ui/alert';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/dialog';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -51,7 +47,7 @@ import {
   usePlannedVsActual,
 } from '@/features/planned/api';
 import { useSummary } from '@/features/reports/api';
-import { GridLegend, PlannedGrid } from '@/features/planned/components/planned-grid';
+import { GridLegend, ItemList, PlannedGrid } from '@/features/planned/components/planned-grid';
 import { PlannedItemSheet } from '@/features/planned/components/planned-item-sheet';
 import { Money, PlannedMoney } from '@/components/ui/money';
 import { TextAction } from '@/components/ui/text-action';
@@ -126,16 +122,25 @@ export default function PlanningPage() {
 
   const all = items.data?.items ?? [];
   const active = all.filter((item) => item.active);
+  const paused = all.filter((item) => !item.active);
 
-  /**
-   * O que a grade estima para um previsto que varia e não tem valor padrão. A
-   * lista de cadastrados mostrava "R$ 0,00" para ele, com a média escrita logo
-   * acima, na grade.
-   */
-  const estimateOf = (itemId: string) =>
-    occurrences.data?.occurrences.find(
-      (o) => o.plannedItemId === itemId && o.estimated && o.amountCents > 0,
-    )?.amountCents ?? 0;
+  const [openPaused, setOpenPaused] = useState<string | null>(null);
+
+  const itemActions: ItemActions = {
+    onEdit: (item) => {
+      setEditing(item);
+      setSheetOpen(true);
+    },
+    onTogglePause: async (item) => {
+      setError(null);
+      try {
+        await pause.mutateAsync({ id: item.id, active: !item.active });
+      } catch (err) {
+        report(err);
+      }
+    },
+    onDelete: setDeleting,
+  };
 
   const base = `/w/${ws.workspaceId}`;
   const free = summary.data?.freeUntilMonthEnd;
@@ -268,6 +273,7 @@ export default function PlanningPage() {
               months={months}
               forecast={ahead ? forecast.data : undefined}
               canEdit={ws.canEdit}
+              actions={itemActions}
             />
           )}
           {occurrences.isPending && <SkeletonRows rows={6} />}
@@ -297,78 +303,17 @@ export default function PlanningPage() {
         </section>
       )}
 
-      {all.length > 0 && (
+      {view === 'grade' && paused.length > 0 && (
         <section className="max-w-read">
-          <SectionTitle>Os previstos cadastrados</SectionTitle>
-
-          <ul className="mt-4 space-y-5">
-            {all.map((item) => (
-              <li key={item.id} className={cn(!item.active && 'text-muted-foreground')}>
-                <Line
-                  className="py-0"
-                  name={
-                    <span className="type-item">
-                      {item.name} {!item.active && <Badge>pausado</Badge>}
-                    </span>
-                  }
-                  note={
-                    <>
-                      {FREQUENCY_LABEL[item.frequency].toLowerCase()}
-                      {item.interval > 1 && ` (a cada ${item.interval})`},{' '}
-                      {AMOUNT_MODE_LABEL[item.amountMode].toLowerCase()}. {item.accountName},{' '}
-                      {item.categoryName}. {CERTAINTY_LABEL[item.certainty]}
-                      {item.autoConfirm && ', confirma sozinho'}
-                      {item.realizedCount > 0 &&
-                        `, ${plural(item.realizedCount, 'já confirmada', 'já confirmadas')}`}
-                      .
-                    </>
-                  }
-                  value={
-                    item.amountMode === 'RANGE' ? (
-                      <span className={cn(item.type === 'INCOME' && 'text-income')}>
-                        {item.type === 'INCOME' && '+'}
-                        <Money plain cents={item.minCents ?? 0} /> a{' '}
-                        <Money plain cents={item.maxCents ?? 0} />
-                      </span>
-                    ) : (
-                      <PlannedMoney
-                        plain
-                        cents={item.amountCents ?? estimateOf(item.id)}
-                        signed={item.type === 'INCOME' ? 'INCOME' : undefined}
-                      />
-                    )
-                  }
-                />
-
-                {ws.canEdit && (
-                  <div className="text-foreground flex flex-wrap gap-x-6 text-sm">
-                    <TextAction
-                      onClick={() => {
-                        setEditing(item);
-                        setSheetOpen(true);
-                      }}
-                    >
-                      Editar
-                    </TextAction>
-                    <TextAction
-                      onClick={async () => {
-                        try {
-                          await pause.mutateAsync({ id: item.id, active: !item.active });
-                        } catch (err) {
-                          report(err);
-                        }
-                      }}
-                    >
-                      {item.active ? 'Pausar' : 'Retomar'}
-                    </TextAction>
-                    <TextAction tone="danger" onClick={() => setDeleting(item)}>
-                      Apagar
-                    </TextAction>
-                  </div>
-                )}
-              </li>
-            ))}
-          </ul>
+          <SectionTitle>Pausados</SectionTitle>
+          <p className="text-muted-foreground mt-1">Não entram em nenhum mês até você retomar.</p>
+          <ItemList
+            items={paused}
+            canEdit={ws.canEdit}
+            actions={itemActions}
+            open={openPaused}
+            toggle={(key) => setOpenPaused((current) => (current === key ? null : key))}
+          />
         </section>
       )}
 

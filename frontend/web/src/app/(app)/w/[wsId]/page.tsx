@@ -41,7 +41,7 @@ import {
 import { BANK, BankRow } from '@/features/home/river-bank';
 import { RiverMap, type Column, type DayMark } from '@/features/home/river-map';
 import { ShortMonth } from '@/features/home/short-month';
-import { useWide } from '@/features/home/use-river-size';
+import { useWide } from '@/lib/use-wide';
 import { useSummary } from '@/features/reports/api';
 import { useTransactions } from '@/features/transactions/api';
 import { currentMonth, formatLongDay } from '@/lib/format';
