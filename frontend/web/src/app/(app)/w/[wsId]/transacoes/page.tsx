@@ -154,17 +154,22 @@ export default function TransactionsPage() {
             // Os totais do RECORTE inteiro, e não da página visível.
             <>
               {summary.count === 1 ? 'Um lançamento' : `${summary.count} lançamentos`}. Entraram{' '}
-              <Money plain cents={summary.incomeCents} signed="INCOME" className="font-semibold" />{' '}
+              <Money
+                currency={ws.currency}
+                cents={summary.incomeCents}
+                signed="INCOME"
+                className="font-semibold"
+              />{' '}
               e saíram{' '}
               <Money
-                plain
+                currency={ws.currency}
                 cents={summary.expenseCents}
                 signed="EXPENSE"
                 className="text-foreground font-semibold"
               />
               : {summary.netCents < 0 ? 'faltaram' : 'sobraram'}{' '}
               <Money
-                plain
+                currency={ws.currency}
                 cents={Math.abs(summary.netCents)}
                 className="text-foreground font-semibold"
               />
@@ -172,7 +177,8 @@ export default function TransactionsPage() {
               {summary.transferCents > 0 && (
                 <>
                   {' '}
-                  Fora disso, <Money plain cents={summary.transferCents} /> mudaram de conta.
+                  Fora disso, <Money currency={ws.currency} cents={summary.transferCents} /> mudaram
+                  de conta.
                 </>
               )}
             </>

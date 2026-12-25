@@ -180,7 +180,7 @@ export default function ImportReviewPage() {
                 <CardDescription className="mt-1">
                   {plural(batch.data.rowsTotal, 'lançamento lido', 'lançamentos lidos')}:{' '}
                   {batch.data.rowsDuplicated > 0
-                    ? `${batch.data.rowsDuplicated} já parecem estar no extrato`
+                    ? `${plural(batch.data.rowsDuplicated, 'já parece', 'já parecem')} estar no extrato`
                     : 'nenhum parece repetido'}
                   .
                 </CardDescription>
@@ -218,7 +218,9 @@ export default function ImportReviewPage() {
                 </Button>
                 {selectedCount > 0 && (
                   <span className="text-muted-foreground text-sm">
-                    Tudo de uma vez: ou grava os {selectedCount}, ou nenhum.
+                    {selectedCount === 1
+                      ? 'Só entra o que está marcado.'
+                      : `Tudo de uma vez: ou grava os ${selectedCount}, ou nenhum.`}
                   </span>
                 )}
               </div>
