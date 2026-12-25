@@ -150,6 +150,15 @@ pnpm --filter @fina/e2e run visual:atualizar        # tira a base (no commit de 
 pnpm visual                                         # compara com a base
 ```
 
+O mesmo comando roda as medidas do Início (contraste, toque de 44px, nada passando da
+borda, valores ocultos) e o roteiro de teclado. Para rodar só um deles, sem precisar
+da base:
+
+```bash
+pnpm visual medidas
+pnpm visual teclado
+```
+
 A base fica em `tooling/e2e/visual/base/`, fora do git. Só quando uma tela passa a
 pedir outra coisa à API é preciso regravar, com o Docker aberto:
 

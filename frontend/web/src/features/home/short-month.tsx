@@ -1,9 +1,9 @@
+import Link from 'next/link';
 import type { FreeUntilMonthEnd } from '@fina/contracts';
-import { MarginRow } from '@/components/ui/margin-row';
+import { buttonClass } from '@/components/ui/button';
 import { Money } from '@/components/ui/money';
-import { formatLongDay, formatMarginDate, plural } from '@/lib/format';
+import { formatLongDay, plural } from '@/lib/format';
 import { TextAction } from '@/components/ui/text-action';
-import { SectionTitle } from '@/components/ui/section-title';
 
 /**
  * O mês não fecha (UC-141, negativo). Informa sem alarme e diz o que fazer.
@@ -27,8 +27,8 @@ export function ShortMonth({ free, base }: { free: FreeUntilMonthEnd; base: stri
   const short = -free.freeCents;
 
   return (
-    <MarginRow margin={`até ${formatMarginDate(until)}`}>
-      <SectionTitle>
+    <section>
+      <h2 className="text-lg leading-snug font-[650]">
         {before.length === 0 ? (
           income ? (
             <>Nada vence antes de cair: {income.name}.</>
@@ -39,12 +39,12 @@ export function ShortMonth({ free, base }: { free: FreeUntilMonthEnd; base: stri
           <>
             {income ? 'Antes de cair o próximo dinheiro' : 'Até o fim do mês'}{' '}
             {before.length === 1 ? 'vence' : 'vencem'} {plural(before.length, 'conta', 'contas')},
-            de <Money plain cents={beforeCents} className="proportional" />.
+            de <Money plain cents={beforeCents} />.
           </>
         )}
-      </SectionTitle>
+      </h2>
 
-      <div className="text-muted-foreground mt-2 space-y-2">
+      <div className="text-muted-foreground mt-1.5 space-y-2">
         {income && (
           <p>
             {income.name}, <Money plain cents={income.amountCents ?? 0} signed="INCOME" />, é
@@ -71,14 +71,20 @@ export function ShortMonth({ free, base }: { free: FreeUntilMonthEnd; base: stri
         )}
       </div>
 
-      <div className="mt-1.5 flex flex-col items-start">
-        <TextAction href={`${base}/planejamento`} tone="strong">
+      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1">
+        <Link
+          href={`${base}/planejamento`}
+          className={buttonClass({
+            variant: 'secondary',
+            className: 'shrink py-2 text-center whitespace-normal',
+          })}
+        >
           Ver o que dá para adiar
-        </TextAction>
+        </Link>
         {savings > 0 && (
           <TextAction href={`${base}/previsao#plano`}>Mudar o plano de poupança</TextAction>
         )}
       </div>
-    </MarginRow>
+    </section>
   );
 }

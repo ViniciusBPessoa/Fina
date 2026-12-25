@@ -18,7 +18,7 @@
  *   estático com hash cache-first           o nome muda quando o conteúdo muda
  */
 
-const VERSION = 'fina-v2';
+const VERSION = 'fina-v3';
 const SHELL = `${VERSION}-shell`;
 const OFFLINE_URL = '/offline.html';
 

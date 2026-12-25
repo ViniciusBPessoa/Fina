@@ -1,6 +1,6 @@
 'use client';
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import type {
   AccountsResponse,
   BalanceHistory,
@@ -27,6 +27,23 @@ export function useBalanceHistory(wsId: string, accountId: string | null) {
     queryFn: () =>
       api.get<BalanceHistory>(`/workspaces/${wsId}/accounts/${accountId}/balance-history`),
     enabled: Boolean(accountId),
+  });
+}
+
+/** O saldo dia a dia de várias contas no mesmo período. */
+export function useBalanceHistories(
+  wsId: string,
+  accountIds: readonly string[],
+  { from, to }: { from: string; to: string },
+) {
+  return useQueries({
+    queries: accountIds.map((accountId) => ({
+      queryKey: [...queryKeys.balanceHistory(wsId, accountId), from, to],
+      queryFn: () =>
+        api.get<BalanceHistory>(
+          `/workspaces/${wsId}/accounts/${accountId}/balance-history?from=${from}&to=${to}`,
+        ),
+    })),
   });
 }
 

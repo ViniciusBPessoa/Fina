@@ -2,22 +2,23 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { Eye, EyeOff, type LucideIcon } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Brand } from '@/components/brand';
 import { TextAction } from '@/components/ui/text-action';
 import { useModal } from '@/lib/use-modal';
 import { cn } from '@/lib/utils';
+import { usePrivacy } from '@/providers/privacy-provider';
 
 /**
- * A casca: uma linha em cima, uma linha para escrever embaixo, e a página.
+ * A casca (DESIGN.md): os destinos de todo dia, sempre à vista, e a página.
  *
- *  · **Em cima** ficam a marca, os três destinos de todo dia e "Tudo". No
- *    celular só cabem a marca e "Tudo", que é um toque a mais para qualquer
- *    lugar, e o mesmo toque para todos.
+ *  · **A navegação é uma só.** No computador ela fica no topo, fixa; no celular,
+ *    embaixo, ao alcance do polegar. É o mesmo elemento nos dois: quem navega por
+ *    leitor de tela não encontra o menu em dobro.
+ *  · **Em cima** ficam a marca, os avisos, o olho dos valores e "Tudo".
  *  · **"Tudo"** é o menu inteiro numa tela, em quatro colunas de palavras. Nada
  *    fica escondido atrás de um ícone: toda função do app está escrita ali.
- *  · **Embaixo** fica onde se escreve o que gastou. É a ação mais frequente, e
- *    ela está em toda tela do espaço, no mesmo lugar, ao alcance do polegar.
  *
  * `next/link` e não `<a>`: com âncora comum cada clique recarregaria a página
  * inteira, jogaria fora o cache do TanStack Query e refaria todas as consultas.
@@ -26,6 +27,12 @@ import { cn } from '@/lib/utils';
 export interface NavItem {
   href: string;
   label: string;
+}
+
+export interface MainNavItem extends NavItem {
+  icon: LucideIcon;
+  /** A ação de todo dia: no computador ela é um bloco, e vem por último. */
+  action?: boolean;
 }
 
 export interface NavGroup {
@@ -37,14 +44,12 @@ interface AppShellProps {
   children: React.ReactNode;
   /** As colunas de "Tudo". */
   nav?: NavGroup[];
-  /** Os destinos que ficam sempre escritos em cima, no computador. */
-  shortcuts?: NavItem[];
+  /** Os destinos sempre à vista, na ordem do celular. */
+  main?: MainNavItem[];
   /** O nome do espaço aberto. */
   place?: string | null;
   /** Avisos não lidos. */
   unread?: number;
-  /** Para onde leva a linha de escrever. Ausente para quem só lê. */
-  writeHref?: string;
   /** O pé de "Tudo": ocultar valores, tema, espaços, conta. */
   menuFooter?: React.ReactNode;
 }
@@ -52,13 +57,13 @@ interface AppShellProps {
 export function AppShell({
   children,
   nav = [],
-  shortcuts = [],
+  main = [],
   place,
   unread = 0,
-  writeHref,
   menuFooter,
 }: AppShellProps) {
   const pathname = usePathname();
+  const { hidden, toggle } = usePrivacy();
   const [open, setOpen] = useState(false);
   const close = useCallback(() => setOpen(false), []);
 
@@ -67,15 +72,13 @@ export function AppShell({
 
   // O item mais específico vence, e o Início (`/w/x`) só acende na própria tela:
   // todo endereço do espaço começa por ele, inclusive os que não têm item aqui.
-  const activeHref = [...shortcuts, ...nav.flatMap((group) => group.items)]
+  const activeHref = [...main, ...nav.flatMap((group) => group.items)]
     .filter(
       (item) =>
         pathname === item.href ||
         (!/^\/w\/[^/]+$/.test(item.href) && pathname.startsWith(`${item.href}/`)),
     )
     .sort((a, b) => b.href.length - a.href.length)[0]?.href;
-
-  const showWrite = writeHref && pathname !== writeHref;
 
   return (
     <div className="flex min-h-dvh flex-col">
@@ -85,47 +88,86 @@ export function AppShell({
       >
         Pular para o conteúdo
       </a>
-      <header className="flex items-center justify-between gap-4 px-5 py-2 md:px-8 md:py-5">
-        <div className="flex min-w-0 items-center gap-4">
-          <Link
-            href="/"
-            aria-label="Fina, ir para o início"
-            className="flex min-h-target items-center"
-          >
-            <Brand />
-          </Link>
-          {place && <span className="text-muted-foreground truncate text-sm">{place}</span>}
-        </div>
+      <header className="bg-background z-40 mx-auto flex w-full max-w-shell items-center gap-1 px-4 py-1.5 desk:sticky desk:top-0 desk:h-(--header) desk:px-10 desk:py-0">
+        <Link
+          href="/"
+          aria-label="Fina, ir para o início"
+          className="flex min-h-target shrink-0 items-center"
+        >
+          <Brand />
+        </Link>
+        {place && (
+          <span className="text-muted-foreground ml-2 min-w-0 truncate text-sm">{place}</span>
+        )}
 
-        <nav aria-label="Principal" className="flex shrink-0 items-center gap-6 md:gap-8">
-          {shortcuts.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              aria-current={item.href === activeHref ? 'page' : undefined}
-              className={cn(
-                'lk lk-quiet hidden md:inline-flex',
-                item.href === activeHref && 'font-bold',
-              )}
-            >
-              {item.label}
-            </Link>
-          ))}
+        {main.length > 0 && (
+          <nav
+            aria-label="Principal"
+            className={cn(
+              'border-input bg-card fixed inset-x-0 bottom-0 z-50 flex border-t pb-[env(safe-area-inset-bottom)]',
+              'desk:static desk:ml-auto desk:items-center desk:gap-0.5 desk:border-0 desk:bg-transparent desk:pb-0',
+            )}
+          >
+            {main.map(({ href, label, icon: Icon, action }) => {
+              const active = href === activeHref;
+              return (
+                <Link
+                  key={href}
+                  href={href}
+                  aria-current={active ? 'page' : undefined}
+                  className={cn(
+                    'relative flex min-h-[62px] min-w-0 flex-1 flex-col items-center justify-center gap-1 text-[0.78rem] font-stretch-[88%]',
+                    'desk:min-h-target desk:flex-none desk:flex-row desk:px-3.5 desk:text-base desk:font-stretch-100%',
+                    active
+                      ? 'text-foreground font-bold'
+                      : 'text-muted-foreground desk:text-foreground desk:hover:bg-accent font-medium',
+                    // O traço da tela aberta: em cima no celular, embaixo no computador.
+                    active &&
+                      'before:bg-primary before:absolute before:inset-x-[14%] before:-top-px before:h-1 desk:before:inset-x-0 desk:before:top-auto desk:before:bottom-0',
+                    action &&
+                      'desk:bg-primary desk:text-primary-foreground desk:hover:bg-primary desk:rounded-control desk:order-last desk:ml-1.5 desk:font-semibold desk:hover:opacity-90 desk:before:hidden',
+                  )}
+                >
+                  <Icon aria-hidden className="size-6 desk:hidden" />
+                  <span className="max-w-full truncate">{label}</span>
+                </Link>
+              );
+            })}
+          </nav>
+        )}
+
+        <div
+          className={cn(
+            'flex shrink-0 items-center gap-1',
+            !main.length && 'ml-auto',
+            'max-desk:ml-auto',
+          )}
+        >
           {unread > 0 && (
-            <TextAction href="/notificacoes" size="sm">
+            <TextAction href="/notificacoes" size="sm" className="px-2">
               {unread === 1 ? '1 aviso' : `${unread > 99 ? '99+' : unread} avisos`}
             </TextAction>
           )}
           <button
             type="button"
+            onClick={toggle}
+            aria-pressed={hidden}
+            aria-label="Ocultar valores"
+            title={hidden ? 'Mostrar valores' : 'Ocultar valores'}
+            className="hover:bg-accent aria-pressed:bg-accent grid size-target place-items-center rounded-control"
+          >
+            {hidden ? <EyeOff aria-hidden /> : <Eye aria-hidden />}
+          </button>
+          <button
+            type="button"
             onClick={() => setOpen(true)}
             aria-expanded={open}
             aria-haspopup="dialog"
-            className="lk lk-quiet"
+            className="hover:bg-accent min-h-target rounded-control px-2.5 font-semibold"
           >
             Tudo
           </button>
-        </nav>
+        </div>
       </header>
 
       <main
@@ -133,27 +175,13 @@ export function AppShell({
         tabIndex={-1}
         className={cn(
           'outline-none',
-          'mx-auto w-full max-w-shell flex-1 px-5 pt-3 pb-16 md:px-8 md:pt-6',
-          // espaço para a linha de escrever não cobrir o fim da página
-          showWrite && 'pb-40',
+          'mx-auto w-full max-w-shell flex-1 px-4 pt-1.5 pb-16 desk:px-10 desk:pt-3',
+          // espaço para a navegação de baixo não cobrir o fim da página
+          main.length > 0 && 'max-desk:pb-28',
         )}
       >
         {children}
       </main>
-
-      {showWrite && (
-        <div className="bg-background border-border fixed inset-x-0 bottom-0 z-50 border-t pb-[env(safe-area-inset-bottom)]">
-          <Link
-            href={writeHref}
-            // No computador o texto começa onde começa a coluna do Início, para a
-            // linha de escrever ser a última linha da página.
-            className="text-muted-foreground hover:text-foreground mx-auto flex min-h-[60px] max-w-[49.5rem] items-center px-5 text-[1.05rem] md:min-h-[68px] md:pl-[12.75rem] md:text-[1.15rem] lg:-translate-x-[3.4rem]"
-          >
-            <span aria-hidden className="bg-foreground animate-blink mr-2.5 h-[1.15em] w-[3px]" />
-            Escreva o que gastou ou recebeu
-          </Link>
-        </div>
-      )}
 
       {open && <Everything nav={nav} activeHref={activeHref} onClose={close} footer={menuFooter} />}
     </div>
@@ -183,7 +211,7 @@ function Everything({
       aria-modal="true"
       aria-label="Tudo"
       tabIndex={-1}
-      className="bg-background animate-fade-in fixed inset-0 z-60 overflow-y-auto px-5 py-2 pb-16 md:px-8 md:py-5"
+      className="bg-background animate-fade-in fixed inset-0 z-60 overflow-y-auto px-4 py-1.5 pb-16 desk:px-10 desk:py-3.5"
     >
       <div className="flex justify-end">
         <TextAction onClick={onClose}>Fechar</TextAction>
@@ -196,7 +224,7 @@ function Everything({
         >
           {nav.map((group) => (
             <section key={group.label}>
-              <h2 className="text-muted-foreground">{group.label}</h2>
+              <h2 className="border-foreground border-t-2 pt-2 font-[650]">{group.label}</h2>
               <ul className="mt-1">
                 {group.items.map((item) => (
                   <li key={item.href}>
@@ -206,10 +234,7 @@ function Everything({
                       // não muda, e quem fecha o menu é o clique.
                       onClick={onClose}
                       aria-current={item.href === activeHref ? 'page' : undefined}
-                      className={cn(
-                        'lk lk-quiet text-[1.3rem] md:min-h-[50px] md:text-[1.4rem]',
-                        item.href === activeHref && 'font-bold',
-                      )}
+                      className={cn('lk lk-quiet text-xl', item.href === activeHref && 'font-bold')}
                     >
                       {item.label}
                     </Link>

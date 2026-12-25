@@ -173,9 +173,9 @@ Em desenvolvimento, o Mailpit em <http://localhost:8025> recebe tudo.
 Funcionam em qualquer tela, fora dos campos de texto — digitar continua sendo
 digitar. `?` mostra a lista completa.
 
-Quem prefere o mouse tem Início, Extrato e Planejamento no topo, e **Tudo** abre a
-lista completa. Embaixo, em qualquer tela, "Escreva o que gastou ou recebeu"
-aceita uma frase como `86,40 no Hortifruti, no cartão`.
+Quem prefere o mouse ou o toque tem Início, Extrato, Planejamento, Contas e Lançar
+sempre à vista, e **Tudo** abre a lista completa. Lançar aceita uma frase como
+`86,40 no Hortifruti, no cartão`.
 
 | Tecla | Vai para        |
 | ----- | --------------- |

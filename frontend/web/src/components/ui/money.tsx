@@ -29,7 +29,7 @@ export function MoneyText({ children }: { children: string }) {
  */
 export function PlannedMoney({ cents, className, ...props }: React.ComponentProps<typeof Money>) {
   if (cents === 0) {
-    return <span className="text-muted-foreground italic">a estimar</span>;
+    return <span className="text-muted-foreground">a estimar</span>;
   }
   return <Money cents={cents} className={className} {...props} />;
 }

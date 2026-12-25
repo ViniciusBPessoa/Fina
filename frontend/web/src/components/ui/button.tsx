@@ -3,7 +3,7 @@
 import { forwardRef } from 'react';
 import { cn } from '@/lib/utils';
 
-type Variant = 'primary' | 'outline' | 'ghost' | 'danger';
+type Variant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger';
 type Size = 'sm' | 'md' | 'lg' | 'icon';
 
 interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
@@ -12,11 +12,13 @@ interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 /**
- * Só a ação principal é um bloco. As outras são palavras: sublinhada quando
- * concorre com a principal, sem sublinhado quando acompanha uma linha de lista.
+ * A ação principal é um bloco; a resposta alternativa, um contorno. As outras são
+ * palavras: sublinhada quando concorre com a principal, sem sublinhado quando
+ * acompanha uma linha de lista.
  */
 const variants: Record<Variant, string> = {
   primary: 'bg-primary text-primary-foreground font-[650] hover:opacity-90',
+  secondary: 'border-input border bg-transparent font-semibold hover:bg-accent',
   outline: 'underline decoration-1 underline-offset-[0.28em] hover:decoration-2',
   ghost: 'hover:underline hover:underline-offset-[0.28em]',
   danger: 'bg-danger text-danger-foreground font-[650] hover:opacity-90',
@@ -25,6 +27,7 @@ const variants: Record<Variant, string> = {
 /** A palavra não tem recuo: ela alinha pela margem do texto que a cerca. */
 const padding: Record<Variant, Record<Size, string>> = {
   primary: { sm: 'px-4', md: 'px-6', lg: 'px-7', icon: '' },
+  secondary: { sm: 'px-4', md: 'px-5', lg: 'px-6', icon: '' },
   outline: { sm: '', md: '', lg: '', icon: '' },
   ghost: { sm: '', md: '', lg: '', icon: '' },
   danger: { sm: 'px-4', md: 'px-6', lg: 'px-7', icon: '' },

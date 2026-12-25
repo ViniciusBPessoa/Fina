@@ -440,7 +440,7 @@ function BulkBar({
   }
 
   return (
-    <div className="border-foreground bg-background sticky top-0 z-10 flex flex-wrap items-end gap-x-5 gap-y-2 border-y-2 py-3">
+    <div className="border-foreground bg-background sticky top-(--header) z-10 flex flex-wrap items-end gap-x-5 gap-y-2 border-y-2 py-3">
       <span className="min-h-target content-center font-bold">
         {ids.length} selecionado{ids.length > 1 ? 's' : ''}
       </span>

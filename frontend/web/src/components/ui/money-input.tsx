@@ -78,7 +78,7 @@ export const MoneyInput = forwardRef<HTMLInputElement, MoneyInputProps>(function
   return (
     <Field id={inputId} label={label} error={error} hint={hint} className={className}>
       <div className="relative">
-        <span className="text-muted-foreground pointer-events-none absolute top-1/2 left-0 -translate-y-1/2">
+        <span className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 -translate-y-1/2">
           R$
         </span>
         <input
@@ -92,7 +92,7 @@ export const MoneyInput = forwardRef<HTMLInputElement, MoneyInputProps>(function
           onBlur={onBlur}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy(inputId, error, hint)}
-          className={cn(controlClass, 'pl-8', error && 'border-danger')}
+          className={cn(controlClass, 'pl-10', error && 'border-danger')}
           {...props}
         />
       </div>

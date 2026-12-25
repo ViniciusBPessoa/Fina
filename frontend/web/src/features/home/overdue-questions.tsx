@@ -8,8 +8,9 @@ import type {
   UpsertOverridesInput,
 } from '@fina/contracts';
 import { Alert } from '@/components/ui/alert';
-import { MarginRow } from '@/components/ui/margin-row';
-import { Money } from '@/components/ui/money';
+import { Button } from '@/components/ui/button';
+import { Money, PlannedMoney } from '@/components/ui/money';
+import { StateMark } from '@/components/ui/state-mark';
 import {
   useConfirmOccurrence,
   useLinkOccurrence,
@@ -21,10 +22,13 @@ import { useDeleteTransaction, useUpdateTransaction } from '@/features/transacti
 import { ApiError } from '@/lib/api-client';
 import { formatMarginDate, plural } from '@/lib/format';
 import { TextAction } from '@/components/ui/text-action';
-import { SectionTitle } from '@/components/ui/section-title';
+import { GiveValue } from './give-value';
 
-/** Quantas perguntas cabem antes de a tela virar um interrogatório. */
-const AT_ONCE = 2;
+/**
+ * Uma pergunta aberta por vez. As outras esperam em linha, até um limite: mais do
+ * que isso e o quadro vira um interrogatório.
+ */
+const IN_LINE = 3;
 
 interface Answer {
   text: React.ReactNode;
@@ -62,6 +66,7 @@ export function OverdueQuestions({
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [all, setAll] = useState(false);
+  const [chosen, setChosen] = useState<string | null>(null);
 
   const occurrences = overdue.data?.occurrences ?? [];
   const total = occurrences.length + pending.length;
@@ -167,108 +172,157 @@ export function OverdueQuestions({
       };
     });
 
-  const shown = all ? occurrences : occurrences.slice(0, AT_ONCE);
-  const shownPending = all ? pending : pending.slice(0, Math.max(0, AT_ONCE - shown.length));
-  const rest = total - shown.length - shownPending.length;
+  const questions = [
+    ...occurrences.map((o) => ({ key: `${o.plannedItemId}-${o.occurrenceDate}`, o, entry: null })),
+    ...pending.map((entry) => ({ key: entry.transactionId!, o: null, entry })),
+  ];
+  const current = questions.find(({ key }) => key === chosen) ?? questions[0];
+  const others = questions.filter((question) => question !== current);
+  const shown = all ? others : others.slice(0, IN_LINE);
+  const rest = others.length - shown.length;
 
   return (
-    <div className="space-y-10" aria-busy={busy}>
+    <div className="mt-3 space-y-1" aria-busy={busy}>
       {answer && (
-        <MarginRow margin="agora">
-          <div role="status">
-            <p>{answer.text}</p>
-            <TextAction disabled={busy} onClick={() => void undo()}>
-              Desfazer
-            </TextAction>
-          </div>
-        </MarginRow>
+        <div role="status" className="pb-2">
+          <p>{answer.text}</p>
+          <TextAction disabled={busy} onClick={() => void undo()} className="font-semibold">
+            Desfazer
+          </TextAction>
+        </div>
       )}
 
-      {error && (
-        <MarginRow>
-          <Alert tone="error">{error}</Alert>
-        </MarginRow>
-      )}
+      {error && <Alert tone="error">{error}</Alert>}
 
-      {shown.map((o) => (
-        <MarginRow
-          key={`${o.plannedItemId}-${o.occurrenceDate}`}
-          late
-          margin={
+      {current?.o && (
+        <Question
+          late={plural(current.o.daysLate, 'dia', 'dias')}
+          title={
             <>
-              venceu {formatMarginDate(o.date)}
-              <br className="hidden md:block" />
-              <span className="md:hidden">, </span>
-              há {plural(o.daysLate, 'dia', 'dias')}
+              {current.o.itemName}
+              {current.o.amountCents > 0 ? (
+                <>
+                  , <Money plain cents={current.o.amountCents} />. Já pagou?
+                </>
+              ) : (
+                '. Quanto veio?'
+              )}
             </>
           }
         >
-          <SectionTitle>
-            {o.itemName}
-            {o.amountCents > 0 && (
-              <>
-                , <Money plain cents={o.amountCents} className="proportional" />
-              </>
-            )}
-            . Já pagou?
-          </SectionTitle>
           {canEdit && (
-            <div className="mt-1.5 flex flex-col items-start">
-              {o.amountCents > 0 && (
-                <TextAction disabled={busy} tone="strong" onClick={() => void pay(o)}>
-                  Paguei, confirmar
-                </TextAction>
+            <>
+              {current.o.amountCents > 0 ? (
+                <Button size="sm" disabled={busy} onClick={() => void pay(current.o!)}>
+                  Paguei
+                </Button>
+              ) : (
+                <GiveValue
+                  key={current.key}
+                  primary
+                  wsId={wsId}
+                  plannedItemId={current.o.plannedItemId}
+                  date={current.o.occurrenceDate}
+                  name={current.o.itemName}
+                />
               )}
-              {o.likelyTransactions.slice(0, 3).map((transaction) => (
-                <TextAction
+              {current.o.likelyTransactions.slice(0, 3).map((transaction) => (
+                <Button
                   key={transaction.id}
+                  variant="secondary"
+                  size="sm"
                   disabled={busy}
-                  onClick={() => void point(o, transaction)}
+                  onClick={() => void point(current.o!, transaction)}
+                  className="h-auto max-w-full py-2 text-left whitespace-normal"
                 >
                   <span>
                     Já lancei: {transaction.description}, {formatMarginDate(transaction.date)},{' '}
                     <Money plain cents={transaction.amountCents} />
                   </span>
-                </TextAction>
+                </Button>
               ))}
-              <TextAction disabled={busy} onClick={() => void skip(o)}>
+              <TextAction disabled={busy} size="sm" onClick={() => void skip(current.o!)}>
                 Não vai acontecer
               </TextAction>
-            </div>
+            </>
           )}
-        </MarginRow>
-      ))}
+        </Question>
+      )}
 
-      {shownPending.map((entry) => (
-        <MarginRow
-          key={entry.transactionId}
-          late
-          margin={<>era para {formatMarginDate(entry.date)}</>}
+      {current?.entry && (
+        <Question
+          late={null}
+          title={
+            <>
+              {current.entry.name}, <Money plain cents={current.entry.amountCents ?? 0} />. Já saiu
+              da conta?
+            </>
+          }
+          note={`era para ${formatMarginDate(current.entry.date)}`}
         >
-          <SectionTitle>
-            {entry.name}, <Money plain cents={entry.amountCents ?? 0} className="proportional" />.
-            Já saiu da conta?
-          </SectionTitle>
           {canEdit && (
-            <TextAction
-              disabled={busy}
-              tone="strong"
-              className="mt-1.5"
-              onClick={() => void clear(entry)}
-            >
+            <Button size="sm" disabled={busy} onClick={() => void clear(current.entry!)}>
               Já saiu, efetivar
-            </TextAction>
+            </Button>
           )}
-        </MarginRow>
-      ))}
+        </Question>
+      )}
+
+      {shown.length > 0 && (
+        <ul className="space-y-1">
+          {shown.map(({ key, o, entry }) => (
+            <li key={key}>
+              <button
+                type="button"
+                onClick={() => setChosen(key)}
+                className="ground ground-wait grid min-h-target w-full grid-cols-[minmax(0,1fr)_auto] gap-x-3 rounded-control px-3.5 py-2.5 text-left"
+              >
+                <span className="sr-only">Responder: </span>
+                <span>{o?.itemName ?? entry!.name}</span>
+                <span className="font-semibold">
+                  <PlannedMoney plain cents={o?.amountCents ?? entry!.amountCents ?? 0} />
+                </span>
+                <StateMark state="overdue" className="col-span-full">
+                  {o ? (
+                    <> há {plural(o.daysLate, 'dia', 'dias')}</>
+                  ) : (
+                    <>, era para {formatMarginDate(entry!.date)}</>
+                  )}
+                </StateMark>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
 
       {rest > 0 && (
-        <MarginRow>
-          <TextAction tone="warning" onClick={() => setAll(true)}>
-            Ver {plural(rest, 'outro atrasado', 'outros atrasados')}
-          </TextAction>
-        </MarginRow>
+        <TextAction onClick={() => setAll(true)}>
+          Ver {plural(rest, 'outro atrasado', 'outros atrasados')}
+        </TextAction>
       )}
     </div>
+  );
+}
+
+/** A pergunta aberta. O amarelo quer dizer isto, e só isto: espera a sua resposta. */
+function Question({
+  late,
+  title,
+  note,
+  children,
+}: {
+  late: string | null;
+  title: React.ReactNode;
+  note?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="ground ground-wait rounded-control p-3.5">
+      <StateMark state="overdue">{late ? ` há ${late}` : `, ${note}`}</StateMark>
+      <h3 className="mt-1.5 text-lg leading-snug font-[650]">{title}</h3>
+      <div className="mt-3 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 empty:hidden">
+        {children}
+      </div>
+    </section>
   );
 }
