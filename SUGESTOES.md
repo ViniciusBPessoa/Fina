@@ -13,7 +13,7 @@
 | #   | Item                                                                                       | Esforço | Por quê                                         |
 | --- | ------------------------------------------------------------------------------------------ | ------- | ----------------------------------------------- |
 | 0   | [Conferir na máquina](#0-conferir-na-máquina)                                              | P       | O worker não rodou de ponta a ponta na etapa 12 |
-| 1   | [Não duplicar o lançamento manual](#1-não-duplicar-o-lançamento-feito-à-mão-na-importação) | M       | **Furo real**: colar + importar duplica         |
+| 1   | [Não duplicar o lançamento manual](#1-não-duplicar-o-lançamento-feito-à-mão-na-importação) | M       | Feito                                           |
 | 2   | [Categoria sugerida ao lançar](#2-categoria-sugerida-no-lançamento-digitado)               | P       | O passo mais chato de lançar                    |
 | 3   | [Colar boleto ou Pix](#3-colar-boleto-ou-pix)                                              | M       | Conta a pagar em um toque, sem serviço de fora  |
 | 4   | [Lembrete no celular](#4-lembrete-no-celular-web-push)                                     | M       | Hoje o aviso é só no app e por e-mail           |
@@ -49,42 +49,12 @@ deles — ver [o final](#criptografia).
 
 ## 1. Não duplicar o lançamento feito à mão na importação
 
-**O problema.** A importação só reconhece como duplicata o que veio de OUTRA
-importação: a comparação é pelo `importHash` (conta + data + valor +
-descrição normalizada + identificador do banco), e lançamento digitado não tem
-`importHash`. Então:
+**Feito.** A linha do extrato que parece um lançamento digitado, colado de uma
+notificação ou confirmado de um previsto vem desmarcada, dizendo qual é (UC-110 em
+[`docs/ARQUITETURA.md`](./docs/ARQUITETURA.md)). Vale também para transferências.
 
-1. A compra no Ifood é lançada na hora pelo **Colar notificação** (descrição
-   "Ifood").
-2. No fim do mês o extrato é importado, com a linha "IFOOD \*IFOOD".
-3. A revisão mostra a linha como nova e marcada. Confirmada, o gasto conta
-   **duas vezes** no saldo, no orçamento e nos relatórios.
-
-O "colar notificação" da etapa 12 deixou isso mais provável, porque incentiva
-lançar na hora.
-
-**A proposta.**
-
-- Na montagem da revisão (`backend/packages/core/src/finance/imports.ts`, onde
-  já se buscam `existing`, `rules` e `candidates` uma vez por arquivo), buscar
-  também os lançamentos **sem `importHash`** da mesma conta, no intervalo de
-  datas do arquivo ± 3 dias.
-- Casar por **mesmo valor e mesmo tipo**, data a até 3 dias (a notificação é
-  do dia da compra; o extrato pode trazer o dia da compensação). Descrição
-  parecida desempata quando há mais de um candidato, mas não é exigida.
-- A regra de casamento é pura e vai para `@fina/domain`, com testes, como
-  `importHash`.
-- A linha casada aparece como **"parece já lançado: Ifood, 03/11"**, desmarcada
-  — igual à duplicata viva de hoje (UC-110) —, e a pessoa pode remarcar.
-- Ao confirmar a revisão, o lançamento manual casado **recebe o `importHash`**
-  da linha. Assim a próxima importação do mesmo extrato o reconhece pelo
-  caminho que já existe.
-- Cada lançamento manual casa com uma linha só (o primeiro que casar sai da
-  lista de candidatos).
-
-**Teste que prova:** lançar à mão "Ifood R$ 54,90" em 03/11, importar CSV com
-"IFOOD \*IFOOD; -54,90; 04/11" → a linha vem desmarcada e apontando para o
-lançamento; confirmar → um lançamento só, agora com `importHash`.
+**Falta:** o lançamento pendente reconhecido na importação continua pendente. O
+extrato prova que ele já caiu, e a revisão poderia oferecer marcá-lo.
 
 ---
 

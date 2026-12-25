@@ -97,6 +97,74 @@ for (const theme of ['light', 'dark'] as const) {
   }
 }
 
+/** As outras telas já redesenhadas, com o que abre dentro delas aberto. */
+const OTHERS = [
+  { name: 'Extrato', path: '/w/{ws}/transacoes', opener: /^Filtros$/ },
+  { name: 'Planejamento, uma vez', path: '/w/{ws}/planejamento', opener: /^Condomínio.*atrasado/ },
+  { name: 'Planejamento, o item', path: '/w/{ws}/planejamento', opener: /^IPVA$/ },
+] as const;
+
+for (const theme of ['light', 'dark'] as const) {
+  for (const width of WIDTHS) {
+    test(`Extrato e Planejamento a ${width}px, tema ${theme === 'light' ? 'claro' : 'escuro'}`, async ({
+      browser,
+    }) => {
+      for (const { name, path, opener } of OTHERS) {
+        const { page } = await open(
+          browser,
+          { path },
+          { viewport: { width, height: 900 }, colorScheme: theme, reducedMotion: 'reduce' },
+        );
+        await settle(page);
+        // No computador os filtros já estão à vista, e o botão não existe.
+        if (name !== 'Extrato' || width < 1100) {
+          await page.getByRole('button', { name: opener }).first().click();
+        }
+        expect(await page.evaluate(measure), name).toEqual([]);
+        await page.context().close();
+      }
+    });
+  }
+}
+
+test('no Planejamento, o nome abre o previsto inteiro, e não há segunda lista', async ({
+  browser,
+}) => {
+  for (const width of [390, 1440]) {
+    const { page } = await open(
+      browser,
+      { path: '/w/{ws}/planejamento' },
+      { viewport: { width, height: 900 }, reducedMotion: 'reduce' },
+    );
+    await settle(page);
+    await expect(page.getByRole('button', { name: 'Editar' })).toHaveCount(0);
+
+    // O IPVA não vence neste mês: no celular ele também precisa ser alcançável.
+    const item = page.getByRole('button', { name: 'IPVA', exact: true });
+    await item.click();
+    await expect(item).toHaveAttribute('aria-expanded', 'true');
+    await page.getByRole('button', { name: 'Editar' }).click();
+    await expect(page.getByRole('dialog').getByLabel('Nome')).toHaveValue('IPVA');
+    await page.context().close();
+  }
+});
+
+test('no Extrato do celular, o primeiro lançamento aparece sem rolar', async ({ browser }) => {
+  const { page } = await open(
+    browser,
+    { path: '/w/{ws}/transacoes' },
+    { viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' },
+  );
+  await settle(page);
+  const first = (await page
+    .getByRole('button', { name: /^Hortifruti/ })
+    .first()
+    .boundingBox())!;
+  const bar = (await page.getByRole('navigation', { name: 'Principal' }).boundingBox())!;
+  expect(first.y + first.height).toBeLessThan(bar.y);
+  await page.context().close();
+});
+
 test('com os valores ocultos, nem o número nem a forma do rio contam quanto há', async ({
   browser,
 }) => {

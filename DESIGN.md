@@ -4,7 +4,7 @@ Este arquivo decide como o Fina se parece. Um componente novo sai daqui. Se o
 código e este texto discordarem, um dos dois está errado: conserte-o na mesma
 mudança.
 
-O redesenho vai por partes. A moldura e o Início já seguem tudo o que está aqui. As
+O redesenho vai por partes. A moldura, o Início, o Extrato e o Planejamento já seguem tudo o que está aqui. As
 outras telas receberam a cor, a letra e os campos, mas ainda têm a estrutura
 antiga; [Onde estamos](#onde-estamos) diz o que falta em cada uma.
 
@@ -155,6 +155,12 @@ E a situação da tela:
 - **Campo:** caixa com contorno de 3:1, rótulo em cima e fundo `--card`.
 - **Pergunta de atraso:** uma aberta por vez, em amarelo, e as outras em fila. Cada
   resposta pode ser desfeita ali mesmo.
+- **Lista por dia (Extrato):** o dia abre a lista dele, com um traço forte em cima e a
+  soma do dia. Os filtros ficam ao lado no computador; no celular, atrás de um botão.
+- **Grade de meses (Planejamento):** o que entra, o que sai e a faixa verde do que
+  sobra. Falta de dinheiro sai do verde: contorno vermelho tracejado e a palavra
+  "falta". Só a exceção leva símbolo na célula, e a legenda diz isso. O nome do item
+  abre o cadastro dele: nenhuma tela repete a mesma coisa em grade e em lista.
 - **Raio:** 3px no que se toca e nenhum no resto.
 - **Toque:** 44px, em `min-h-target`.
 - **Foco:** anel de 3px na cor do texto.
@@ -183,15 +189,14 @@ desprende. O desenho mora em `components/brand.tsx`, `app/icon.svg`, nos PNGs de
 | Tela                         | Situação                                                            |
 | ---------------------------- | ------------------------------------------------------------------- |
 | Moldura, Início, sem conexão | prontas                                                             |
+| Extrato, Planejamento        | prontas                                                             |
 | Lançar                       | falta dar o mesmo peso à frase e aos campos                         |
-| Extrato                      | falta mostrar o primeiro lançamento sem rolar, no celular           |
-| Planejamento                 | falta parar de repetir cada item em grade e lista                   |
 | Contas, Metas, Sugestões     | falta que se distingam sem ler o título                             |
 | Todas as outras              | falta trocar negrito, itálico e riscado (`InState`) por `StateMark` |
 
 ## Como conferir
 
-`medidas.spec.ts` mede o contraste, o toque e o que passa da borda do Início em seis
-larguras e nos dois temas, e confere que os valores ocultos não vazam pela forma do
+`medidas.spec.ts` mede o contraste, o toque e o que passa da borda do Início, do
+Extrato e do Planejamento em seis larguras e nos dois temas, e confere que os valores ocultos não vazam pela forma do
 rio. `pnpm visual` compara as fotos de todas as telas. Os comandos estão em
 [COMANDOS.md](COMANDOS.md#capturas-das-telas).
